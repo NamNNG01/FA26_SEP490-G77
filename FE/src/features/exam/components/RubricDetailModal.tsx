@@ -56,6 +56,7 @@ export function RubricDetailModal({
             rubric.criteria.map((criterion) => ({
               ...criterion,
               weight: Number(criterion.weight ?? criterion.maxScore ?? 1),
+              descriptors: criterion.descriptors ?? criterion.description ?? "",
             })),
           );
           setNotes(rubric.notes || "");

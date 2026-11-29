@@ -162,6 +162,8 @@ export interface RubricCriterion {
   /** Legacy rubric data may still include maxScore. */
   maxScore?: number;
   descriptors?: string;
+  /** Legacy/seed rubric data may use `description` instead of `descriptors`. */
+  description?: string;
 }
 
 export interface RubricData {
