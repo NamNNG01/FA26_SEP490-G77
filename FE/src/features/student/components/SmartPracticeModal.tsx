@@ -100,9 +100,9 @@ const ALLOCATIONS: {
 ];
 
 const EXAM_TYPE_OPTIONS: { value: PracticeExamType; label: string }[] = [
-  { value: "MIXED", label: "All types (Balanced)" },
   { value: "QUIZ", label: "Quiz" },
   { value: "ESSAY", label: "Essay" },
+  { value: "CODE", label: "Code" },
 ];
 
 const DIFFICULTY_OPTIONS: { value: "" | PracticeDifficulty; label: string }[] = [
@@ -348,6 +348,7 @@ export function SmartPracticeModal({
         courseId: Number(courseId),
         questionCount: countNum,
         durationMinutes: minutesNum,
+        examType,
         context: aiContext.trim() || undefined,
         title: title.trim(),
       });
@@ -548,6 +549,14 @@ export function SmartPracticeModal({
                   </div>
                 )}
                 <div className="min-w-0 sm:col-span-2">
+                  <Select
+                    label="Exam Type"
+                    options={EXAM_TYPE_OPTIONS}
+                    value={examType}
+                    onChange={(v) => setExamType(v as PracticeExamType)}
+                  />
+                </div>
+                <div className="min-w-0 sm:col-span-2">
                   <Input
                     label="Question Count"
                     type="number"
@@ -632,18 +641,14 @@ export function SmartPracticeModal({
                         />
                       </div>
                     )}
-                    <Select
-                      label="Exam Type"
-                      options={EXAM_TYPE_OPTIONS}
-                      value={examType}
-                      onChange={(v) => setExamType(v as PracticeExamType)}
-                    />
-                    <Select
-                      label="Difficulty"
-                      options={DIFFICULTY_OPTIONS}
-                      value={difficulty}
-                      onChange={(v) => setDifficulty(v as "" | PracticeDifficulty)}
-                    />
+                    <div className="min-w-0 sm:col-span-2">
+                      <Select
+                        label="Difficulty"
+                        options={DIFFICULTY_OPTIONS}
+                        value={difficulty}
+                        onChange={(v) => setDifficulty(v as "" | PracticeDifficulty)}
+                      />
+                    </div>
                     {!focus && (
                       <div className="min-w-0 space-y-1.5 sm:col-span-2">
                         <MultiSelect

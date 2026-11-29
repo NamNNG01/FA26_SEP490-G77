@@ -100,7 +100,7 @@ public class PersonalizationService {
 
     /** Prompt and candidates waiting for the background step (ponytail: lost on restart; the sweep fails and refunds them). */
     private record SmartWork(String prompt, Map<Long, QuestionCandidate> candidates, Map<Long, Integer> moduleAccuracy,
-                             int questionCount, int durationMinutes, Long courseId, Long userId, Long logId, String title) { }
+                             int questionCount, int durationMinutes, Long courseId, Long userId, Long logId, String title, String examType) { }
 
     private final Map<Long, SmartWork> pending = new ConcurrentHashMap<>();
     private final ExecutorService worker = Executors.newFixedThreadPool(2, task -> {
@@ -146,6 +146,7 @@ public class PersonalizationService {
         int count = request.questionCount() == null ? 15 : request.questionCount();
         int duration = request.durationMinutes() == null ? 30 : request.durationMinutes();
         Long courseId = request.courseId();
+        String examType = (request.examType() == null || request.examType().isBlank()) ? "QUIZ" : request.examType();
         record Prepared(String courseTitle, LearningStats.Stats stats, List<QuestionCandidate> offered) { }
         Prepared prepared = readTx.execute(s -> {
             practice.requireEnrolled(userId, courseId);
@@ -154,7 +155,7 @@ public class PersonalizationService {
             if (stats.finishedAttempts() < 1) {
                 throw insufficient("Complete at least 1 attempt before AI analysis");
             }
-            List<QuestionCandidate> pool = practice.candidates(courseId, List.of(), null);
+            List<QuestionCandidate> pool = practice.candidatesForExamType(courseId, examType, List.of(), null);
             if (pool.size() < count) throw PracticeExamService.notEnough(pool.size());
             return new Prepared(courseTitle, stats, offered(pool, accuracyByModule(stats)));
         });
@@ -180,7 +181,7 @@ public class PersonalizationService {
             pending.put(jobId, new SmartWork(prompt, prepared.offered().stream()
                     .collect(Collectors.toMap(QuestionCandidate::questionId, c -> c, (a, b) -> a, LinkedHashMap::new)),
                     accuracy, count, duration, courseId, userId, logId,
-                    PracticeExamService.titleOr(request.title(), "Smart practice exam")));
+                    PracticeExamService.titleOr(request.title(), "Smart practice exam"), examType));
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override public void afterCommit() { worker.execute(() -> runSmartPractice(jobId)); }
                 @Override public void afterCompletion(int status) { if (status != STATUS_COMMITTED) pending.remove(jobId); }
@@ -233,7 +234,7 @@ public class PersonalizationService {
                 Exam exam = practice.createGeneratedExam(work.userId(), work.courseId(), work.title(), "SMART_PRACTICE",
                         work.durationMinutes(), chosen.stream().map(QuestionCandidate::questionId).toList(), null);
                 exam.setAiJobId(jobId);
-                ObjectNode practiceConfig = json.createObjectNode().put("examType", "QUIZ").put("questionCount", chosen.size()).put("difficulty", estimatedDifficulty(chosen));
+                ObjectNode practiceConfig = json.createObjectNode().put("examType", work.examType()).put("questionCount", chosen.size()).put("difficulty", estimatedDifficulty(chosen));
                 practiceConfig.putArray("moduleIds");
                 exam.setPracticeConfig(practiceConfig.toString());
                 ObjectNode state = (ObjectNode) tree(job.getAnalysisJson());

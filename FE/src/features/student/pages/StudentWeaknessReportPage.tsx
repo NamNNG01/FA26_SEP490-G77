@@ -4,7 +4,6 @@ import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { Button } from "@/components/ui/Button";
 import { Badge, type BadgeVariant } from "@/components/ui/Badge";
 import { Select } from "@/components/ui/Select";
-import { Modal } from "@/components/ui/Modal";
 import { Icon } from "@/assets/icons";
 import {
   ROUTES,
@@ -35,7 +34,6 @@ import {
   type WeaknessReport,
 } from "@/services/studentAi.service";
 import { studentPracticeExamService } from "@/services/studentPracticeExam.service";
-import { studentProgressService, type SavedQuestion } from "@/services/studentProgress.service";
 import { LoadError, PageTitle, STUDENT_PAGE_CLASS, formatDateTime } from "../components/studentUi";
 import {
   AccuracyBar,
@@ -825,35 +823,6 @@ function CategoryCard({
   const navigate = useNavigate();
   const [fixingIdx, setFixingIdx] = useState<number | null>(null);
   const [fixError, setFixError] = useState<string | null>(null);
-  const [selectedQuestionId, setSelectedQuestionId] = useState<number | null>(null);
-  const [notebookCache, setNotebookCache] = useState<SavedQuestion[] | null>(null);
-  const [loadingQuestion, setLoadingQuestion] = useState(false);
-  const [questionError, setQuestionError] = useState<string | null>(null);
-
-  const openQuestionDetail = async (qid: number) => {
-    setSelectedQuestionId(qid);
-    setQuestionError(null);
-    if (notebookCache != null) return;
-    setLoadingQuestion(true);
-    try {
-      const res = await studentProgressService.getSavedQuestions({
-        courseId: Number(courseId),
-        type: "all",
-        page: 0,
-        size: 100,
-      });
-      setNotebookCache(res.content);
-    } catch (err) {
-      setQuestionError(getApiErrorMessage(err, "Could not load question details."));
-    } finally {
-      setLoadingQuestion(false);
-    }
-  };
-
-  const selectedQuestion =
-    selectedQuestionId != null
-      ? (notebookCache?.find((q) => q.questionId === selectedQuestionId) ?? null)
-      : null;
 
   const fixMistake = async (m: CommonMistake, idx: number) => {
     const qIds = m.questionIds ?? [];
@@ -909,21 +878,6 @@ function CategoryCard({
               <Icon.Lightbulb className="w-3.5 h-3.5 mt-px flex-shrink-0 text-primary" />
               <span className="break-words">{m.suggestion}</span>
             </p>
-            {m.questionIds && m.questionIds.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                <span className="text-2xs text-content-subtle">Related questions:</span>
-                {m.questionIds.slice(0, 6).map((qid) => (
-                  <button
-                    key={qid}
-                    type="button"
-                    onClick={() => openQuestionDetail(qid)}
-                    className="rounded border border-line bg-surface px-1.5 py-0.5 text-2xs font-medium text-content-secondary hover:border-primary hover:text-primary cursor-pointer"
-                  >
-                    #{qid}
-                  </button>
-                ))}
-              </div>
-            )}
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
               <MistakeRef mistake={m} courseId={courseId} />
               {m.questionIds && m.questionIds.length > 0 && (
@@ -942,77 +896,6 @@ function CategoryCard({
           </li>
         ))}
       </ul>
-
-      <Modal
-        open={selectedQuestionId != null}
-        onClose={() => setSelectedQuestionId(null)}
-        title={selectedQuestionId != null ? `Question #${selectedQuestionId}` : "Question Detail"}
-        size="md"
-        footer={
-          <div className="flex w-full items-center justify-between gap-2">
-            <Link
-              to={notebookPath(courseId)}
-              className="text-xs font-medium text-primary hover:underline"
-            >
-              Open Mistake Notebook
-            </Link>
-            <Button variant="outline" size="sm" onClick={() => setSelectedQuestionId(null)}>
-              Close
-            </Button>
-          </div>
-        }
-      >
-        {loadingQuestion ? (
-          <div className="flex items-center gap-2 py-6 text-sm text-content-soft">
-            <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-full spinner" />
-            Loading question…
-          </div>
-        ) : questionError ? (
-          <p className="text-sm text-danger">{questionError}</p>
-        ) : !selectedQuestion ? (
-          <p className="text-sm text-content-soft">
-            Question #{selectedQuestionId} is no longer in your Mistake Notebook (it may have been
-            mastered or removed).
-          </p>
-        ) : (
-          <div className="space-y-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge size="sm" variant="info">
-                {QUESTION_TYPE_LABEL[selectedQuestion.questionType] ??
-                  selectedQuestion.questionType}
-              </Badge>
-              {selectedQuestion.wrongCount > 0 && (
-                <Badge size="sm" variant="danger">
-                  Wrong {selectedQuestion.wrongCount}x
-                </Badge>
-              )}
-            </div>
-            <p className="text-sm text-content whitespace-pre-line leading-relaxed">
-              {selectedQuestion.questionText}
-            </p>
-            {selectedQuestion.options && selectedQuestion.options.length > 0 && (
-              <ul className="space-y-2">
-                {selectedQuestion.options.map((opt) => {
-                  const isCorrect = selectedQuestion.correctOptionIds.includes(opt.optionId);
-                  return (
-                    <li
-                      key={opt.optionId}
-                      className={`flex items-start gap-2 rounded-[8px] border px-3 py-2 text-sm ${
-                        isCorrect
-                          ? "border-success-line bg-success-light text-success-strong font-medium"
-                          : "border-line bg-surface-muted text-content-secondary"
-                      }`}
-                    >
-                      {isCorrect && <Icon.CheckCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />}
-                      <span className="break-words">{opt.optionText}</span>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </div>
-        )}
-      </Modal>
     </article>
   );
 }

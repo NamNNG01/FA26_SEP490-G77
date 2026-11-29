@@ -12,11 +12,16 @@ public final class PersonalizationDtos {
     private PersonalizationDtos() {}
 
     public record SmartRequest(@NotNull @Positive Long courseId,
-                               @Min(10) @Max(30) Integer questionCount,
-                               @Min(10) @Max(60) Integer durationMinutes,
+                               @Min(1) @Max(30) Integer questionCount,
+                               @Min(1) @Max(60) Integer durationMinutes,
                                @Size(max = 2000) String context,
                                /** Name the student gives the exam; blank falls back to "Smart practice exam". */
-                               @Size(max = 255) String title) {}
+                               @Size(max = 255) String title,
+                               @Pattern(regexp = "QUIZ|ESSAY|CODE") String examType) {
+        public SmartRequest(Long courseId, Integer questionCount, Integer durationMinutes, String context, String title) {
+            this(courseId, questionCount, durationMinutes, context, title, null);
+        }
+    }
 
     @JsonInclude(JsonInclude.Include.ALWAYS)
     public record CategoryAccuracy(Long categoryId, String name, int accuracy, int questionCount) {}

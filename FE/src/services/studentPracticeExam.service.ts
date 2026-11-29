@@ -22,7 +22,7 @@ import type { Mastery } from "./studentAi.service";
 export const PRACTICE_QUESTIONS = { min: 1, max: 100, default: 20 };
 export const PRACTICE_MINUTES = { min: 1, max: 180, default: 30 };
 
-export type PracticeExamType = "QUIZ" | "ESSAY" | "MIXED";
+export type PracticeExamType = "QUIZ" | "ESSAY" | "CODE";
 export type PracticeDifficulty = "EASY" | "MEDIUM" | "HARD";
 
 export interface PracticeExamRequest {

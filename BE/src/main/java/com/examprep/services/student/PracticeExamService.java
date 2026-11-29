@@ -36,6 +36,8 @@ public class PracticeExamService {
     public static final List<String> AUTO_GRADED = List.of("SINGLE_CHOICE", "MULTIPLE_CHOICE", "TRUE_FALSE", "FILL_BLANK", "ORDERING", "MATCHING");
     /** Assessment / rubric-graded types. */
     public static final List<String> ASSESSMENT_TYPES = List.of("ESSAY", "DIAGRAM", "DIAGRAM_ESSAY");
+    /** Coding problem types. */
+    public static final List<String> CODE_TYPES = List.of("CODE");
     /** Mixed types across both quiz and assessment banks. */
     public static final List<String> ALL_PRACTICE_TYPES = List.of(
             "SINGLE_CHOICE", "MULTIPLE_CHOICE", "TRUE_FALSE", "FILL_BLANK", "ORDERING", "MATCHING",
@@ -61,6 +63,7 @@ public class PracticeExamService {
         requireEnrolled(userId, courseId);
         String requestedType = request.examType();
         boolean essay = "ESSAY".equals(requestedType);
+        boolean code = "CODE".equals(requestedType);
         boolean mixed = "MIXED".equals(requestedType);
         boolean smart = "SMART".equals(request.allocation());
         List<String> types = typesOf(requestedType);
@@ -120,9 +123,9 @@ public class PracticeExamService {
             totalCount = count;
         }
 
-        String examType = mixed ? "MIXED" : (essay ? "ESSAY" : "QUIZ");
+        String examType = mixed ? "MIXED" : (code ? "CODE" : (essay ? "ESSAY" : "QUIZ"));
         String title = titleOr(request.title(), smart ? "Personalized practice"
-                : "Custom practice - " + (mixed ? "Mixed" : (essay ? "Essay" : "Multiple choice")));
+                : "Custom practice - " + (mixed ? "Mixed" : (code ? "Code" : (essay ? "Essay" : "Multiple choice"))));
 
         // Build practice_config JSON
         String practiceConfig = writePracticeConfig(examType, totalCount, request.difficulty(),
@@ -215,7 +218,10 @@ public class PracticeExamService {
     }
 
     private static List<String> typesOf(String examType) {
-        return "MIXED".equals(examType) ? ALL_PRACTICE_TYPES : "ESSAY".equals(examType) ? ASSESSMENT_TYPES : AUTO_GRADED;
+        if ("MIXED".equals(examType)) return ALL_PRACTICE_TYPES;
+        if ("CODE".equals(examType)) return CODE_TYPES;
+        if ("ESSAY".equals(examType)) return ASSESSMENT_TYPES;
+        return AUTO_GRADED;
     }
 
     /** The student's exam name, or the fallback when it is blank. */
@@ -227,6 +233,12 @@ public class PracticeExamService {
     @Transactional(readOnly = true)
     public List<QuestionCandidate> candidates(Long courseId, Collection<Long> moduleIds, String difficulty) {
         return findCandidates(courseId, AUTO_GRADED, moduleIds.isEmpty(), moduleIds.isEmpty() ? List.of(-1L) : moduleIds, difficulty);
+    }
+
+    /** Eligible questions of a course filtered by practice examType (QUIZ, ESSAY, CODE, MIXED). */
+    @Transactional(readOnly = true)
+    public List<QuestionCandidate> candidatesForExamType(Long courseId, String examType, Collection<Long> moduleIds, String difficulty) {
+        return findCandidates(courseId, typesOf(examType), moduleIds.isEmpty(), moduleIds.isEmpty() ? List.of(-1L) : moduleIds, difficulty);
     }
 
     /** A student's own published exam (PRACTICE_EXAM / PRACTICE / SMART_PRACTICE), one point-equal link per question, max score 10. */

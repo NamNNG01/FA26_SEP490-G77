@@ -516,6 +516,12 @@ function QuestionCard({
   onRemove: () => void;
 }) {
   const correct = new Set(question.correctOptionIds ?? []);
+  const optionById = new Map((question.options ?? []).map((o) => [o.optionId, o.optionText]));
+  const blanks = question.questionType === "FILL_BLANK" ? (question.answerKey?.blanks ?? []) : [];
+  const pairs = question.questionType === "MATCHING" ? (question.answerKey?.pairs ?? []) : [];
+  const correctOrder =
+    question.questionType === "ORDERING" ? (question.answerKey?.correctOrder ?? []) : [];
+
   return (
     <article className="card p-4 sm:p-5 space-y-3">
       <div className="flex items-start gap-3">
@@ -547,20 +553,54 @@ function QuestionCard({
           />
         </Button>
       </div>
-      {!!question.options?.length && (
+      {blanks.length > 0 && (
         <ul className="space-y-1.5 pl-1">
-          {question.options.map((option) => (
+          {blanks.map((blank) => (
             <li
-              key={option.optionId}
-              className={`rounded-lg px-3 py-2 text-sm ${correct.has(option.optionId) ? "bg-success/10 text-success" : "bg-surface-muted text-content-secondary"}`}
+              key={blank.index}
+              className="rounded-lg bg-success/10 px-3 py-2 text-sm text-success"
             >
-              <span className="mr-2 text-xs font-semibold">
-                {correct.has(option.optionId) ? "✓" : "•"}
-              </span>
-              {option.optionText}
+              <span className="mr-2 text-xs font-semibold">✓ Blank #{blank.index}:</span>
+              {blank.accepted.join(" / ")}
             </li>
           ))}
         </ul>
+      )}
+      {pairs.length > 0 && (
+        <ul className="space-y-1.5 pl-1">
+          {pairs.map((pair, idx) => (
+            <li key={idx} className="rounded-lg bg-success/10 px-3 py-2 text-sm text-success">
+              <span className="mr-2 text-xs font-semibold">✓</span>
+              {pair.left} → {pair.right}
+            </li>
+          ))}
+        </ul>
+      )}
+      {correctOrder.length > 0 ? (
+        <ol className="space-y-1.5 pl-1">
+          {correctOrder.map((optId, idx) => (
+            <li key={optId} className="rounded-lg bg-success/10 px-3 py-2 text-sm text-success">
+              <span className="mr-2 text-xs font-semibold">{idx + 1}.</span>
+              {optionById.get(optId) ?? `Option #${optId}`}
+            </li>
+          ))}
+        </ol>
+      ) : (
+        !!question.options?.length && (
+          <ul className="space-y-1.5 pl-1">
+            {question.options.map((option) => (
+              <li
+                key={option.optionId}
+                className={`rounded-lg px-3 py-2 text-sm ${correct.has(option.optionId) ? "bg-success/10 text-success" : "bg-surface-muted text-content-secondary"}`}
+              >
+                <span className="mr-2 text-xs font-semibold">
+                  {correct.has(option.optionId) ? "✓" : "•"}
+                </span>
+                {option.optionText}
+              </li>
+            ))}
+          </ul>
+        )
       )}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
         <p className="text-xs text-content-subtle">

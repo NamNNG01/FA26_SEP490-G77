@@ -18,8 +18,8 @@ import type { ApiResponse } from "@/types/api";
 /** AI calls run up to the BE's 15 s AI timeout, so give them more room than the default client timeout. */
 const AI_TIMEOUT_MS = 45000;
 
-export const SMART_QUESTIONS = { min: 10, max: 30, default: 15 };
-export const SMART_MINUTES = { min: 10, max: 60, default: 30 };
+export const SMART_QUESTIONS = { min: 1, max: 30, default: 15 };
+export const SMART_MINUTES = { min: 1, max: 60, default: 30 };
 
 export type AiTrend = "IMPROVING" | "STABLE" | "DECLINING";
 export type AiPriority = "HIGH" | "MEDIUM" | "LOW";
@@ -37,6 +37,7 @@ export interface SmartPracticeRequest {
   courseId: number;
   questionCount?: number;
   durationMinutes?: number;
+  examType?: "QUIZ" | "ESSAY" | "CODE";
   /** Free-text guidance for the AI (focus topics, weak points, question style). */
   context?: string;
   /** Name the student gives the practice exam; blank falls back to "Smart practice exam". */

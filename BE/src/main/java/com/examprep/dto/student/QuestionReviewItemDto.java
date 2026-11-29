@@ -23,6 +23,7 @@ public class QuestionReviewItemDto {
     private String questionType;
     private List<OptionDto> options;
     private List<Long> correctOptionIds;
+    private Object answerKey;
     private String lastWrongChoice;
     private int wrongCount;
     private Instant firstWrongAt;

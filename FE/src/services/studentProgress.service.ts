@@ -62,6 +62,11 @@ export interface SavedQuestion {
   questionType: string;
   options: { optionId: number; optionText: string }[];
   correctOptionIds: number[];
+  answerKey?: {
+    blanks?: { index: number; accepted: string[]; caseSensitive?: boolean }[];
+    pairs?: { left: string; right: string }[];
+    correctOrder?: number[];
+  } | null;
   wrongCount: number;
   firstWrongAt: string | null;
   lastPracticedAt: string | null;

@@ -134,6 +134,13 @@ public class StudentNotebookServiceImpl implements StudentNotebookService {
 
             boolean isWrong = "WRONG_BOOKMARKED".equals(r.getStatus());
             boolean isBookmarked = Boolean.TRUE.equals(r.getBookmark());
+            Object parsedAnswerKey = null;
+            if (q.getAnswerKey() != null && !q.getAnswerKey().isBlank()) {
+                try {
+                    parsedAnswerKey = objectMapper.readValue(q.getAnswerKey(), Object.class);
+                } catch (JsonProcessingException ignored) {
+                }
+            }
 
             return new QuestionReviewItemDto(
                     r.getReviewId(),
@@ -144,6 +151,7 @@ public class StudentNotebookServiceImpl implements StudentNotebookService {
                     q.getQuestionType(),
                     optionDtos,
                     correctOptionIds,
+                    parsedAnswerKey,
                     r.getLastWrongChoice(),
                     r.getWrongCount(),
                     r.getFirstWrongAt(),
@@ -351,6 +359,13 @@ public class StudentNotebookServiceImpl implements StudentNotebookService {
 
             boolean isWrong = "WRONG_BOOKMARKED".equals(r.getStatus());
             boolean isBookmarked = Boolean.TRUE.equals(r.getBookmark());
+            Object parsedAnswerKey = null;
+            if (q.getAnswerKey() != null && !q.getAnswerKey().isBlank()) {
+                try {
+                    parsedAnswerKey = objectMapper.readValue(q.getAnswerKey(), Object.class);
+                } catch (JsonProcessingException ignored) {
+                }
+            }
 
             return new QuestionReviewItemDto(
                     r.getReviewId(),
@@ -361,6 +376,7 @@ public class StudentNotebookServiceImpl implements StudentNotebookService {
                     q.getQuestionType(),
                     optionDtos,
                     correctOptionIds,
+                    parsedAnswerKey,
                     r.getLastWrongChoice(),
                     r.getWrongCount(),
                     r.getFirstWrongAt(),
