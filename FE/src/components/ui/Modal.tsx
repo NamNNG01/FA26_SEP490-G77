@@ -133,7 +133,9 @@ export function Modal({
     screen: "max-w-[90vw] h-[90vh]",
   };
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    // m-0!: a parent's space-y-* gives every non-last child a bottom margin, which would shrink this
+    // fixed overlay and leave a strip at the bottom of the page undimmed.
+    <div className="fixed inset-0 z-50 m-0! flex items-center justify-center p-4">
       <div
         className="absolute inset-0 bg-black/40 backdrop-blur-[2px]"
         onClick={() => onCloseRef.current()}

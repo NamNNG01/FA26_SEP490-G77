@@ -242,7 +242,7 @@ public class QuizGenerationWorker {
             call = AiRequest.builder()
                     .systemPrompt(SYSTEM)
                     .prompt(json.writeValueAsString(prompt))
-                    .maxTokens(8192)
+                    .maxTokens(32768)
                     .responseSchema(SCHEMA)
                     .build();
         } catch (Exception ex) {

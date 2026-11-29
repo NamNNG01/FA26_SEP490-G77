@@ -26,7 +26,6 @@ import {
   type AiError,
   type CategoryBreakdown,
   type CommonMistake,
-  type DifficultyBreakdown,
   type Insights,
   type Mastery,
   type ModuleInsight,
@@ -46,23 +45,9 @@ import {
 } from "../components/aiUi";
 import { SmartPracticeModal } from "../components/SmartPracticeModal";
 
-const PERIODS: WeaknessPeriod[] = ["LAST_7_DAYS", "LAST_30_DAYS", "ALL_TIME"];
-const DEFAULT_PERIOD: WeaknessPeriod = "LAST_30_DAYS";
+const PERIODS: WeaknessPeriod[] = ["LAST_3_DAYS", "LAST_7_DAYS"];
+const DEFAULT_PERIOD: WeaknessPeriod = "LAST_7_DAYS";
 const FOCUS_COUNT = 3;
-
-const QUESTION_TYPE_LABEL: Record<string, string> = {
-  SINGLE_CHOICE: "Single choice",
-  MULTIPLE_CHOICE: "Multiple choice",
-  TRUE_FALSE: "True / false",
-  FILL_BLANK: "Fill in the blank",
-  MATCHING: "Matching",
-  ORDERING: "Ordering",
-  ESSAY: "Essay",
-  DIAGRAM: "Diagram",
-  DIAGRAM_ESSAY: "Diagram + Essay",
-};
-
-const DIFFICULTY_LABEL: Record<string, string> = { EASY: "Easy", MEDIUM: "Medium", HARD: "Hard" };
 
 export const MASTERY_META: Record<Mastery, { label: string; variant: BadgeVariant }> = {
   NOT_STARTED: { label: "Not started", variant: "default" },
@@ -144,7 +129,7 @@ function readChecked(key: string): number[] {
 /**
  * Weakness Analysis of one course, in two parts:
  *  - Your standing (GET /student/ai/insights, no AI, free): readiness, what to focus on next with direct actions,
- *    the mastery of every module, accuracy by difficulty and question type. Shown at once.
+ *    and a radar of every module's accuracy that opens the module. Shown at once.
  *  - AI deep analysis (AI-04): mistake patterns and an action plan for a period, only when the student asks
  *    (an uncached report spends AI quota; the BE caches it 6 h per period; the last one is kept in the browser).
  */
@@ -284,7 +269,7 @@ function Standing({
 
       <ReadinessSimulator insights={s} courseId={courseId} />
 
-      {s.modules.length > 0 && <ModuleRadarChart modules={s.modules} />}
+      {s.modules.length > 0 && <ModuleRadarChart modules={s.modules} courseId={courseId} />}
 
       {s.answered === 0 && (
         <p className="card p-4 text-sm text-content-soft">
@@ -340,14 +325,6 @@ function Standing({
           </ol>
         </section>
       )}
-
-      <div className="grid gap-[clamp(1rem,2vw,1.25rem)] lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <MasteryMap modules={s.modules} courseId={courseId} />
-        <div className="space-y-[clamp(1rem,2vw,1.25rem)] min-w-0">
-          <Difficulties items={s.difficultyBreakdown} />
-          <QuestionTypes items={s.questionTypeBreakdown} />
-        </div>
-      </div>
     </div>
   );
 }
@@ -411,10 +388,14 @@ function ReadinessSimulator({ insights: s, courseId }: { insights: Insights; cou
   );
 }
 
-/** Pure-SVG Radar Chart of module accuracy so students spot weak areas immediately. */
-function ModuleRadarChart({ modules }: { modules: ModuleInsight[] }) {
+/**
+ * Pure-SVG Radar Chart of module accuracy so students spot weak areas immediately. Each point, axis label and
+ * list row opens that module. The chart keeps at most 8 axes to stay readable; the list shows every module.
+ */
+function ModuleRadarChart({ modules, courseId }: { modules: ModuleInsight[]; courseId: string }) {
+  const navigate = useNavigate();
   const items = modules.slice(0, 8);
-  if (items.length < 3) return null;
+  const showChart = items.length >= 3;
 
   const size = 340;
   const cx = size / 2;
@@ -428,8 +409,15 @@ function ModuleRadarChart({ modules }: { modules: ModuleInsight[] }) {
     const r = (radius * Math.max(0, Math.min(100, pct))) / 100;
     return [cx + r * Math.cos(angle), cy + r * Math.sin(angle)] as const;
   };
+  const pathOf = (m: ModuleInsight) => studentModulePath(courseId, m.categoryId ?? "general");
+  const accuracyOf = (m: ModuleInsight) => (m.answered > 0 ? m.accuracy : 0);
+  const openOnKey = (e: React.KeyboardEvent, m: ModuleInsight) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    navigate(pathOf(m));
+  };
 
-  const dataPoints = items.map((m, i) => pointAt(i, m.answered > 0 ? m.accuracy : 0));
+  const dataPoints = showChart ? items.map((m, i) => pointAt(i, accuracyOf(m))) : [];
   const dataPolygon = dataPoints.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
 
   return (
@@ -437,43 +425,42 @@ function ModuleRadarChart({ modules }: { modules: ModuleInsight[] }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base font-semibold text-content">Module Competency Radar</h2>
         <span className="text-2xs text-content-subtle">
-          Accuracy (%) per module — inward dips highlight areas to prioritize
+          Accuracy (%) per module — click a module to open it
         </span>
       </div>
       <div className="flex flex-col items-center gap-4 md:flex-row md:items-center">
-        <div className="w-full max-w-[340px] flex-shrink-0">
-          <svg
-            viewBox={`0 0 ${size} ${size}`}
-            className="w-full h-auto"
-            role="img"
-            aria-label="Module accuracy radar chart"
-          >
-            {rings.map((ring) => {
-              const pts = items
-                .map((_, i) =>
-                  pointAt(i, ring)
-                    .map((v) => v.toFixed(1))
-                    .join(","),
-                )
-                .join(" ");
-              return (
-                <polygon
-                  key={ring}
-                  points={pts}
-                  fill="none"
-                  stroke="currentColor"
-                  className="text-line"
-                  strokeWidth="1"
-                />
-              );
-            })}
-            {items.map((m, i) => {
-              const [x, y] = pointAt(i, 100);
-              const [lx, ly] = pointAt(i, 122);
-              const shortName = m.name.length > 14 ? `${m.name.slice(0, 13)}…` : m.name;
-              return (
-                <g key={m.categoryId ?? `m-${i}`}>
+        {showChart && (
+          <div className="w-full max-w-[340px] flex-shrink-0">
+            <svg
+              viewBox={`0 0 ${size} ${size}`}
+              className="w-full h-auto"
+              role="group"
+              aria-label="Module accuracy radar chart"
+            >
+              {rings.map((ring) => {
+                const pts = items
+                  .map((_, i) =>
+                    pointAt(i, ring)
+                      .map((v) => v.toFixed(1))
+                      .join(","),
+                  )
+                  .join(" ");
+                return (
+                  <polygon
+                    key={ring}
+                    points={pts}
+                    fill="none"
+                    stroke="currentColor"
+                    className="text-line"
+                    strokeWidth="1"
+                  />
+                );
+              })}
+              {items.map((m, i) => {
+                const [x, y] = pointAt(i, 100);
+                return (
                   <line
+                    key={m.categoryId ?? `m-${i}`}
                     x1={cx}
                     y1={cy}
                     x2={x}
@@ -482,149 +469,81 @@ function ModuleRadarChart({ modules }: { modules: ModuleInsight[] }) {
                     className="text-line"
                     strokeWidth="1"
                   />
-                  <text
-                    x={lx}
-                    y={ly}
-                    textAnchor="middle"
-                    dominantBaseline="middle"
-                    className="fill-content-secondary text-[10px] font-medium"
+                );
+              })}
+              <polygon
+                points={dataPolygon}
+                fill="rgba(37, 99, 235, 0.2)"
+                stroke="#2563eb"
+                strokeWidth="2"
+                pointerEvents="none"
+              />
+              {items.map((m, i) => {
+                const [x, y] = dataPoints[i];
+                const [lx, ly] = pointAt(i, 122);
+                const shortName = m.name.length > 14 ? `${m.name.slice(0, 13)}…` : m.name;
+                const label = `${m.name}: ${m.answered > 0 ? `${m.accuracy}%` : "not started"}`;
+                return (
+                  <g
+                    key={m.categoryId ?? `m-${i}`}
+                    role="link"
+                    tabIndex={0}
+                    aria-label={`Open module ${label}`}
+                    onClick={() => navigate(pathOf(m))}
+                    onKeyDown={(e) => openOnKey(e, m)}
+                    className="group cursor-pointer focus:outline-none"
                   >
-                    {shortName}
-                  </text>
-                </g>
-              );
-            })}
-            <polygon
-              points={dataPolygon}
-              fill="rgba(37, 99, 235, 0.2)"
-              stroke="#2563eb"
-              strokeWidth="2"
-            />
-            {dataPoints.map(([x, y], i) => (
-              <circle key={i} cx={x} cy={y} r="4" fill="#2563eb" stroke="#ffffff" strokeWidth="1.5">
-                <title>{`${items[i].name}: ${items[i].answered > 0 ? items[i].accuracy : 0}%`}</title>
-              </circle>
-            ))}
-          </svg>
-        </div>
+                    <title>{label}</title>
+                    {/* Bigger invisible target so the small dot is easy to hit. */}
+                    <circle cx={x} cy={y} r="12" fill="transparent" />
+                    <circle
+                      cx={x}
+                      cy={y}
+                      r="4"
+                      fill="#2563eb"
+                      stroke="#ffffff"
+                      strokeWidth="1.5"
+                      className="transition-[r] group-hover:[r:6] group-focus-visible:[r:6]"
+                    />
+                    <text
+                      x={lx}
+                      y={ly}
+                      textAnchor="middle"
+                      dominantBaseline="middle"
+                      className="fill-content-secondary text-[10px] font-medium group-hover:fill-primary group-hover:underline group-focus-visible:fill-primary group-focus-visible:underline"
+                    >
+                      {shortName}
+                    </text>
+                  </g>
+                );
+              })}
+            </svg>
+          </div>
+        )}
         <ul className="grid flex-1 gap-2 sm:grid-cols-2 w-full">
-          {items.map((m) => (
-            <li
-              key={m.categoryId ?? m.name}
-              className="flex items-center justify-between gap-2 rounded-[8px] border border-line px-3 py-2 text-xs"
-            >
-              <span className="truncate font-medium text-content" title={m.name}>
-                {m.name}
-              </span>
-              <span
-                className={`font-bold flex-shrink-0 ${accuracyTone(m.answered > 0 ? m.accuracy : 0).text}`}
+          {modules.map((m) => (
+            <li key={m.categoryId ?? m.name}>
+              <Link
+                to={pathOf(m)}
+                className="group flex items-center justify-between gap-2 rounded-[8px] border border-line px-3 py-2 text-xs transition-colors hover:border-primary hover:bg-primary-light/40 focus-visible:outline-2 focus-visible:outline-primary"
               >
-                {m.answered > 0 ? `${m.accuracy}%` : "Not started"}
-              </span>
+                <span
+                  className="truncate font-medium text-content group-hover:text-primary"
+                  title={m.name}
+                >
+                  {m.name}
+                </span>
+                <span className="flex flex-shrink-0 items-center gap-1">
+                  <span className={`font-bold ${accuracyTone(accuracyOf(m)).text}`}>
+                    {m.answered > 0 ? `${m.accuracy}%` : "Not started"}
+                  </span>
+                  <Icon.ChevronRight className="w-3.5 h-3.5 text-content-subtle group-hover:text-primary" />
+                </span>
+              </Link>
             </li>
           ))}
         </ul>
       </div>
-    </section>
-  );
-}
-
-function MasteryMap({ modules, courseId }: { modules: ModuleInsight[]; courseId: string }) {
-  return (
-    <section className="card p-[clamp(1rem,2vw,1.25rem)] space-y-3 min-w-0">
-      <h2 className="text-base font-semibold text-content">Mastery by module</h2>
-      {modules.length === 0 ? (
-        <p className="text-sm text-content-soft">This course has no practice questions yet.</p>
-      ) : (
-        <ul className="divide-y divide-line">
-          {modules.map((m) => (
-            <li key={m.categoryId ?? "general"} className="space-y-1.5 py-3 first:pt-0 last:pb-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <Link
-                  to={studentModulePath(courseId, m.categoryId ?? "general")}
-                  className="min-w-0 flex-1 text-sm font-medium text-content hover:text-primary break-words"
-                >
-                  {m.name}
-                </Link>
-                <Badge size="sm" variant={MASTERY_META[m.mastery].variant}>
-                  {MASTERY_META[m.mastery].label}
-                </Badge>
-                {m.answered > 0 && (
-                  <span className={`text-sm font-bold ${accuracyTone(m.accuracy).text}`}>
-                    {m.accuracy}%
-                  </span>
-                )}
-                <TrendIcon trend={m.trend} />
-              </div>
-              <AccuracyBar
-                accuracy={m.answered > 0 ? m.accuracy : 0}
-                label={`${m.name} accuracy`}
-              />
-              <p className="flex flex-wrap gap-x-3 gap-y-0.5 text-2xs text-content-subtle">
-                <span>
-                  Seen {m.answered}/{m.bankSize} ({m.coverage}%)
-                </span>
-                {m.stillWrong > 0 && <span className="text-danger">{m.stillWrong} to fix</span>}
-              </p>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
-
-function Difficulties({ items }: { items: DifficultyBreakdown[] }) {
-  if (items.length === 0) return null;
-  return (
-    <section className="card p-[clamp(1rem,2vw,1.25rem)] space-y-3">
-      <h2 className="text-base font-semibold text-content">By difficulty</h2>
-      <ul className="space-y-3">
-        {items.map((d) => (
-          <li key={d.difficulty} className="space-y-1">
-            <div className="flex items-center justify-between gap-2 text-sm">
-              <span className="text-content-secondary">
-                {DIFFICULTY_LABEL[d.difficulty] ?? d.difficulty}{" "}
-                <span className="text-2xs text-content-subtle">· {d.questionCount}</span>
-              </span>
-              <span className="flex items-center gap-2">
-                <span className={`font-semibold ${accuracyTone(d.accuracy).text}`}>
-                  {d.accuracy}%
-                </span>
-                <TrendIcon trend={d.trend} />
-              </span>
-            </div>
-            <AccuracyBar accuracy={d.accuracy} label={`${d.difficulty} accuracy`} />
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-function QuestionTypes({ items }: { items: Insights["questionTypeBreakdown"] }) {
-  if (items.length === 0) return null;
-  return (
-    <section className="card p-[clamp(1rem,2vw,1.25rem)] space-y-3">
-      <h2 className="text-base font-semibold text-content">By question type</h2>
-      <ul className="space-y-3">
-        {items.map((t) => (
-          <li key={t.questionType} className="space-y-1">
-            <div className="flex items-center justify-between gap-2 text-sm">
-              <span className="text-content-secondary">
-                {QUESTION_TYPE_LABEL[t.questionType] ?? t.questionType}
-              </span>
-              <span className="flex items-center gap-2">
-                <span className={`font-semibold ${accuracyTone(t.accuracy).text}`}>
-                  {t.accuracy}%
-                </span>
-                <TrendIcon trend={t.trend} />
-              </span>
-            </div>
-            <AccuracyBar accuracy={t.accuracy} label={`${t.questionType} accuracy`} />
-          </li>
-        ))}
-      </ul>
     </section>
   );
 }

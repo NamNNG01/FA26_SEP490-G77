@@ -16,9 +16,8 @@ const studentName = (report: any) =>
 
 /** What the ticket needs next, in one place, so the manager never has to guess the workflow. */
 function NextStep({ review }: { review: IssueReview }) {
-  const { detail, assignedToMe, busy } = review;
+  const { detail, busy } = review;
   const status = detail.status;
-  const owner = detail.assignedTo?.fullName || "another manager";
 
   if (status === "PENDING") {
     return (
@@ -27,14 +26,10 @@ function NextStep({ review }: { review: IssueReview }) {
         className="rounded-xl border border-brand-line bg-primary-light p-4"
       >
         <h3 id="next-step" className="text-sm font-semibold text-content">
-          {assignedToMe
-            ? "You own this ticket. Start the review when you are ready."
-            : "Take ownership to begin"}
+          Start review to begin
         </h3>
         <p className="mt-1 text-sm text-content-secondary">
-          {assignedToMe
-            ? "Starting the review unlocks corrections. You can add a note about why you are taking it."
-            : "Assign this ticket to yourself, then start the review. Corrections stay locked until the review starts."}
+          Starting the review unlocks corrections. You can add a note about why you are taking it.
         </p>
         <label className="mt-3 grid gap-1.5 text-sm font-medium text-content-secondary">
           <span>
@@ -54,38 +49,7 @@ function NextStep({ review }: { review: IssueReview }) {
   }
 
   if (status === "IN_PROGRESS") {
-    return (
-      <section
-        aria-labelledby="next-step"
-        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-line bg-primary-light p-4"
-      >
-        <div className="min-w-0">
-          <h3 id="next-step" className="text-sm font-semibold text-content">
-            Review in progress
-          </h3>
-          <p className="mt-1 text-sm text-content-secondary">
-            {assignedToMe
-              ? "Read the reports, then choose what to correct on the Resolve tab."
-              : `Assigned to ${owner}. You can still take it over before resolving.`}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {!assignedToMe && (
-            <Button
-              size="sm"
-              variant="outline"
-              loading={busy}
-              onClick={() => void review.assignToMe()}
-            >
-              Assign to me
-            </Button>
-          )}
-          <Button size="sm" onClick={() => review.setTab("resolve")}>
-            Go to resolution
-          </Button>
-        </div>
-      </section>
-    );
+    return null;
   }
 
   return (

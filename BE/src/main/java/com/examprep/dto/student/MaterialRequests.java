@@ -11,7 +11,7 @@ public final class MaterialRequests {
 
     /** MQ-03 body: generate a quiz from one uploaded material, in one of its courses. */
     public record GenerateQuiz(
-            @NotNull @Min(5) @Max(30) Integer questionCount,
+            @NotNull @Min(1) @Max(100) Integer questionCount,
             @Pattern(regexp = "EASY|MEDIUM|HARD") String difficulty,
             Long sourceLessonId,
             Long courseId,

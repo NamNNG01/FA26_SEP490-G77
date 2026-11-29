@@ -181,15 +181,6 @@ export function useIssueReview({
     [draft, baseline],
   );
 
-  const assignToMe = useCallback(() => {
-    if (userId == null) return Promise.resolve(false);
-    return act(
-      (ticket) => questionIssueService.assign(ticket.issueId, Number(userId)),
-      "Could not assign this ticket.",
-      "Ticket assigned to you.",
-    );
-  }, [act, userId]);
-
   const startReview = useCallback(async () => {
     const ok = await act(
       (ticket) => questionIssueService.status(ticket.issueId, "IN_PROGRESS", startNote.trim()),
@@ -325,7 +316,6 @@ export function useIssueReview({
       setJobReasons((current) => ({ ...current, [String(jobId)]: value })),
     open,
     close,
-    assignToMe,
     startReview,
     reject,
     markDuplicate,

@@ -420,7 +420,6 @@ export function MyMaterialsPage() {
         open={modal != null}
         onClose={closeModal}
         courses={courses}
-        initialCourseId={modal?.courseId ?? null}
         initialDocumentId={modal?.documentId ?? null}
       />
 
