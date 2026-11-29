@@ -25,11 +25,24 @@ public final class PersonalizationDtos {
     public record Analysis(int totalAttempts, List<CategoryAccuracy> weakCategories, List<CategoryAccuracy> strongCategories) {}
 
     @JsonInclude(JsonInclude.Include.ALWAYS)
-    public record SmartStarted(String jobId, String status, Analysis analysis) {}
+    public record StrategyBreakdown(int weakPercent, int developingPercent, int strongPercent) {}
+
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    public record SmartStarted(String jobId, String status, Analysis analysis, boolean earlyAnalysis) {
+        public SmartStarted(String jobId, String status, Analysis analysis) {
+            this(jobId, status, analysis, false);
+        }
+    }
 
     @JsonInclude(JsonInclude.Include.ALWAYS)
     public record SmartStatus(String jobId, String status, Long examId, Integer questionCount, List<String> focusAreas,
-                              String estimatedDifficulty) {}
+                              String estimatedDifficulty, String selectionReason, StrategyBreakdown strategyBreakdown,
+                              boolean earlyAnalysis) {
+        public SmartStatus(String jobId, String status, Long examId, Integer questionCount, List<String> focusAreas,
+                           String estimatedDifficulty) {
+            this(jobId, status, examId, questionCount, focusAreas, estimatedDifficulty, null, null, false);
+        }
+    }
 
     // ------------------------------------------------------------- AI-03
 
@@ -76,10 +89,21 @@ public final class PersonalizationDtos {
     public record Topic(Long categoryId, String name) {}
 
     @JsonInclude(JsonInclude.Include.ALWAYS)
+    public record ActionStep(String stepTitle, String description, String actionType, Long targetId, String buttonLabel) {}
+
+    @JsonInclude(JsonInclude.Include.ALWAYS)
     public record WeaknessReport(Instant generatedAt, String source, Long courseId, String period, String summary,
                                  List<CategoryBreakdown> categoryBreakdown, List<TypeBreakdown> questionTypeBreakdown,
                                  List<DifficultyBreakdown> difficultyBreakdown, List<Topic> notPracticedCategories,
-                                 List<String> actionPlan, StudentAiResponse.QuotaLeft quota) {}
+                                 List<ActionStep> actionPlan, StudentAiResponse.QuotaLeft quota, boolean earlyAnalysis) {
+        public WeaknessReport(Instant generatedAt, String source, Long courseId, String period, String summary,
+                              List<CategoryBreakdown> categoryBreakdown, List<TypeBreakdown> questionTypeBreakdown,
+                              List<DifficultyBreakdown> difficultyBreakdown, List<Topic> notPracticedCategories,
+                              List<ActionStep> actionPlan, StudentAiResponse.QuotaLeft quota) {
+            this(generatedAt, source, courseId, period, summary, categoryBreakdown, questionTypeBreakdown,
+                    difficultyBreakdown, notPracticedCategories, actionPlan, quota, false);
+        }
+    }
 
     // ------------------------------------------------------------- insights (no AI)
 

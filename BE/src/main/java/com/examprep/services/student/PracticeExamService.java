@@ -142,6 +142,51 @@ public class PracticeExamService {
         return new PracticeDtos.Created(exam.getExamId(), title, totalCount, duration, exam.getExamId());
     }
 
+    /** Creates a 1-click PRACTICE exam targeting specific mistake pattern questionIds, topping up to targetCount if needed. */
+    public PracticeDtos.FixMistakeCreated createFixMistake(Long userId, PracticeDtos.FixMistakeRequest request) {
+        Long courseId = request.courseId();
+        requireEnrolled(userId, courseId);
+        int targetCount = request.targetCount() == null ? 5 : request.targetCount();
+        List<QuestionCandidate> allPool = findCandidates(courseId, ALL_PRACTICE_TYPES, true, List.of(-1L), null);
+        Map<Long, QuestionCandidate> byId = new LinkedHashMap<>();
+        for (QuestionCandidate c : allPool) byId.putIfAbsent(c.questionId(), c);
+
+        LinkedHashSet<Long> selected = new LinkedHashSet<>();
+        for (Long qid : request.questionIds()) {
+            if (byId.containsKey(qid) && selected.size() < targetCount) {
+                selected.add(qid);
+            }
+        }
+        Long moduleId = request.moduleId();
+        if (selected.size() < targetCount && moduleId != null && moduleId > 0) {
+            List<QuestionCandidate> modPool = allPool.stream()
+                    .filter(c -> moduleId.equals(c.moduleId()) && !selected.contains(c.questionId()))
+                    .collect(java.util.stream.Collectors.toCollection(ArrayList::new));
+            Collections.shuffle(modPool);
+            for (QuestionCandidate c : modPool) {
+                if (selected.size() >= targetCount) break;
+                selected.add(c.questionId());
+            }
+        }
+        if (selected.size() < targetCount) {
+            List<QuestionCandidate> rest = allPool.stream()
+                    .filter(c -> !selected.contains(c.questionId()))
+                    .collect(java.util.stream.Collectors.toCollection(ArrayList::new));
+            Collections.shuffle(rest);
+            for (QuestionCandidate c : rest) {
+                if (selected.size() >= targetCount) break;
+                selected.add(c.questionId());
+            }
+        }
+        if (selected.isEmpty()) throw notEnough(0);
+
+        String title = titleOr(request.title(), "AI Mistake Fix Practice");
+        List<Long> moduleFilter = moduleId != null && moduleId > 0 ? List.of(moduleId) : List.of();
+        String practiceConfig = writePracticeConfig("MIXED", selected.size(), null, moduleFilter);
+        Exam exam = createGeneratedExam(userId, courseId, title, Exam.MODE_PRACTICE, null, new ArrayList<>(selected), practiceConfig);
+        return new PracticeDtos.FixMistakeCreated(exam.getExamId(), exam.getExamId(), title, selected.size(), request.misconceptionNote());
+    }
+
     /** The SMART split PQ-01 would use, without creating anything; every module of the pool is listed, by priority. */
     @Transactional(readOnly = true)
     public PracticeDtos.Plan plan(Long userId, PracticeDtos.Create request) {

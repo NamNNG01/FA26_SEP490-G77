@@ -113,7 +113,7 @@ export function StudentCourseDetailPage() {
                 icon={<Icon.Zap className="w-4 h-4" />}
                 onClick={() => setPersonalQuiz(true)}
               >
-                Create practice exam
+                Personalized Practice
               </Button>
             )}
           </div>

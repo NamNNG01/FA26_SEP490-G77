@@ -23,7 +23,7 @@ import {
   STUDENT_PAGE_CLASS,
   formatDate,
 } from "../components/studentUi";
-import { MaterialQuizModal } from "../components/MaterialQuizModal";
+import { SmartPracticeModal } from "../components/SmartPracticeModal";
 
 const PAGE_SIZE = 12;
 /** MC-01 caps `size` at 100 and has no keyword filter, so the list is loaded once and searched client-side. */
@@ -60,7 +60,7 @@ export function MyCoursesPage() {
   // dashboard clock. A cached list is already re-read without a loader.
   useAutoRefresh(() => setReload((r) => r + 1), true, DASHBOARD_REFRESH_MS);
   const [search, setSearch] = useState("");
-  const [quizModal, setQuizModal] = useState<"material" | null>(null);
+  const [practiceOpen, setPracticeOpen] = useState(false);
 
   // Cached for this tab (useCachedQuery's store): back on My Courses, the list and its live percents
   // show at once, and are read again behind them.
@@ -130,10 +130,10 @@ export function MyCoursesPage() {
           <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
             <Button
               variant="outline"
-              icon={<Icon.Brain className="w-4 h-4" />}
-              onClick={() => setQuizModal("material")}
+              icon={<Icon.Zap className="w-4 h-4" />}
+              onClick={() => setPracticeOpen(true)}
             >
-              AI Quiz Generator
+              Personalized Practice
             </Button>
             <div role="search" className="w-full sm:w-auto">
               <SearchInput
@@ -197,9 +197,9 @@ export function MyCoursesPage() {
         </>
       )}
 
-      <MaterialQuizModal
-        open={quizModal === "material"}
-        onClose={() => setQuizModal(null)}
+      <SmartPracticeModal
+        open={practiceOpen}
+        onClose={() => setPracticeOpen(false)}
         courses={courses}
       />
 

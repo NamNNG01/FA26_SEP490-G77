@@ -4,6 +4,7 @@ import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { Button } from "@/components/ui/Button";
 import { Badge, type BadgeVariant } from "@/components/ui/Badge";
 import { Select } from "@/components/ui/Select";
+import { Modal } from "@/components/ui/Modal";
 import { Icon } from "@/assets/icons";
 import {
   ROUTES,
@@ -11,6 +12,7 @@ import {
   studentDeckPath,
   studentExamPath,
   studentModulePath,
+  studentTakeExamPath,
 } from "@/app/routes";
 import { useAuth } from "@/auth/authContext";
 import { studentCourseService, type StudentCourseDetail } from "@/services/studentCourse.service";
@@ -21,6 +23,7 @@ import {
   WEAKNESS_PERIOD_LABEL,
   getAiError,
   studentAiService,
+  type ActionStep,
   type AiError,
   type CategoryBreakdown,
   type CommonMistake,
@@ -31,6 +34,8 @@ import {
   type WeaknessPeriod,
   type WeaknessReport,
 } from "@/services/studentAi.service";
+import { studentPracticeExamService } from "@/services/studentPracticeExam.service";
+import { studentProgressService, type SavedQuestion } from "@/services/studentProgress.service";
 import { LoadError, PageTitle, STUDENT_PAGE_CLASS, formatDateTime } from "../components/studentUi";
 import {
   AccuracyBar,
@@ -187,7 +192,7 @@ export function StudentWeaknessReportPage() {
         }
         action={
           <Button icon={<Icon.Target className="w-4 h-4" />} onClick={() => openPractice(null)}>
-            Personalized practice
+            Personalized Practice
           </Button>
         }
       />
@@ -206,7 +211,12 @@ export function StudentWeaknessReportPage() {
         <Standing insights={insights.data} courseId={courseId} onPractice={openPractice} />
       )}
 
-      <AiAnalysis userId={userId} courseId={courseId} />
+      <AiAnalysis
+        userId={userId}
+        courseId={courseId}
+        modules={insights.data?.modules ?? []}
+        onPractice={openPractice}
+      />
 
       <SmartPracticeModal
         open={practiceOpen}
@@ -273,6 +283,10 @@ function Standing({
           }
         />
       </div>
+
+      <ReadinessSimulator insights={s} courseId={courseId} />
+
+      {s.modules.length > 0 && <ModuleRadarChart modules={s.modules} />}
 
       {s.answered === 0 && (
         <p className="card p-4 text-sm text-content-soft">
@@ -360,6 +374,160 @@ function StatTile({
       <p className="text-2xs text-content-subtle">{hint}</p>
       {action}
     </div>
+  );
+}
+
+/** 0-token pure FE Readiness Simulator based on 50% coverage + 50% accuracy. */
+function ReadinessSimulator({ insights: s, courseId }: { insights: Insights; courseId: string }) {
+  if (s.stillWrong <= 0 || s.answered <= 0) return null;
+  const currentCorrect = Math.round((s.answered * s.accuracy) / 100);
+  const projectedCorrect = Math.min(s.answered, currentCorrect + s.stillWrong);
+  const projectedAccuracy = Math.round((100 * projectedCorrect) / s.answered);
+  const projectedReadiness = Math.min(100, Math.round(0.5 * s.coverage + 0.5 * projectedAccuracy));
+  const delta = Math.max(0, projectedReadiness - s.readiness);
+  if (delta <= 0) return null;
+
+  return (
+    <div className="card flex flex-wrap items-center justify-between gap-3 border-primary/30 bg-primary-light/40 px-4 py-3">
+      <div className="flex items-start gap-2.5 min-w-0 flex-1">
+        <Icon.TrendingUp className="w-5 h-5 mt-0.5 flex-shrink-0 text-primary" />
+        <div className="min-w-0 space-y-0.5">
+          <p className="text-sm font-semibold text-content">Readiness Improvement Simulator</p>
+          <p className="text-xs text-content-secondary">
+            If you review and fix all{" "}
+            <span className="font-semibold text-content">{s.stillWrong}</span> open mistakes in your
+            Question Notebook, your Readiness score will rise from{" "}
+            <span className="font-semibold text-content">{s.readiness}%</span> to{" "}
+            <span className="font-bold text-success-strong">{projectedReadiness}%</span>{" "}
+            <span className="font-semibold text-success-strong">(+{delta}%)</span>.
+          </p>
+        </div>
+      </div>
+      <Link
+        to={notebookPath(courseId)}
+        className="inline-flex items-center gap-1.5 rounded-[8px] border border-primary bg-surface px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary hover:text-white transition-colors"
+      >
+        Open Mistake Notebook <Icon.ChevronRight className="w-3.5 h-3.5" />
+      </Link>
+    </div>
+  );
+}
+
+/** Pure-SVG Radar Chart of module accuracy so students spot weak areas immediately. */
+function ModuleRadarChart({ modules }: { modules: ModuleInsight[] }) {
+  const items = modules.slice(0, 8);
+  if (items.length < 3) return null;
+
+  const size = 340;
+  const cx = size / 2;
+  const cy = size / 2;
+  const radius = 104;
+  const rings = [25, 50, 75, 100];
+  const n = items.length;
+
+  const pointAt = (index: number, pct: number) => {
+    const angle = -Math.PI / 2 + (2 * Math.PI * index) / n;
+    const r = (radius * Math.max(0, Math.min(100, pct))) / 100;
+    return [cx + r * Math.cos(angle), cy + r * Math.sin(angle)] as const;
+  };
+
+  const dataPoints = items.map((m, i) => pointAt(i, m.answered > 0 ? m.accuracy : 0));
+  const dataPolygon = dataPoints.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+
+  return (
+    <section className="card p-[clamp(1rem,2vw,1.25rem)] space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-base font-semibold text-content">Module Competency Radar</h2>
+        <span className="text-2xs text-content-subtle">
+          Accuracy (%) per module — inward dips highlight areas to prioritize
+        </span>
+      </div>
+      <div className="flex flex-col items-center gap-4 md:flex-row md:items-center">
+        <div className="w-full max-w-[340px] flex-shrink-0">
+          <svg
+            viewBox={`0 0 ${size} ${size}`}
+            className="w-full h-auto"
+            role="img"
+            aria-label="Module accuracy radar chart"
+          >
+            {rings.map((ring) => {
+              const pts = items
+                .map((_, i) =>
+                  pointAt(i, ring)
+                    .map((v) => v.toFixed(1))
+                    .join(","),
+                )
+                .join(" ");
+              return (
+                <polygon
+                  key={ring}
+                  points={pts}
+                  fill="none"
+                  stroke="currentColor"
+                  className="text-line"
+                  strokeWidth="1"
+                />
+              );
+            })}
+            {items.map((m, i) => {
+              const [x, y] = pointAt(i, 100);
+              const [lx, ly] = pointAt(i, 122);
+              const shortName = m.name.length > 14 ? `${m.name.slice(0, 13)}…` : m.name;
+              return (
+                <g key={m.categoryId ?? `m-${i}`}>
+                  <line
+                    x1={cx}
+                    y1={cy}
+                    x2={x}
+                    y2={y}
+                    stroke="currentColor"
+                    className="text-line"
+                    strokeWidth="1"
+                  />
+                  <text
+                    x={lx}
+                    y={ly}
+                    textAnchor="middle"
+                    dominantBaseline="middle"
+                    className="fill-content-secondary text-[10px] font-medium"
+                  >
+                    {shortName}
+                  </text>
+                </g>
+              );
+            })}
+            <polygon
+              points={dataPolygon}
+              fill="rgba(37, 99, 235, 0.2)"
+              stroke="#2563eb"
+              strokeWidth="2"
+            />
+            {dataPoints.map(([x, y], i) => (
+              <circle key={i} cx={x} cy={y} r="4" fill="#2563eb" stroke="#ffffff" strokeWidth="1.5">
+                <title>{`${items[i].name}: ${items[i].answered > 0 ? items[i].accuracy : 0}%`}</title>
+              </circle>
+            ))}
+          </svg>
+        </div>
+        <ul className="grid flex-1 gap-2 sm:grid-cols-2 w-full">
+          {items.map((m) => (
+            <li
+              key={m.categoryId ?? m.name}
+              className="flex items-center justify-between gap-2 rounded-[8px] border border-line px-3 py-2 text-xs"
+            >
+              <span className="truncate font-medium text-content" title={m.name}>
+                {m.name}
+              </span>
+              <span
+                className={`font-bold flex-shrink-0 ${accuracyTone(m.answered > 0 ? m.accuracy : 0).text}`}
+              >
+                {m.answered > 0 ? `${m.accuracy}%` : "Not started"}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
   );
 }
 
@@ -465,7 +633,17 @@ function QuestionTypes({ items }: { items: Insights["questionTypeBreakdown"] }) 
 
 // ------------------------------------------------------------- AI deep analysis (AI-04)
 
-function AiAnalysis({ userId, courseId }: { userId: number | undefined; courseId: string }) {
+function AiAnalysis({
+  userId,
+  courseId,
+  modules,
+  onPractice,
+}: {
+  userId: number | undefined;
+  courseId: string;
+  modules: ModuleInsight[];
+  onPractice: (module: { id: number | null; name: string }) => void;
+}) {
   const [period, setPeriod] = useState<WeaknessPeriod>(DEFAULT_PERIOD);
   const [reports, setReports] = useState<Partial<Record<WeaknessPeriod, WeaknessReport>>>({});
   const [loading, setLoading] = useState(false);
@@ -548,17 +726,29 @@ function AiAnalysis({ userId, courseId }: { userId: number | undefined; courseId
         <div className="card p-5 text-sm text-content-soft">
           Pick a period and press{" "}
           <span className="font-medium text-content">Analyse my mistakes</span>. It uses AI tokens;
-          the same period is free again for 6 hours. You need at least 5 finished exams and 20 wrong
+          the same period is free again for 6 hours. You need at least 1 finished exam and 3 wrong
           answers in the period.
         </div>
       )}
 
-      {report && <ReportBody report={report} courseId={courseId} />}
+      {report && (
+        <ReportBody report={report} courseId={courseId} modules={modules} onPractice={onPractice} />
+      )}
     </section>
   );
 }
 
-function ReportBody({ report, courseId }: { report: WeaknessReport; courseId: string }) {
+function ReportBody({
+  report,
+  courseId,
+  modules,
+  onPractice,
+}: {
+  report: WeaknessReport;
+  courseId: string;
+  modules: ModuleInsight[];
+  onPractice: (module: { id: number | null; name: string }) => void;
+}) {
   const withMistakes = report.categoryBreakdown.filter((c) => c.commonMistakes.length > 0);
   const notPracticed = report.notPracticedCategories ?? [];
   return (
@@ -567,6 +757,11 @@ function ReportBody({ report, courseId }: { report: WeaknessReport; courseId: st
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="text-base font-semibold text-content">Summary</h3>
           <SourceBadge source={report.source} />
+          {report.earlyAnalysis && (
+            <Badge size="sm" variant="warning">
+              Early analysis
+            </Badge>
+          )}
           <span className="text-2xs text-content-subtle">
             {WEAKNESS_PERIOD_LABEL[report.period] ?? report.period}
             {report.generatedAt ? ` · generated ${formatDateTime(report.generatedAt)}` : ""}
@@ -591,7 +786,12 @@ function ReportBody({ report, courseId }: { report: WeaknessReport; courseId: st
         </section>
 
         <div className="space-y-[clamp(1rem,2vw,1.25rem)] min-w-0">
-          <ActionPlan report={report} />
+          <ActionPlan
+            report={report}
+            courseId={courseId}
+            modules={modules}
+            onPractice={onPractice}
+          />
           {notPracticed.length > 0 && (
             <section className="card p-[clamp(1rem,2vw,1.25rem)] space-y-2">
               <h3 className="text-base font-semibold text-content">Not practised in this period</h3>
@@ -622,6 +822,65 @@ function CategoryCard({
   category: CategoryBreakdown;
   courseId: string;
 }) {
+  const navigate = useNavigate();
+  const [fixingIdx, setFixingIdx] = useState<number | null>(null);
+  const [fixError, setFixError] = useState<string | null>(null);
+  const [selectedQuestionId, setSelectedQuestionId] = useState<number | null>(null);
+  const [notebookCache, setNotebookCache] = useState<SavedQuestion[] | null>(null);
+  const [loadingQuestion, setLoadingQuestion] = useState(false);
+  const [questionError, setQuestionError] = useState<string | null>(null);
+
+  const openQuestionDetail = async (qid: number) => {
+    setSelectedQuestionId(qid);
+    setQuestionError(null);
+    if (notebookCache != null) return;
+    setLoadingQuestion(true);
+    try {
+      const res = await studentProgressService.getSavedQuestions({
+        courseId: Number(courseId),
+        type: "all",
+        page: 0,
+        size: 100,
+      });
+      setNotebookCache(res.content);
+    } catch (err) {
+      setQuestionError(getApiErrorMessage(err, "Could not load question details."));
+    } finally {
+      setLoadingQuestion(false);
+    }
+  };
+
+  const selectedQuestion =
+    selectedQuestionId != null
+      ? (notebookCache?.find((q) => q.questionId === selectedQuestionId) ?? null)
+      : null;
+
+  const fixMistake = async (m: CommonMistake, idx: number) => {
+    const qIds = m.questionIds ?? [];
+    if (qIds.length === 0) return;
+    setFixingIdx(idx);
+    setFixError(null);
+    try {
+      const created = await studentPracticeExamService.createFixMistake({
+        courseId: Number(courseId),
+        title: `Fix mistake: ${m.pattern}`.slice(0, 255),
+        questionIds: qIds,
+        moduleId: c.categoryId > 0 ? c.categoryId : undefined,
+        targetCount: 5,
+        misconceptionNote: `${m.pattern} — ${m.suggestion}`.slice(0, 500),
+      });
+      navigate(studentTakeExamPath(created.examId, "PRACTICE"), {
+        state: { misconceptionNote: created.misconceptionNote ?? `${m.pattern} — ${m.suggestion}` },
+      });
+    } catch (err) {
+      setFixError(
+        getApiErrorMessage(err, "Could not create a mistake-fix practice exam right now."),
+      );
+    } finally {
+      setFixingIdx(null);
+    }
+  };
+
   return (
     <article className="card p-[clamp(1rem,2vw,1.25rem)] space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -635,9 +894,10 @@ function CategoryCard({
         </span>
       </div>
       <AccuracyBar accuracy={c.accuracy} label={`${c.name} accuracy`} />
+      {fixError && <p className="text-xs text-danger">{fixError}</p>}
       <ul className="space-y-2">
         {c.commonMistakes.map((m, i) => (
-          <li key={i} className="rounded-[10px] bg-surface-muted px-3 py-2 space-y-1">
+          <li key={i} className="rounded-[10px] bg-surface-muted px-3 py-2.5 space-y-2">
             <p className="flex flex-wrap items-center gap-2 text-sm text-content">
               <Icon.AlertCircle className="w-3.5 h-3.5 text-warning flex-shrink-0" />
               <span className="font-medium break-words">{m.pattern}</span>
@@ -649,10 +909,110 @@ function CategoryCard({
               <Icon.Lightbulb className="w-3.5 h-3.5 mt-px flex-shrink-0 text-primary" />
               <span className="break-words">{m.suggestion}</span>
             </p>
-            <MistakeRef mistake={m} courseId={courseId} />
+            {m.questionIds && m.questionIds.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                <span className="text-2xs text-content-subtle">Related questions:</span>
+                {m.questionIds.slice(0, 6).map((qid) => (
+                  <button
+                    key={qid}
+                    type="button"
+                    onClick={() => openQuestionDetail(qid)}
+                    className="rounded border border-line bg-surface px-1.5 py-0.5 text-2xs font-medium text-content-secondary hover:border-primary hover:text-primary cursor-pointer"
+                  >
+                    #{qid}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <MistakeRef mistake={m} courseId={courseId} />
+              {m.questionIds && m.questionIds.length > 0 && (
+                <Button
+                  size="sm"
+                  variant="primary"
+                  loading={fixingIdx === i}
+                  disabled={fixingIdx !== null}
+                  icon={<Icon.Target className="w-3.5 h-3.5" />}
+                  onClick={() => fixMistake(m, i)}
+                >
+                  Practice 5 questions to fix this
+                </Button>
+              )}
+            </div>
           </li>
         ))}
       </ul>
+
+      <Modal
+        open={selectedQuestionId != null}
+        onClose={() => setSelectedQuestionId(null)}
+        title={selectedQuestionId != null ? `Question #${selectedQuestionId}` : "Question Detail"}
+        size="md"
+        footer={
+          <div className="flex w-full items-center justify-between gap-2">
+            <Link
+              to={notebookPath(courseId)}
+              className="text-xs font-medium text-primary hover:underline"
+            >
+              Open Mistake Notebook
+            </Link>
+            <Button variant="outline" size="sm" onClick={() => setSelectedQuestionId(null)}>
+              Close
+            </Button>
+          </div>
+        }
+      >
+        {loadingQuestion ? (
+          <div className="flex items-center gap-2 py-6 text-sm text-content-soft">
+            <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-full spinner" />
+            Loading question…
+          </div>
+        ) : questionError ? (
+          <p className="text-sm text-danger">{questionError}</p>
+        ) : !selectedQuestion ? (
+          <p className="text-sm text-content-soft">
+            Question #{selectedQuestionId} is no longer in your Mistake Notebook (it may have been
+            mastered or removed).
+          </p>
+        ) : (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge size="sm" variant="info">
+                {QUESTION_TYPE_LABEL[selectedQuestion.questionType] ??
+                  selectedQuestion.questionType}
+              </Badge>
+              {selectedQuestion.wrongCount > 0 && (
+                <Badge size="sm" variant="danger">
+                  Wrong {selectedQuestion.wrongCount}x
+                </Badge>
+              )}
+            </div>
+            <p className="text-sm text-content whitespace-pre-line leading-relaxed">
+              {selectedQuestion.questionText}
+            </p>
+            {selectedQuestion.options && selectedQuestion.options.length > 0 && (
+              <ul className="space-y-2">
+                {selectedQuestion.options.map((opt) => {
+                  const isCorrect = selectedQuestion.correctOptionIds.includes(opt.optionId);
+                  return (
+                    <li
+                      key={opt.optionId}
+                      className={`flex items-start gap-2 rounded-[8px] border px-3 py-2 text-sm ${
+                        isCorrect
+                          ? "border-success-line bg-success-light text-success-strong font-medium"
+                          : "border-line bg-surface-muted text-content-secondary"
+                      }`}
+                    >
+                      {isCorrect && <Icon.CheckCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />}
+                      <span className="break-words">{opt.optionText}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        )}
+      </Modal>
     </article>
   );
 }
@@ -688,7 +1048,38 @@ function MistakeRef({ mistake: m, courseId }: { mistake: CommonMistake; courseId
   );
 }
 
-function ActionPlan({ report }: { report: WeaknessReport }) {
+function normalizeActionStep(raw: ActionStep | string): ActionStep {
+  if (typeof raw === "string") {
+    const clean = raw.replace(/^\s*\d+[.)]\s*/, "");
+    return {
+      stepTitle: "Study step",
+      description: clean,
+      actionType: "REVIEW_NOTEBOOK",
+      targetId: null,
+      buttonLabel: "Open Mistake Notebook",
+    };
+  }
+  return {
+    stepTitle: raw.stepTitle || "Recommended action",
+    description: raw.description || "",
+    actionType: raw.actionType || "REVIEW_NOTEBOOK",
+    targetId: raw.targetId ?? null,
+    buttonLabel: raw.buttonLabel || "Start now",
+  };
+}
+
+function ActionPlan({
+  report,
+  courseId,
+  modules,
+  onPractice,
+}: {
+  report: WeaknessReport;
+  courseId: string;
+  modules: ModuleInsight[];
+  onPractice: (module: { id: number | null; name: string }) => void;
+}) {
+  const navigate = useNavigate();
   const key = checklistKey(report);
   const [checked, setChecked] = useState<number[]>(() => readChecked(key));
 
@@ -706,33 +1097,65 @@ function ActionPlan({ report }: { report: WeaknessReport }) {
     });
   };
 
+  const runAction = (step: ActionStep) => {
+    if (step.actionType === "PRACTICE_MODULE" && step.targetId != null) {
+      const mod = modules.find((m) => m.categoryId === step.targetId);
+      onPractice({ id: step.targetId, name: mod?.name ?? step.stepTitle });
+      return;
+    }
+    if (step.actionType === "STUDY_DECK" && step.targetId != null) {
+      navigate(studentDeckPath(step.targetId));
+      return;
+    }
+    if (step.actionType === "TAKE_EXAM" && step.targetId != null) {
+      navigate(studentExamPath(step.targetId));
+      return;
+    }
+    navigate(notebookPath(courseId));
+  };
+
   if (report.actionPlan.length === 0) return null;
   return (
     <section className="card p-[clamp(1rem,2vw,1.25rem)] space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-base font-semibold text-content">Action plan</h3>
+        <h3 className="text-base font-semibold text-content">Actionable Study Roadmap</h3>
         <span className="text-2xs text-content-subtle">
           {checked.length}/{report.actionPlan.length} done
         </span>
       </div>
-      <ul className="space-y-2">
-        {report.actionPlan.map((step, i) => {
+      <ul className="space-y-2.5">
+        {report.actionPlan.map((raw, i) => {
+          const step = normalizeActionStep(raw);
           const done = checked.includes(i);
           return (
-            <li key={i}>
+            <li key={i} className="rounded-[10px] border border-line p-3 space-y-2">
               <label className="flex items-start gap-2.5 cursor-pointer text-sm">
                 <input
                   type="checkbox"
-                  className="mt-0.5 accent-[var(--color-primary)]"
+                  className="mt-1 accent-[var(--color-primary)]"
                   checked={done}
                   onChange={() => toggle(i)}
                 />
-                <span
-                  className={done ? "text-content-subtle line-through" : "text-content-secondary"}
-                >
-                  {step.replace(/^\s*\d+[.)]\s*/, "")}
-                </span>
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <p
+                    className={`font-semibold ${done ? "text-content-subtle line-through" : "text-content"}`}
+                  >
+                    {i + 1}. {step.stepTitle}
+                  </p>
+                  {step.description && (
+                    <p
+                      className={`text-xs ${done ? "text-content-subtle line-through" : "text-content-secondary"}`}
+                    >
+                      {step.description}
+                    </p>
+                  )}
+                </div>
               </label>
+              <div className="pl-6">
+                <Button size="sm" variant="outline" onClick={() => runAction(step)}>
+                  {step.buttonLabel}
+                </Button>
+              </div>
             </li>
           );
         })}

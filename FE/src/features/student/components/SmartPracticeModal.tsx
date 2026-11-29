@@ -30,11 +30,9 @@ import {
   studentPracticeExamService,
   type PracticeDifficulty,
   type PracticeExamType,
-  type PracticePlan,
 } from "@/services/studentPracticeExam.service";
 import { AiErrorAlert, AiSparkle, accuracyTone } from "./aiUi";
-import type { BadgeVariant } from "@/components/ui/Badge";
-import type { Mastery } from "@/services/studentAi.service";
+import { MaterialQuizModal } from "./MaterialQuizModal";
 import { TakeModePicker } from "./TakeModeModal";
 import type { TakeAs } from "../examModes";
 
@@ -45,13 +43,39 @@ const AI_ENABLED = true;
 
 export type SmartPracticeMode = "AI" | "RANDOM";
 
-const MODE_TABS: Record<SmartPracticeMode, string> = { AI: "AI", RANDOM: "Random" };
-const MODE_BY_TAB: Record<string, SmartPracticeMode> = { AI: "AI", Random: "RANDOM" };
+const MODE_TABS: Record<SmartPracticeMode, string> = {
+  AI: "AI Smart Practice",
+  RANDOM: "Custom Practice",
+};
+const MODE_BY_TAB: Record<string, SmartPracticeMode> = {
+  "AI Smart Practice": "AI",
+  "Custom Practice": "RANDOM",
+};
+
+const AI_PROMPT_CHIPS: { label: string; prompt: string }[] = [
+  {
+    label: "🎯 Fix recurring mistakes",
+    prompt: "Focus on questions I repeatedly get wrong and concepts I often confuse.",
+  },
+  {
+    label: "📉 Focus on weakest modules",
+    prompt: "Prioritize questions from my lowest-accuracy modules for the fastest improvement.",
+  },
+  {
+    label: "⚖️ Comprehensive pre-exam review",
+    prompt:
+      "Build a balanced review exam covering key modules and mixed difficulties before the test.",
+  },
+  {
+    label: "🚀 Challenge with hard questions",
+    prompt: "Prioritize Medium to Hard scenario-based questions to push my score higher.",
+  },
+];
 
 type Phase = "form" | "processing" | "completed" | "failed";
 
-/** Random: SMART lets the BE spread the questions over the modules by the student's weak spots; CUSTOM = picked here. */
-type Allocation = "SMART" | "CUSTOM";
+/** Custom Practice: CUSTOM = pick modules or all modules from the course bank; MATERIAL = upload material to AI-generate a quiz. */
+type Allocation = "CUSTOM" | "MATERIAL";
 
 const ALLOCATIONS: {
   value: Allocation;
@@ -60,34 +84,25 @@ const ALLOCATIONS: {
   icon: React.ReactNode;
 }[] = [
   {
-    value: "SMART",
-    title: "Personalized",
-    description:
-      "More questions from your weak modules, your open mistakes and questions you have not seen yet.",
-    icon: <Icon.Target className="w-5 h-5" />,
-  },
-  {
     value: "CUSTOM",
     title: "Choose modules",
-    description: "Random questions; pick the modules and how many questions each gives.",
+    description:
+      "Random questions from the course bank; pick the modules and how many questions each gives.",
     icon: <Icon.Shuffle className="w-5 h-5" />,
   },
+  {
+    value: "MATERIAL",
+    title: "Upload material (AI Quiz)",
+    description:
+      "Upload lecture notes or slides (PDF / DOCX) and let AI generate multiple-choice questions.",
+    icon: <Icon.Upload className="w-5 h-5" />,
+  },
 ];
-
-const MASTERY_LABEL: Record<Mastery, { label: string; variant: BadgeVariant }> = {
-  NOT_STARTED: { label: "New", variant: "default" },
-  WEAK: { label: "Weak", variant: "danger" },
-  LEARNING: { label: "Learning", variant: "warning" },
-  STRONG: { label: "Strong", variant: "info" },
-  MASTERED: { label: "Mastered", variant: "success" },
-};
-
-const PLAN_DEBOUNCE_MS = 400;
 
 const EXAM_TYPE_OPTIONS: { value: PracticeExamType; label: string }[] = [
   { value: "MIXED", label: "All types (Balanced)" },
   { value: "QUIZ", label: "Quiz" },
-  { value: "ESSAY", label: "Assessment" },
+  { value: "ESSAY", label: "Essay" },
 ];
 
 const DIFFICULTY_OPTIONS: { value: "" | PracticeDifficulty; label: string }[] = [
@@ -159,10 +174,8 @@ export function SmartPracticeModal({
   const [modulesError, setModulesError] = useState<string | null>(null);
   const [loadingModules, setLoadingModules] = useState(false);
   const [randomError, setRandomError] = useState<string | null>(null);
-  const [allocation, setAllocation] = useState<Allocation>("SMART");
-  const [plan, setPlan] = useState<PracticePlan | null>(null);
-  const [planError, setPlanError] = useState<string | null>(null);
-  const [planLoading, setPlanLoading] = useState(false);
+  const [allocation, setAllocation] = useState<Allocation>("CUSTOM");
+  const [materialLocked, setMaterialLocked] = useState(false);
   /** The module this practice is limited to; the student can widen it back to the whole course. */
   const [focus, setFocus] = useState<{ id: number | null; name: string } | null>(null);
 
@@ -207,9 +220,8 @@ export function SmartPracticeModal({
     setDifficulty("");
     setModuleIds([]);
     setModuleCounts({});
-    setAllocation("SMART");
-    setPlan(null);
-    setPlanError(null);
+    setAllocation("CUSTOM");
+    setMaterialLocked(false);
     setAiContext("");
     setTouched(false);
     setPhase("form");
@@ -281,10 +293,9 @@ export function SmartPracticeModal({
   };
 
   const limits = limitsOf(mode);
-  const smart = mode === "RANDOM" && (allocation === "SMART" || focus != null);
-  const focusModuleId = smart && focus ? (focus.id ?? 0) : undefined;
+  const isMaterial = mode === "RANDOM" && !focus && allocation === "MATERIAL";
   // Random with modules picked: the count is set per module and the total is their sum.
-  const perModule = mode === "RANDOM" && !smart && moduleIds.length > 0;
+  const perModule = mode === "RANDOM" && !focus && allocation === "CUSTOM" && moduleIds.length > 0;
   const moduleCountErrors: Record<string, string | undefined> = {};
   for (const id of moduleIds) {
     const raw = moduleCounts[id] ?? "";
@@ -328,53 +339,6 @@ export function SmartPracticeModal({
             : `Enter ${limits.questions.min} – ${limits.questions.max} questions.`,
   };
   const invalid = Boolean(errors.title || errors.course || errors.count || errors.minutes);
-  const countInvalid = Boolean(errors.count);
-
-  // Personalized: preview how the BE would split the questions, again whenever the inputs settle.
-  useEffect(() => {
-    setPlan(null);
-    setPlanError(null);
-    if (!open || phase !== "form" || !smart || !courseId || countInvalid) return;
-    let cancelled = false;
-    const timer = window.setTimeout(() => {
-      setPlanLoading(true);
-      studentPracticeExamService
-        .plan({
-          courseId: Number(courseId),
-          questionCount: countNum,
-          durationMinutes: limits.minutes.max,
-          examType,
-          difficulty: difficulty || undefined,
-          allocation: "SMART",
-          focusModuleId,
-        })
-        .then((p) => {
-          if (!cancelled) setPlan(p);
-        })
-        .catch((err) => {
-          if (!cancelled)
-            setPlanError(getPracticeError(err, "Could not preview the question split."));
-        })
-        .finally(() => {
-          if (!cancelled) setPlanLoading(false);
-        });
-    }, PLAN_DEBOUNCE_MS);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [
-    open,
-    phase,
-    smart,
-    courseId,
-    countNum,
-    countInvalid,
-    examType,
-    difficulty,
-    limits.minutes.max,
-    focusModuleId,
-  ]);
 
   const generateAi = async () => {
     setBusy(true);
@@ -407,7 +371,13 @@ export function SmartPracticeModal({
         questionCount: countNum,
         durationMinutes: minutesNum,
         examType,
-        categoryIds: !smart && moduleIds.length > 0 ? moduleIds.map(Number) : undefined,
+        categoryIds: focus
+          ? focus.id != null
+            ? [focus.id]
+            : undefined
+          : moduleIds.length > 0
+            ? moduleIds.map(Number)
+            : undefined,
         moduleQuestionCounts: perModule
           ? moduleIds.map((id) => ({
               categoryId: Number(id),
@@ -417,8 +387,6 @@ export function SmartPracticeModal({
         difficulty: difficulty || undefined,
         title: title.trim(),
         mode: takeAs,
-        allocation: smart ? "SMART" : undefined,
-        focusModuleId,
       });
       onClose();
       navigate(studentTakeExamPath(created.examId, takeAs));
@@ -472,22 +440,27 @@ export function SmartPracticeModal({
   return (
     <Modal
       open={open}
-      onClose={() => !busy && onClose()}
-      title="Create Practice Exam"
+      onClose={() => !busy && !materialLocked && onClose()}
+      dismissible={!busy && !materialLocked}
+      title="Personalized Practice"
       size="lg"
-      footer={footer}
+      footer={isMaterial ? undefined : footer}
       description={
         phase === "form" &&
         (mode === "AI"
-          ? "The AI looks at the questions you got wrong in a course and builds a practice exam focused on your weak modules (about 70 % weak, 20 % medium, 10 % strong). You need at least 5 finished exams in the course."
-          : focus
-            ? `Questions from ${focus.name} only: your open mistakes there first, then the ones you have not seen yet. Practice exams do not count towards your course progress.`
-            : "Questions from the course question bank, personalized to your weak spots or from the modules you pick. Practice exams do not count towards your course progress.")
+          ? "The AI looks at the questions you got wrong in a course and builds a practice exam focused on your weak modules (about 70 % weak, 20 % medium, 10 % strong). You need at least 1 finished exam in the course."
+          : isMaterial
+            ? "Upload your lecture notes or slides as PDF / DOCX and the AI writes multiple-choice questions from them. Longer files use more of your AI quota."
+            : focus
+              ? `Questions from ${focus.name} only. Practice exams do not count towards your course progress.`
+              : "Random questions from the course question bank, from all modules or the modules you pick. Practice exams do not count towards your course progress.")
       }
       error={
-        mode === "RANDOM"
-          ? randomError && <Alert type="error" message={randomError} />
-          : error && <AiErrorAlert error={error} />
+        isMaterial
+          ? undefined
+          : mode === "RANDOM"
+            ? randomError && <Alert type="error" message={randomError} />
+            : error && <AiErrorAlert error={error} />
       }
     >
       <div className="space-y-5">
@@ -498,11 +471,52 @@ export function SmartPracticeModal({
                 <Tabs
                   tabs={Object.values(MODE_TABS)}
                   active={MODE_TABS[mode]}
-                  onChange={(t) => changeMode(MODE_BY_TAB[t])}
+                  onChange={(t) => !materialLocked && changeMode(MODE_BY_TAB[t])}
                 />
               </div>
             )}
-            {courses.length === 0 ? (
+            {mode === "RANDOM" && (
+              <div className="space-y-1.5">
+                <span className="block text-sm font-medium text-content-secondary">
+                  Questions from
+                </span>
+                {focus ? (
+                  <div className="flex flex-wrap items-center gap-3 rounded-[12px] border border-primary bg-primary-light px-3 py-3">
+                    <Icon.Target className="w-5 h-5 flex-shrink-0 text-primary" />
+                    <span className="min-w-0 flex-1 text-sm">
+                      <span className="block font-semibold text-content break-words">
+                        {focus.name}
+                      </span>
+                      <span className="block text-xs text-content-soft">
+                        Questions drawn from this module only.
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setFocus(null)}
+                      className="text-xs font-medium text-primary hover:underline"
+                    >
+                      Whole course instead
+                    </button>
+                  </div>
+                ) : (
+                  <AllocationPicker
+                    value={allocation}
+                    onChange={(v) => !materialLocked && setAllocation(v)}
+                  />
+                )}
+              </div>
+            )}
+            {isMaterial ? (
+              <MaterialQuizModal
+                open={open}
+                embedded
+                onClose={onClose}
+                courses={courses}
+                initialCourseId={courseId ? Number(courseId) : null}
+                onLockedChange={setMaterialLocked}
+              />
+            ) : courses.length === 0 ? (
               <p className="text-sm text-content-soft">
                 Enroll in a course first to create a practice exam.
               </p>
@@ -555,10 +569,29 @@ export function SmartPracticeModal({
                   )}
                 </div>
                 {mode === "AI" && (
-                  <label className="min-w-0 flex flex-col gap-1.5 sm:col-span-2">
+                  <div className="min-w-0 flex flex-col gap-2 sm:col-span-2">
                     <span className="text-sm font-medium text-content-secondary">
                       Context for the AI (optional)
                     </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {AI_PROMPT_CHIPS.map((chip) => {
+                        const active = aiContext.trim() === chip.prompt;
+                        return (
+                          <button
+                            key={chip.label}
+                            type="button"
+                            onClick={() => setAiContext(chip.prompt)}
+                            className={`rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
+                              active
+                                ? "border-primary bg-primary-light text-primary"
+                                : "border-line bg-surface text-content-secondary hover:border-primary/60 hover:bg-surface-hover"
+                            }`}
+                          >
+                            {chip.label}
+                          </button>
+                        );
+                      })}
+                    </div>
                     <textarea
                       rows={3}
                       maxLength={AI_CONTEXT_MAX}
@@ -569,14 +602,13 @@ export function SmartPracticeModal({
                     />
                     <span className="flex justify-between gap-2 text-xs text-content-subtle">
                       <span>
-                        Tell the AI what to focus on, what you struggle with or the kind of
-                        questions you want.
+                        Pick a quick goal above or describe what you want the AI to focus on.
                       </span>
                       <span className="flex-shrink-0">
                         {aiContext.length}/{AI_CONTEXT_MAX}
                       </span>
                     </span>
-                  </label>
+                  </div>
                 )}
                 {mode === "RANDOM" && (
                   <>
@@ -600,33 +632,6 @@ export function SmartPracticeModal({
                         />
                       </div>
                     )}
-                    <div className="min-w-0 space-y-1.5 sm:col-span-2">
-                      <span className="block text-sm font-medium text-content-secondary">
-                        Questions from
-                      </span>
-                      {focus ? (
-                        <div className="flex flex-wrap items-center gap-3 rounded-[12px] border border-primary bg-primary-light px-3 py-3">
-                          <Icon.Target className="w-5 h-5 flex-shrink-0 text-primary" />
-                          <span className="min-w-0 flex-1 text-sm">
-                            <span className="block font-semibold text-content break-words">
-                              {focus.name}
-                            </span>
-                            <span className="block text-xs text-content-soft">
-                              This module only, personalized to your mistakes in it.
-                            </span>
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => setFocus(null)}
-                            className="text-xs font-medium text-primary hover:underline"
-                          >
-                            Whole course instead
-                          </button>
-                        </div>
-                      ) : (
-                        <AllocationPicker value={allocation} onChange={setAllocation} />
-                      )}
-                    </div>
                     <Select
                       label="Exam Type"
                       options={EXAM_TYPE_OPTIONS}
@@ -639,16 +644,7 @@ export function SmartPracticeModal({
                       value={difficulty}
                       onChange={(v) => setDifficulty(v as "" | PracticeDifficulty)}
                     />
-                    {smart ? (
-                      <div className="min-w-0 sm:col-span-2">
-                        <PlanPreview
-                          plan={plan}
-                          loading={planLoading}
-                          error={planError}
-                          waiting={countInvalid}
-                        />
-                      </div>
-                    ) : (
+                    {!focus && (
                       <div className="min-w-0 space-y-1.5 sm:col-span-2">
                         <MultiSelect
                           label="Modules (optional)"
@@ -739,14 +735,72 @@ export function SmartPracticeModal({
         )}
 
         {phase === "completed" && result && (
-          <div className="space-y-3 rounded-[10px] border border-success-line bg-success-light px-4 py-3">
-            <p className="flex items-center gap-2 text-sm font-semibold text-success-strong">
-              <Icon.CheckCircle className="w-4 h-4" /> Your practice exam is ready
-            </p>
+          <div className="space-y-3.5 rounded-[12px] border border-success-line bg-success-light px-4 py-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="flex items-center gap-2 text-sm font-semibold text-success-strong">
+                <Icon.CheckCircle className="w-4 h-4" /> Your practice exam is ready
+              </p>
+              {(result.earlyAnalysis || started?.earlyAnalysis) && (
+                <Badge size="sm" variant="warning">
+                  Early analysis
+                </Badge>
+              )}
+            </div>
             <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-content-soft">
               {result.questionCount != null && <span>{result.questionCount} questions</span>}
               {result.estimatedDifficulty && <span>Difficulty: {result.estimatedDifficulty}</span>}
             </div>
+            {result.selectionReason && (
+              <div className="rounded-[10px] border border-line bg-surface px-3 py-2.5 space-y-1">
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-primary">
+                  <AiSparkle /> AI Strategy Blueprint
+                </p>
+                <p className="text-xs text-content-secondary leading-relaxed">
+                  {result.selectionReason}
+                </p>
+              </div>
+            )}
+            {result.strategyBreakdown && (
+              <div className="space-y-1.5">
+                <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-surface-muted">
+                  {result.strategyBreakdown.weakPercent > 0 && (
+                    <div
+                      className="bg-danger"
+                      style={{ width: `${result.strategyBreakdown.weakPercent}%` }}
+                      title={`Weak: ${result.strategyBreakdown.weakPercent}%`}
+                    />
+                  )}
+                  {result.strategyBreakdown.developingPercent > 0 && (
+                    <div
+                      className="bg-warning"
+                      style={{ width: `${result.strategyBreakdown.developingPercent}%` }}
+                      title={`Developing: ${result.strategyBreakdown.developingPercent}%`}
+                    />
+                  )}
+                  {result.strategyBreakdown.strongPercent > 0 && (
+                    <div
+                      className="bg-success"
+                      style={{ width: `${result.strategyBreakdown.strongPercent}%` }}
+                      title={`Strong: ${result.strategyBreakdown.strongPercent}%`}
+                    />
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-x-4 gap-y-1 text-2xs text-content-soft">
+                  <span className="inline-flex items-center gap-1">
+                    <span className="h-2 w-2 rounded-full bg-danger" />{" "}
+                    {result.strategyBreakdown.weakPercent}% Weak
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <span className="h-2 w-2 rounded-full bg-warning" />{" "}
+                    {result.strategyBreakdown.developingPercent}% Developing
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <span className="h-2 w-2 rounded-full bg-success" />{" "}
+                    {result.strategyBreakdown.strongPercent}% Strong
+                  </span>
+                </div>
+              </div>
+            )}
             {result.focusAreas && result.focusAreas.length > 0 && (
               <div className="flex flex-wrap gap-1.5">
                 {result.focusAreas.map((a) => (
@@ -861,72 +915,6 @@ function AllocationPicker({
           </button>
         );
       })}
-    </div>
-  );
-}
-
-/** The BE's SMART split for the current inputs: the modules that get questions, and why. */
-function PlanPreview({
-  plan,
-  loading,
-  error,
-  waiting,
-}: {
-  plan: PracticePlan | null;
-  loading: boolean;
-  error: string | null;
-  waiting: boolean;
-}) {
-  if (waiting)
-    return (
-      <p className="text-xs text-content-subtle">
-        Enter the number of questions to see how they are split over the modules.
-      </p>
-    );
-  if (error) return <p className="text-xs text-danger">{error}</p>;
-  if (!plan) {
-    return (
-      <p className="flex items-center gap-2 text-xs text-content-subtle" role="status">
-        {loading && (
-          <span className="w-3 h-3 border-2 border-current border-t-transparent rounded-full spinner" />
-        )}
-        Working out your split…
-      </p>
-    );
-  }
-  return (
-    <div className="space-y-1.5">
-      <p className="text-xs font-medium text-content-secondary">Your split</p>
-      <ul className="divide-y divide-line rounded-[10px] border border-line">
-        {plan.modules
-          .filter((m) => m.questionCount > 0)
-          .map((m) => (
-            <li key={m.categoryId ?? "general"} className="flex items-center gap-3 px-3 py-2">
-              <span className="min-w-0 flex-1">
-                <span className="flex flex-wrap items-center gap-1.5">
-                  <span className="truncate text-sm text-content" title={m.name}>
-                    {m.name}
-                  </span>
-                  <Badge size="sm" variant={MASTERY_LABEL[m.mastery].variant}>
-                    {MASTERY_LABEL[m.mastery].label}
-                  </Badge>
-                </span>
-                <span className="block text-2xs text-content-subtle">
-                  {m.answered === 0 ? "Not practised yet" : `${m.accuracy}% correct`}
-                  {m.stillWrong > 0
-                    ? ` · ${m.stillWrong} mistake${m.stillWrong === 1 ? "" : "s"} to fix`
-                    : ""}
-                </span>
-              </span>
-              <span className="flex-shrink-0 text-sm font-semibold text-content">
-                {m.questionCount}
-              </span>
-            </li>
-          ))}
-      </ul>
-      <p className="text-2xs text-content-subtle">
-        Inside each module your open mistakes come first, then questions you have not seen.
-      </p>
     </div>
   );
 }

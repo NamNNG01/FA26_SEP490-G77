@@ -50,9 +50,16 @@ export interface CategoryAccuracy {
   questionCount: number;
 }
 
+export interface StrategyBreakdown {
+  weakPercent: number;
+  developingPercent: number;
+  strongPercent: number;
+}
+
 export interface SmartPracticeStarted {
   jobId: string;
   status: SmartJobStatus;
+  earlyAnalysis?: boolean;
   analysis: {
     totalAttempts: number;
     weakCategories: CategoryAccuracy[];
@@ -69,6 +76,9 @@ export interface SmartPracticeStatus {
   questionCount: number | null;
   focusAreas: string[] | null;
   estimatedDifficulty: string | null;
+  selectionReason?: string | null;
+  strategyBreakdown?: StrategyBreakdown | null;
+  earlyAnalysis?: boolean;
 }
 
 // ------------------------------------------------------------- AI-03
@@ -134,6 +144,16 @@ export interface CategoryBreakdown {
   commonMistakes: CommonMistake[];
 }
 
+export type ActionStepType = "PRACTICE_MODULE" | "REVIEW_NOTEBOOK" | "STUDY_DECK" | "TAKE_EXAM";
+
+export interface ActionStep {
+  stepTitle: string;
+  description: string;
+  actionType: ActionStepType;
+  targetId: number | null;
+  buttonLabel: string;
+}
+
 export interface WeaknessReport {
   generatedAt: string | null;
   source: AiSource;
@@ -144,8 +164,9 @@ export interface WeaknessReport {
   questionTypeBreakdown: { questionType: string; accuracy: number; trend: AiTrend }[];
   difficultyBreakdown?: DifficultyBreakdown[];
   notPracticedCategories?: { categoryId: number; name: string }[];
-  actionPlan: string[];
+  actionPlan: (ActionStep | string)[];
   quota: AiQuotaLeft | null;
+  earlyAnalysis?: boolean;
 }
 
 export interface DifficultyBreakdown {

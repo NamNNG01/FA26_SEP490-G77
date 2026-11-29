@@ -43,6 +43,16 @@ public final class PracticeDtos {
     @JsonInclude(JsonInclude.Include.ALWAYS)
     public record Created(Long practiceId, String title, int questionCount, Integer durationMinutes, Long examId) {}
 
+    public record FixMistakeRequest(@NotNull @Positive Long courseId,
+                                    @Size(max = 255) String title,
+                                    @NotEmpty @Size(max = 50) List<@NotNull @Positive Long> questionIds,
+                                    @PositiveOrZero Long moduleId,
+                                    @Min(1) @Max(30) Integer targetCount,
+                                    @Size(max = 500) String misconceptionNote) {}
+
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    public record FixMistakeCreated(Long practiceId, Long examId, String title, int questionCount, String misconceptionNote) {}
+
     @JsonInclude(JsonInclude.Include.ALWAYS)
     public record Item(Long practiceId, Long examId, String title, Integer questionCount, Integer durationMinutes,
                        BigDecimal bestScore, Long attemptCount, Instant createdAt,

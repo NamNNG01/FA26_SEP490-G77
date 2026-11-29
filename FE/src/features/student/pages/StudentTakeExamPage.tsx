@@ -138,6 +138,9 @@ function ExamAttemptScreen() {
   const contestEndsAt = (location.state as { endsAt?: string } | null)?.endsAt;
   /** Set when the attempt was opened from a contest page. */
   const contestId = (location.state as { contestId?: number } | null)?.contestId ?? null;
+  const initialMisconceptionNote =
+    (location.state as { misconceptionNote?: string } | null)?.misconceptionNote ?? null;
+  const [showAiNote, setShowAiNote] = useState(Boolean(initialMisconceptionNote));
   const toast = useToast();
   const examIdParam = searchParams.get("examId");
   const attemptIdParam = searchParams.get("attemptId");
@@ -871,6 +874,27 @@ function ExamAttemptScreen() {
               .join("; ")}
             . Retrying automatically — edit the answer or keep this tab open until it saves.
           </span>
+        </div>
+      )}
+
+      {showAiNote && initialMisconceptionNote && (
+        <div
+          role="note"
+          className="bg-primary-light border-b border-primary/30 text-brand-ink text-sm px-6 py-2.5 flex items-center justify-between gap-3"
+        >
+          <div className="flex items-start gap-2 min-w-0">
+            <Icon.Lightbulb className="w-4 h-4 mt-0.5 flex-shrink-0 text-primary" />
+            <span className="break-words">
+              <strong className="font-semibold">AI Reminder:</strong> {initialMisconceptionNote}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowAiNote(false)}
+            className="text-xs font-medium text-primary hover:underline flex-shrink-0"
+          >
+            Dismiss
+          </button>
         </div>
       )}
 

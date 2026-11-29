@@ -28,6 +28,14 @@ public class PracticeExamController {
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(practice.create(user.getId(), request), "Practice exam created"));
     }
 
+    /** 1-click practice exam targeting specific mistake pattern questionIds. */
+    @PostMapping("/practice-exams/fix-mistake")
+    public ResponseEntity<ApiResponse<PracticeDtos.FixMistakeCreated>> createFixMistake(@AuthenticationPrincipal UserPrincipal user,
+            @Valid @RequestBody PracticeDtos.FixMistakeRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success(practice.createFixMistake(user.getId(), request), "Fix-mistake practice created"));
+    }
+
     /** Preview of the SMART split for the same body PQ-01 takes; creates nothing. */
     @PostMapping("/practice-exams/plan")
     public ResponseEntity<ApiResponse<PracticeDtos.Plan>> plan(@AuthenticationPrincipal UserPrincipal user,

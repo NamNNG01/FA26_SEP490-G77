@@ -72,6 +72,23 @@ export interface PracticeExamCreated {
   examId: number;
 }
 
+export interface FixMistakeRequest {
+  courseId: number;
+  title?: string;
+  questionIds: number[];
+  moduleId?: number;
+  targetCount?: number;
+  misconceptionNote?: string;
+}
+
+export interface FixMistakeCreated {
+  practiceId: number;
+  examId: number;
+  title: string;
+  questionCount: number;
+  misconceptionNote?: string | null;
+}
+
 /** PQ-02 */
 export interface PracticeExamItem {
   practiceId: number;
@@ -257,6 +274,13 @@ export const studentPracticeExamService = {
   async create(body: PracticeExamRequest): Promise<PracticeExamCreated> {
     return api
       .post<ApiResponse<PracticeExamCreated>>("/student/practice-exams", body)
+      .then((r) => r.data);
+  },
+
+  /** 1-click practice exam targeting specific mistake pattern questionIds. */
+  async createFixMistake(body: FixMistakeRequest): Promise<FixMistakeCreated> {
+    return api
+      .post<ApiResponse<FixMistakeCreated>>("/student/practice-exams/fix-mistake", body)
       .then((r) => r.data);
   },
 

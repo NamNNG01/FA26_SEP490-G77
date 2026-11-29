@@ -22,7 +22,6 @@ import {
   formatScore,
 } from "../components/studentUi";
 import { SmartPracticeModal } from "../components/SmartPracticeModal";
-import { MaterialQuizModal } from "../components/MaterialQuizModal";
 const PAGE_SIZE = 10;
 const ALL = "";
 
@@ -174,7 +173,7 @@ export function MyExamsPage() {
   const [history, setHistory] = useState<HistoryRow[]>([]);
   /** MC-01 enrollments: the left (CANCELLED) ones lock their rows, the others feed the quiz builders. */
   const [enrollments, setEnrollments] = useState<MyCourse[]>([]);
-  const [quizModal, setQuizModal] = useState<"material" | "personal" | null>(null);
+  const [practiceOpen, setPracticeOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -399,22 +398,13 @@ export function MyExamsPage() {
         title="Exam History"
         subtitle="Simulation exams, practice exams and AI-generated quizzes — with your best score on each."
         action={
-          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-            <Button
-              variant="outline"
-              icon={<Icon.Zap className="w-4 h-4" />}
-              onClick={() => setQuizModal("personal")}
-            >
-              Create Practice Exam
-            </Button>
-            <Button
-              variant="outline"
-              icon={<Icon.Brain className="w-4 h-4" />}
-              onClick={() => setQuizModal("material")}
-            >
-              AI Quiz Generator
-            </Button>
-          </div>
+          <Button
+            variant="outline"
+            icon={<Icon.Zap className="w-4 h-4" />}
+            onClick={() => setPracticeOpen(true)}
+          >
+            Personalized Practice
+          </Button>
         }
       />
 
@@ -477,7 +467,7 @@ export function MyExamsPage() {
           <EmptyState
             icon={<Icon.ClipboardList className="w-7 h-7" />}
             title="No exams taken yet"
-            message="Open one of your courses to start an exam, or create a practice exam above."
+            message="Open one of your courses to start an exam, or start a personalized practice above."
             action={
               <Button onClick={() => navigate(ROUTES.studentCourses)}>Go to My Courses</Button>
             }
@@ -509,13 +499,8 @@ export function MyExamsPage() {
       )}
 
       <SmartPracticeModal
-        open={quizModal === "personal"}
-        onClose={() => setQuizModal(null)}
-        courses={myCourses}
-      />
-      <MaterialQuizModal
-        open={quizModal === "material"}
-        onClose={() => setQuizModal(null)}
+        open={practiceOpen}
+        onClose={() => setPracticeOpen(false)}
         courses={myCourses}
       />
     </div>
