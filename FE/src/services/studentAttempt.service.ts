@@ -181,6 +181,8 @@ export interface ResultQuestion {
     pairs?: { left: string; right: string }[] | null;
     blanks?: Record<string, string[]> | null;
   } | null;
+  /** The reading passage the attempt froze with the question, as in AttemptQuestion; null for a standalone question. */
+  group?: AttemptQuestion["group"];
 }
 
 /** SA-05 */
