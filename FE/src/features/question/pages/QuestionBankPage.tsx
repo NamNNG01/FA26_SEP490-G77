@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useQuietRefresh } from "@/hooks/useAutoRefresh";
 import { useNavigate, useSearchParams } from "react-router";
-import { questionPlainText } from "@/components/common/QuestionContent";
+import { QuestionContent, questionPlainText } from "@/components/common/QuestionContent";
 import { Button } from "@/components/ui/Button";
 import { Badge, type BadgeVariant } from "@/components/ui/Badge";
 import { Select } from "@/components/ui/Select";
@@ -1325,7 +1325,9 @@ export function QuestionBankPage() {
                             Shared passage
                           </p>
                           <div className="max-h-[200px] overflow-y-auto text-sm text-content-secondary whitespace-pre-wrap">
-                            {g.passageText?.trim() || (
+                            {g.passageText?.trim() ? (
+                              <QuestionContent text={g.passageText} />
+                            ) : (
                               <span className="italic text-content-subtle">No passage text.</span>
                             )}
                           </div>

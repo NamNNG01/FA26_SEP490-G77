@@ -502,7 +502,7 @@ export function ExamQuestionsSection({
                   <div className="space-y-3 border-t border-line-soft bg-surface-muted/20 p-3.5">
                     {g.passageText && (
                       <div className="rounded-[8px] border border-line-soft bg-surface p-3 text-xs text-content-secondary leading-relaxed whitespace-pre-wrap">
-                        {g.passageText}
+                        <QuestionContent text={g.passageText} />
                       </div>
                     )}
                     {groupQuestions.length === 0 ? (

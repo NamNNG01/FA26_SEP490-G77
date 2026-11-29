@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/Input";
 import { SearchableSelect } from "@/components/ui/SearchableSelect";
 import { Select } from "@/components/ui/Select";
 import { Icon } from "@/assets/icons";
+import { QuestionContent } from "@/components/common/QuestionContent";
 import type { QuestionGroup } from "@/services/questionGroup.service";
 import {
   GROUP_KIND_LABELS,
@@ -318,7 +319,9 @@ export function GroupContextCard({
 
               {!collapsed && (
                 <div className="max-h-[240px] overflow-y-auto rounded-[8px] bg-surface-alt px-3 py-2.5 text-sm text-content-secondary whitespace-pre-wrap">
-                  {passage?.trim() || (
+                  {passage?.trim() ? (
+                    <QuestionContent text={passage} />
+                  ) : (
                     <span className="text-content-subtle italic">
                       This group has no passage text.
                     </span>

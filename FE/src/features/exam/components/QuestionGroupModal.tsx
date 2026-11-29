@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { Alert } from "@/components/ui/Alert";
 import { SearchInput } from "@/components/common/SearchInput";
+import { questionPlainText } from "@/components/common/QuestionContent";
 import { Icon } from "@/assets/icons";
 import { useToast } from "@/components/ui/ToastHost";
 import type { ExamKind } from "@/services/exam.service";
@@ -186,7 +187,7 @@ export function QuestionGroupModal({
                     </div>
                   </div>
                   <p className="text-xs text-content-subtle mt-1.5 line-clamp-2 leading-relaxed">
-                    {g.passageText}
+                    {questionPlainText(g.passageText ?? "")}
                   </p>
                 </div>
               );
