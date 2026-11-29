@@ -1,5 +1,6 @@
 import { apiClient } from "./axios";
 import type { ApiResponse } from "@/types/api";
+import { serverErrorMessage } from "@/utils/apiError";
 
 /**
  * StudentAiService — AI personalization (Deadline1 §25, StudentPersonalizationController).
@@ -115,12 +116,11 @@ export interface Recommendations {
 
 // ------------------------------------------------------------- AI-04
 
-export type WeaknessPeriod = "LAST_7_DAYS" | "LAST_30_DAYS" | "ALL_TIME";
+export type WeaknessPeriod = "LAST_3_DAYS" | "LAST_7_DAYS";
 
 export const WEAKNESS_PERIOD_LABEL: Record<WeaknessPeriod, string> = {
+  LAST_3_DAYS: "Last 3 days",
   LAST_7_DAYS: "Last 7 days",
-  LAST_30_DAYS: "Last 30 days",
-  ALL_TIME: "All time",
 };
 
 export interface CommonMistake {
@@ -239,8 +239,9 @@ type ErrorBody = {
 export function getAiError(error: unknown, fallback: string): AiError {
   const res = (error as { response?: { status?: number; data?: ErrorBody } } | null)?.response;
   const body = res?.data;
+  // A @Valid 400 carries the real reasons in `data`, not in its generic message.
   const message =
-    body?.message?.trim() || (error as { message?: string } | null)?.message || fallback;
+    serverErrorMessage(body)?.trim() || (error as { message?: string } | null)?.message || fallback;
   const code = body?.data?.code;
   if (res?.status === 429 || code === "QUOTA_EXCEEDED") {
     return {
