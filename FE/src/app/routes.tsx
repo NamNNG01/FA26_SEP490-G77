@@ -171,7 +171,10 @@ export function studentExamPath(examId: number | string): string {
  * Take-exam screen, starting (or resuming) an attempt — e.g. '/student/exam?examId=12'.
  * `takeAs` (self-made exams only, see examModes.ts) → '&as=exam' or '&as=practice'.
  */
-export function studentTakeExamPath(examId: number | string, takeAs?: "EXAM" | "PRACTICE"): string {
+export function studentTakeExamPath(
+  examId: number | string,
+  takeAs?: "EXAM" | "PRACTICE",
+): string {
   const as = takeAs ? `&as=${takeAs.toLowerCase()}` : "";
   return `${ROUTES.studentExam}?examId=${encodeURIComponent(String(examId))}${as}`;
 }
@@ -191,7 +194,10 @@ export function studentModulePracticePath(
 
 /** Result of one Module Practice session (MP-08) — e.g. '/student/practice/sessions/5/result'. */
 export function studentPracticeResultPath(sessionId: number | string): string {
-  return ROUTES.studentPracticeResult.replace(":sessionId", encodeURIComponent(String(sessionId)));
+  return ROUTES.studentPracticeResult.replace(
+    ":sessionId",
+    encodeURIComponent(String(sessionId)),
+  );
 }
 
 /** Take-exam screen for an attempt already started — e.g. '/student/exam?attemptId=7'. */
@@ -242,7 +248,9 @@ export function managerQuestionCreateWithContextPath(opts?: {
   if (opts?.courseId != null) qs.set("courseId", String(opts.courseId));
   if (opts?.moduleId != null) qs.set("moduleId", String(opts.moduleId));
   const s = qs.toString();
-  return s ? `${ROUTES.managerQuestionCreate}?${s}` : ROUTES.managerQuestionCreate;
+  return s
+    ? `${ROUTES.managerQuestionCreate}?${s}`
+    : ROUTES.managerQuestionCreate;
 }
 
 export function managerContestPath(id: number | string): string {
@@ -291,14 +299,19 @@ export function managerPublicExamPath(id: string): string {
  * bounced into the /student tree. Everyone else (students, admins) uses the
  * student path.
  */
-export function publicExamPathFor(roleCode: string | null | undefined, id: string): string {
+export function publicExamPathFor(
+  roleCode: string | null | undefined,
+  id: string,
+): string {
   return roleCode === Role.COURSE_MANAGER || roleCode === Role.ADMIN
     ? managerPublicExamPath(id)
     : publicExamPath(id);
 }
 
 /** List URL for the signed-in role — the "back" target for the detail page. */
-export function publicExamListPathFor(roleCode: string | null | undefined): string {
+export function publicExamListPathFor(
+  roleCode: string | null | undefined,
+): string {
   return roleCode === Role.COURSE_MANAGER || roleCode === Role.ADMIN
     ? ROUTES.managerPracticeExams
     : ROUTES.studentPublicExam;
@@ -393,6 +406,12 @@ export const menuByRole: Record<string, MenuItem[]> = {
       path: ROUTES.managerCourses,
     },
     {
+      id: "manager-exams",
+      title: "Exams",
+      icon: <Icon.ClipboardList className="w-4 h-4" />,
+      path: ROUTES.managerExams,
+    },
+    {
       id: "manager-questions",
       title: "Question Bank",
       icon: <Icon.Database className="w-4 h-4" />,
@@ -400,21 +419,15 @@ export const menuByRole: Record<string, MenuItem[]> = {
     },
     {
       id: "manager-reviews",
-      title: "Content review",
+      title: "Content Review",
       icon: <Icon.CheckCircle className="w-4 h-4" />,
       path: ROUTES.managerReviews,
     },
     {
       id: "manager-question-issues",
-      title: "Question issues",
+      title: "Question Issues",
       icon: <Icon.ClipboardList className="w-4 h-4" />,
       path: ROUTES.managerQuestionIssues,
-    },
-    {
-      id: "manager-exams",
-      title: "Exams",
-      icon: <Icon.ClipboardList className="w-4 h-4" />,
-      path: ROUTES.managerExams,
     },
     {
       id: "manager-flashcards",
@@ -491,6 +504,8 @@ export const menuByRole: Record<string, MenuItem[]> = {
  * Menu items for the given backend role code — a single map lookup.
  * Unknown/missing roles get an empty list (no menu leaks).
  */
-export function getMenuForRole(roleCode: string | null | undefined): MenuItem[] {
+export function getMenuForRole(
+  roleCode: string | null | undefined,
+): MenuItem[] {
   return (roleCode && menuByRole[roleCode]) || [];
 }

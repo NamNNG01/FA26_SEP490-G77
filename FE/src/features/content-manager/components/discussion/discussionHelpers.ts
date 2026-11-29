@@ -28,8 +28,8 @@ export const IMAGE_FILTER_OPTIONS = [
 ];
 
 export const SORT_OPTIONS = [
-  { label: "Oldest first (FIFO)", value: "oldest" },
   { label: "Newest first", value: "latest" },
+  { label: "Oldest first", value: "oldest" },
 ];
 
 export const REPORT_STATUS_OPTIONS = [
