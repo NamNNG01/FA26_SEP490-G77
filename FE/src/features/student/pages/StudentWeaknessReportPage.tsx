@@ -46,8 +46,8 @@ import {
 } from "../components/aiUi";
 import { SmartPracticeModal } from "../components/SmartPracticeModal";
 
-const PERIODS: WeaknessPeriod[] = ["LAST_7_DAYS", "LAST_30_DAYS", "ALL_TIME"];
-const DEFAULT_PERIOD: WeaknessPeriod = "LAST_30_DAYS";
+const PERIODS: WeaknessPeriod[] = ["LAST_3_DAYS", "LAST_7_DAYS"];
+const DEFAULT_PERIOD: WeaknessPeriod = "LAST_7_DAYS";
 const FOCUS_COUNT = 3;
 
 const QUESTION_TYPE_LABEL: Record<string, string> = {

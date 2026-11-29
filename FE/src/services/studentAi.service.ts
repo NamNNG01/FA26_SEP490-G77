@@ -116,12 +116,11 @@ export interface Recommendations {
 
 // ------------------------------------------------------------- AI-04
 
-export type WeaknessPeriod = "LAST_7_DAYS" | "LAST_30_DAYS" | "ALL_TIME";
+export type WeaknessPeriod = "LAST_3_DAYS" | "LAST_7_DAYS";
 
 export const WEAKNESS_PERIOD_LABEL: Record<WeaknessPeriod, string> = {
+  LAST_3_DAYS: "Last 3 days",
   LAST_7_DAYS: "Last 7 days",
-  LAST_30_DAYS: "Last 30 days",
-  ALL_TIME: "All time",
 };
 
 export interface CommonMistake {
