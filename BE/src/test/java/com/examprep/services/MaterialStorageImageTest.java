@@ -78,6 +78,43 @@ class MaterialStorageImageTest {
         server.verify();
     }
 
+    @Test void uploadsRawMaterialsWithMatchingExtensionInsteadOfBin() {
+        RestClient.Builder builder = RestClient.builder().baseUrl("https://api.cloudinary.com");
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        MaterialStorage storage = new MaterialStorage("cloudinary", "target/x", "demo", "key", "secret", builder.build());
+
+        server.expect(requestTo("https://api.cloudinary.com/v1_1/demo/raw/upload"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(content().string(allOf(
+                        containsString("filename=\"upload.docx\""),
+                        containsString("Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
+                        not(containsString("upload.bin"))
+                )))
+                .andRespond(withSuccess(
+                        "{\"secure_url\":\"https://res.cloudinary.com/demo/raw/upload/v1/materials/user1/doc.docx\"}",
+                        MediaType.APPLICATION_JSON));
+
+        server.expect(requestTo("https://api.cloudinary.com/v1_1/demo/raw/upload"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(content().string(allOf(
+                        containsString("filename=\"upload.pdf\""),
+                        containsString("Content-Type: application/pdf"),
+                        not(containsString("upload.bin"))
+                )))
+                .andRespond(withSuccess(
+                        "{\"secure_url\":\"https://res.cloudinary.com/demo/raw/upload/v1/materials/user1/doc.pdf\"}",
+                        MediaType.APPLICATION_JSON));
+
+        String docxUrl = storage.store("materials/user1/doc.docx", "Java Programming for Beginners.docx",
+                new byte[]{'P', 'K', 3, 4});
+        String pdfUrl = storage.store("materials/user1/doc.pdf", "Lecture.PDF",
+                "%PDF-1.7".getBytes(StandardCharsets.US_ASCII));
+
+        assertEquals("https://res.cloudinary.com/demo/raw/upload/v1/materials/user1/doc.docx", docxUrl);
+        assertEquals("https://res.cloudinary.com/demo/raw/upload/v1/materials/user1/doc.pdf", pdfUrl);
+        server.verify();
+    }
+
     private static String code(Runnable call) {
         return assertThrows(BaseException.class, call::run).getResponseCode().getCode();
     }

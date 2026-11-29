@@ -95,7 +95,7 @@ public class MaterialStorage {
      */
     public String store(String publicId, String fileName, byte[] bytes) {
         if (PROVIDER_CLOUDINARY.equalsIgnoreCase(provider)) {
-            return cloudinaryUpload(publicId, bytes);
+            return cloudinaryUpload(publicId, fileName, bytes);
         }
         return localStore(publicId, bytes);
     }
@@ -166,7 +166,7 @@ public class MaterialStorage {
                 .toBodilessEntity();
     }
 
-    private String cloudinaryUpload(String publicId, byte[] bytes) {
+    private String cloudinaryUpload(String publicId, String fileName, byte[] bytes) {
         if (cloudName.isEmpty() || apiKey.isEmpty() || apiSecret.isEmpty()) {
             throw new BaseException(ResponseCode.STORAGE_ERROR,
                     "Cloudinary is not configured; set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET");
@@ -179,7 +179,7 @@ public class MaterialStorage {
         signed.put("public_id", publicId);
         signed.put("timestamp", String.valueOf(timestamp));
 
-        return signedUpload("raw", signed, "application/octet-stream", bytes).path("secure_url").asText();
+        return signedUpload("raw", signed, rawMimeForFileName(fileName), bytes).path("secure_url").asText();
     }
 
     /** Uploaded public image as Cloudinary describes it. */
@@ -281,14 +281,24 @@ public class MaterialStorage {
         return response;
     }
 
+    private static String rawMimeForFileName(String fileName) {
+        if (fileName == null) return "application/octet-stream";
+        String lower = fileName.toLowerCase(Locale.ROOT);
+        if (lower.endsWith(".pdf")) return "application/pdf";
+        if (lower.endsWith(".docx")) return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+        return "application/octet-stream";
+    }
+
     private static String fileExtensionForMime(String mime) {
-        if (mime == null) return "bin";
+        if (mime == null) return "dat";
         return switch (mime.toLowerCase(Locale.ROOT)) {
             case "image/jpeg" -> "jpg";
             case "image/png" -> "png";
             case "image/webp" -> "webp";
             case "image/gif" -> "gif";
-            default -> "bin";
+            case "application/pdf" -> "pdf";
+            case "application/vnd.openxmlformats-officedocument.wordprocessingml.document" -> "docx";
+            default -> "dat";
         };
     }
 
