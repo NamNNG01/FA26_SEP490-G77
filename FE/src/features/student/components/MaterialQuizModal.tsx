@@ -8,6 +8,7 @@ import { SearchableSelect } from "@/components/ui/SearchableSelect";
 import { Alert } from "@/components/ui/Alert";
 import { Progress } from "@/components/ui/Progress";
 import { Spinner } from "@/components/ui/Spinner";
+import { useToast } from "@/components/ui/ToastHost";
 import { Icon } from "@/assets/icons";
 import { ROUTES, studentResumeAttemptPath } from "@/app/routes";
 import { getApiErrorMessage } from "@/utils/apiError";
@@ -87,6 +88,7 @@ export function MaterialQuizModal({
   onLockedChange?: (locked: boolean) => void;
 }) {
   const navigate = useNavigate();
+  const toast = useToast();
   const fileInput = useRef<HTMLInputElement>(null);
 
   const [courseId, setCourseId] = useState("");
@@ -393,7 +395,7 @@ export function MaterialQuizModal({
           return;
         }
       }
-      setError(getAiError(err, "Failed to start the quiz generation."));
+      showAiErrorToast(toast, getAiError(err, "Failed to start the quiz generation."));
     } finally {
       setBusy(false);
     }
@@ -436,7 +438,7 @@ export function MaterialQuizModal({
       onClose();
       navigate(studentResumeAttemptPath(started.attemptId));
     } catch (err) {
-      setError(getAiError(err, "Failed to start the quiz."));
+      showAiErrorToast(toast, getAiError(err, "Failed to start the quiz."));
       setStarting(false);
     }
   };
@@ -825,7 +827,6 @@ export function MaterialQuizModal({
     if (!open) return null;
     return (
       <>
-        {(phase === "form" || phase === "completed") && error && <AiErrorAlert error={error} />}
         {body}
         <div className="mt-5 flex items-center justify-end gap-2 border-t border-line pt-4">
           {footer}
@@ -846,11 +847,26 @@ export function MaterialQuizModal({
         phase === "form" &&
         "Upload your lecture notes or slides as PDF / DOCX and the AI writes multiple-choice questions from them. Longer files use more of your AI quota."
       }
-      error={(phase === "form" || phase === "completed") && error && <AiErrorAlert error={error} />}
     >
       {body}
     </Modal>
   );
+}
+
+function showAiErrorToast(toast: ReturnType<typeof useToast>, error: AiError) {
+  if (error.kind === "QUOTA_EXCEEDED") {
+    const detail =
+      error.estimatedTokens != null && error.availableTokens != null
+        ? ` This needs about ${error.estimatedTokens.toLocaleString()} tokens; you have ${error.availableTokens.toLocaleString()} left.`
+        : "";
+    toast.warning(`${error.message}${detail}`, { title: "Not enough AI quota" });
+    return;
+  }
+  if (error.kind === "INSUFFICIENT_DATA") {
+    toast.info(error.message, { title: "Not enough data yet" });
+    return;
+  }
+  toast.error(error.message);
 }
 
 const completedCount = (m: MaterialItem) => m.jobs.filter((j) => j.status === "COMPLETED").length;
