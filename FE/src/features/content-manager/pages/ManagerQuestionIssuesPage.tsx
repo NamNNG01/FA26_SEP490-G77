@@ -107,7 +107,12 @@ export function ManagerQuestionIssuesPage() {
     onChanged: () => load(page, appliedFilters),
   });
 
-  const rows = unwrapList(list);
+  const allRows = unwrapList(list);
+  const isAdmin = user?.role === "ADMIN";
+  const rows = isAdmin
+    ? allRows
+    : allRows.filter((row: any) => String(row.assignedTo?.userId) === String(user?.userId));
+  const ticketCount = isAdmin ? (list?.totalElements ?? 0) : rows.length;
   // The queue only shows tickets of courses this manager owns or co-manages, so an empty result
   // can mean "no courses yet" — say so instead of sending them off to change filters.
   const filtersActive = (Object.keys(EMPTY_FILTERS) as (keyof typeof EMPTY_FILTERS)[]).some(
@@ -301,7 +306,7 @@ export function ManagerQuestionIssuesPage() {
             </button>
           )}
           <Badge variant="default" className="whitespace-nowrap font-semibold text-xs">
-            {list?.totalElements ?? 0} tickets
+            {ticketCount} tickets
           </Badge>
         </div>
       </section>
