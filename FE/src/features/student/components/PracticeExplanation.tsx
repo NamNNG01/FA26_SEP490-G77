@@ -36,6 +36,8 @@ export function PracticeExplanation({
   const [result, setResult] = useState<Explanation | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Header cell the Deep AI button is drawn into, level with the "Explanation" title. */
+  const [actionSlot, setActionSlot] = useState<HTMLSpanElement | null>(null);
 
   useEffect(() => {
     setResult(null);
@@ -100,6 +102,7 @@ export function PracticeExplanation({
             {SOURCE_LABEL[result.source]}
           </Badge>
         )}
+        <span ref={setActionSlot} className="ml-auto flex items-center empty:hidden" />
       </div>
       {text || result.source === "NOT_APPLICABLE" ? (
         <DeepAiExplanation
@@ -112,6 +115,7 @@ export function PracticeExplanation({
             })
           }
           resetKey={`${sessionQuestionId}-${practiceAnswerId ?? "latest"}`}
+          actionSlot={actionSlot}
         />
       ) : (
         <div className="flex flex-wrap items-center gap-3">

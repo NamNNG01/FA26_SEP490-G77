@@ -144,7 +144,9 @@ public final class AttemptResponses {
             String overallFeedback,
             Explanation explanation,
             CorrectAnswer correctAnswer,
-            DeepExplanation deepExplanation) {
+            DeepExplanation deepExplanation,
+            // The passage the attempt froze with the question, as in SA-02; null for a standalone question.
+            @JsonInclude(JsonInclude.Include.ALWAYS) Group group) {
         public ResultQuestion(
                 Long questionId,
                 Integer orderIndex,
@@ -164,7 +166,7 @@ public final class AttemptResponses {
                 CorrectAnswer correctAnswer) {
             this(questionId, orderIndex, questionType, content, options, yourResponse, isCorrect,
                     maxPoints, scoreEarned, weight, gradingStatus, gradingError, criteria,
-                    overallFeedback, explanation, correctAnswer, null);
+                    overallFeedback, explanation, correctAnswer, null, null);
         }
     }
 

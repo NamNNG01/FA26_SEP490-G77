@@ -356,7 +356,8 @@ public class StudentAttemptServiceImpl implements StudentAttemptService {
                     GRADING_AI_GRADED.equals(row.getGradingStatus()) ? overallFeedback(row) : null,
                     explanation(live.get(display.questionId()), row.getQuestionVersion()),
                     correctAnswer(display.questionType(), key),
-                    deepExplanation(row)));
+                    deepExplanation(row),
+                    group(display)));
         }
 
         return new AttemptResponses.Result(

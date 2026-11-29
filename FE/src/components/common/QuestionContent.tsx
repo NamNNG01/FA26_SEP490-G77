@@ -18,9 +18,15 @@ export function hasQuestionImage(content: string): boolean {
   return new RegExp(IMAGE.source).test(content);
 }
 
-/** One-line previews (tables, pickers): an image becomes "[Image]". */
+/**
+ * A code block is stored as a markdown fence: ```lang on its own line, the code, then ```.
+ * The language tag is optional and only labels the block.
+ */
+const CODE_FENCE = /```([\w+#.-]*)[ \t]*\n([\s\S]*?)\n?```/g;
+
+/** One-line previews (tables, pickers): an image becomes "[Image]", a code fence keeps only its code. */
 export function questionPlainText(content: string): string {
-  return content.replace(IMAGE, "[Image]");
+  return content.replace(IMAGE, "[Image]").replace(CODE_FENCE, (_, _lang, code: string) => code);
 }
 
 /**
@@ -54,12 +60,40 @@ function QuestionImage({ url, alt }: { url: string; alt: string }) {
   );
 }
 
+/**
+ * Text with its ``` code blocks drawn as monospace boxes that keep every space. The block is a
+ * `<code>` set to display:block, so it stays valid inside the `<p>` most callers wrap it in.
+ */
+function TextWithCode({ text }: { text: string }) {
+  const parts: React.ReactNode[] = [];
+  let last = 0;
+  for (const m of text.matchAll(CODE_FENCE)) {
+    const start = m.index ?? 0;
+    // The line breaks around a fence only separate it from the text; the block already starts a new line.
+    if (start > last) parts.push(text.slice(last, start).replace(/\n$/, ""));
+    parts.push(
+      <code
+        key={start}
+        data-lang={m[1] || undefined}
+        className="block my-2 overflow-x-auto whitespace-pre rounded-[8px] border border-line bg-surface-muted px-3 py-2 font-mono text-[13px] leading-relaxed text-content"
+      >
+        {m[2]}
+      </code>,
+    );
+    last = start + m[0].length;
+    if (text[last] === "\n") last += 1;
+  }
+  if (last === 0) return <>{text}</>;
+  if (last < text.length) parts.push(text.slice(last));
+  return <>{parts}</>;
+}
+
 /** Question text with its images, which always come after the text. Put it inside the element that carries the text styles. */
 export function QuestionContent({ text }: { text: string }) {
   const { text: body, images } = splitQuestionImage(text);
   return (
     <>
-      {body}
+      <TextWithCode text={body} />
       {images.map((img, i) => (
         <QuestionImage key={i} url={img.url} alt={img.alt} />
       ))}

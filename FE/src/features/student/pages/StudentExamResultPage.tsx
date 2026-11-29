@@ -428,6 +428,15 @@ export function StudentExamResultPage() {
     };
   }, [attemptId, reload]);
 
+  /** Reading passage of each grouped question (SA-05 `group`, frozen with the attempt), by questionId. */
+  const passages = useMemo(() => {
+    const byQuestion: Record<number, ResultPassageGroup> = {};
+    for (const x of result?.questions ?? []) {
+      if (x.group?.passageText?.trim()) byQuestion[x.questionId] = x.group as ResultPassageGroup;
+    }
+    return byQuestion;
+  }, [result]);
+
   const outcomes = useMemo(() => (result?.questions ?? []).map((x) => outcomeOf(x)), [result]);
   const counts = useMemo(() => {
     const c: Record<Outcome, number> = {
@@ -675,6 +684,13 @@ export function StudentExamResultPage() {
   const rubricOnly = total > 0 && result.questions.every((x) => RUBRIC_TYPES.has(x.questionType));
   const practiceCounts = practice && !rubricOnly;
   const q = result.questions[current];
+  const passage = q ? passages[q.questionId] : undefined;
+  /** 1-based numbers of the questions sharing the passage on screen, for "Questions 3–4". */
+  const passageNumbers = passage
+    ? result.questions
+        .map((x, i) => (passages[x.questionId]?.groupId === passage.groupId ? i + 1 : 0))
+        .filter((n) => n > 0)
+    : [];
   const canSave = SAVABLE_ATTEMPT_STATUSES.has(result.status);
   const savableIds = canSave
     ? result.questions
@@ -773,6 +789,13 @@ export function StudentExamResultPage() {
             </div>
           ) : (
             <>
+              {passage && (
+                <ResultPassage
+                  key={passage.groupId}
+                  group={passage}
+                  questionNumbers={passageNumbers}
+                />
+              )}
               <ResultQuestionCard
                 key={q.questionId}
                 nav={
@@ -1215,6 +1238,68 @@ function ScoreCard({
   );
 }
 
+interface ResultPassageGroup {
+  groupId: number;
+  title: string | null;
+  passageText: string;
+}
+
+/** The passage the question on screen shares with the rest of its group, above its card; it can be folded. */
+function ResultPassage({
+  group,
+  questionNumbers,
+}: {
+  group: ResultPassageGroup;
+  questionNumbers: number[];
+}) {
+  const [open, setOpen] = useState(true);
+  const panelId = `passage-${group.groupId}`;
+  const first = questionNumbers[0];
+  const last = questionNumbers[questionNumbers.length - 1];
+  const range =
+    questionNumbers.length > 1
+      ? `Questions ${first}–${last} share this passage`
+      : first != null
+        ? `Question ${first}`
+        : null;
+  return (
+    <section className="card overflow-hidden" aria-label="Reading passage">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((v) => !v)}
+        className="w-full flex items-center gap-2 bg-surface-alt px-4 py-2.5 text-left"
+      >
+        <Icon.BookOpen className="w-4 h-4 flex-shrink-0 text-primary" />
+        <span className="min-w-0 flex-1">
+          <span className="block text-xs font-semibold uppercase tracking-wide text-content-subtle">
+            Reading passage
+          </span>
+          {(group.title || range) && (
+            <span className="block truncate text-sm text-content">
+              {group.title}
+              {group.title && range ? " · " : ""}
+              {range && <span className="text-content-subtle">{range}</span>}
+            </span>
+          )}
+        </span>
+        <Icon.ChevronDown
+          className={`w-4 h-4 flex-shrink-0 text-content-subtle transition-transform ${open ? "rotate-180" : ""}`}
+        />
+      </button>
+      {open && (
+        <div id={panelId} className="max-h-[420px] overflow-y-auto border-t border-line px-4 py-3">
+          <QuestionText
+            content={group.passageText}
+            className="text-sm text-content-secondary leading-relaxed"
+          />
+        </div>
+      )}
+    </section>
+  );
+}
+
 function ResultQuestionCard({
   question: q,
   index,
@@ -1475,21 +1560,35 @@ function ExplanationBox({
 }) {
   const text = q.explanation?.text ?? state?.text ?? null;
   const panelId = `explanation-${q.questionId}`;
+  /** Header cell the Deep AI button is drawn into, level with "Hide explanation". */
+  const [actionSlot, setActionSlot] = useState<HTMLSpanElement | null>(null);
   return (
     <div className="rounded-[10px] bg-primary-light/60 border border-line">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={panelId}
-        onClick={onToggle}
-        className="w-full flex items-center gap-1.5 px-3 py-2.5 text-left text-xs font-semibold text-brand-ink uppercase tracking-wide"
-      >
-        <Icon.Lightbulb className="w-4 h-4" />
-        {open ? "Hide explanation" : "Show explanation"}
-        <Icon.ChevronDown
-          className={`w-4 h-4 ml-auto transition-transform ${open ? "rotate-180" : ""}`}
-        />
-      </button>
+      <div className="flex items-center gap-2 pr-3">
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={onToggle}
+          className="flex-1 min-w-0 flex items-center gap-1.5 pl-3 py-2.5 text-left text-xs font-semibold text-brand-ink uppercase tracking-wide"
+        >
+          <Icon.Lightbulb className="w-4 h-4" />
+          {open ? "Hide explanation" : "Show explanation"}
+        </button>
+        {open && <span ref={setActionSlot} className="flex items-center empty:hidden" />}
+        {/* The whole row toggles; the chevron is only the visual cue of the button above. */}
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-hidden="true"
+          onClick={onToggle}
+          className="flex-shrink-0 py-2.5 text-brand-ink"
+        >
+          <Icon.ChevronDown
+            className={`w-4 h-4 transition-transform ${open ? "rotate-180" : ""}`}
+          />
+        </button>
+      </div>
       {open && (
         <div id={panelId} className="px-3 pb-3">
           {text || q.deepExplanation?.text || state?.notApplicable ? (
@@ -1499,6 +1598,7 @@ function ExplanationBox({
                 initialDeep={q.deepExplanation?.text}
                 request={onDeepExplain}
                 resetKey={`${attemptKey ?? ""}-${q.questionId}`}
+                actionSlot={actionSlot}
               />
             ) : (
               <p className="text-sm text-content-secondary whitespace-pre-line">{text}</p>

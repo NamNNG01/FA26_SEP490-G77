@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { SearchableSelect } from "@/components/ui/SearchableSelect";
 import { Icon } from "@/assets/icons";
+import { QuestionContent } from "@/components/common/QuestionContent";
 import type { QuestionGroup } from "@/services/questionGroup.service";
 import { GROUP_KIND_LABELS, asGroupKind, type GroupKind } from "../model";
 import { NewGroupModal } from "./NewGroupModal";
@@ -360,7 +361,7 @@ export function GroupInfoCard({
             {GROUP_KIND_LABELS[pendingGroup.questionType]} group · Created when you save
           </p>
           <div className="max-h-[260px] overflow-y-auto rounded-[8px] bg-surface-alt px-3 py-2 text-sm text-content-secondary whitespace-pre-wrap">
-            {pendingGroup.passageText}
+            <QuestionContent text={pendingGroup.passageText} />
           </div>
           {onUnlink && (
             <button
@@ -380,7 +381,9 @@ export function GroupInfoCard({
             {groupPublishLabel(group)}
           </p>
           <div className="max-h-[260px] overflow-y-auto rounded-[8px] bg-surface-alt px-3 py-2 text-sm text-content-secondary whitespace-pre-wrap">
-            {group.passageText?.trim() || (
+            {group.passageText?.trim() ? (
+              <QuestionContent text={group.passageText} />
+            ) : (
               <span className="text-content-subtle italic">No passage text.</span>
             )}
           </div>
