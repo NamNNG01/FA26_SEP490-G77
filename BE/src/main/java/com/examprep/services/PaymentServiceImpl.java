@@ -201,7 +201,7 @@ public class PaymentServiceImpl implements PaymentService {
                     link.checkoutUrl(), link.qrCode(), expiresAt);
         } catch (RuntimeException ex) {
             transactions.markCheckoutFailed(orderCode);
-            log.warn("Payment checkout provider call failed for payment {}", payment.getPaymentId());
+            log.warn("Payment checkout provider call failed for payment {}: {}", payment.getPaymentId(), ex.getMessage());
             throw new BaseException(ResponseCode.PAYMENT_PROVIDER_ERROR, "Payment provider could not create checkout");
         }
     }

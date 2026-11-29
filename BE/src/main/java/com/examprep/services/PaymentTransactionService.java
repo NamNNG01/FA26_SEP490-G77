@@ -61,7 +61,11 @@ public class PaymentTransactionService {
                 .currency("VND").status(Payment.PENDING).expiresAt(expiresAt)
                 .createdAt(Instant.now()).updatedAt(Instant.now()).build();
         payments.saveAndFlush(payment);
-        payment.setPayosOrderCode(payment.getPaymentId());
+        // PayOS requires orderCode to be a unique positive integer <= 9007199254740991 across the
+        // merchant account's entire history. Using raw paymentId collides whenever a DB is reset or
+        // multiple environments share one PayOS account.
+        long payosOrderCode = Instant.now().getEpochSecond() * 100_000L + (payment.getPaymentId() % 100_000L);
+        payment.setPayosOrderCode(payosOrderCode);
         return payments.save(payment);
     }
 

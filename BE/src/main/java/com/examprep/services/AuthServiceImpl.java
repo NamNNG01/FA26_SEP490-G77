@@ -45,7 +45,7 @@ public class AuthServiceImpl implements AuthService {
     private final PasswordResetMailService mailService;
     private final GoogleTokenVerifier googleTokenVerifier;
 
-    @Value("${app.frontend.base-url:http://localhost:3000}")
+    @Value("${app.frontend.base-url:https://almostgone.vn}")
     private String frontendBaseUrl;
 
     @Value("${app.frontend.password-reset-path:/reset-password}")

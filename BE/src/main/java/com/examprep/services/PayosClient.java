@@ -64,7 +64,9 @@ public class PayosClient {
                 .retrieve().body(JsonNode.class);
         JsonNode data = response == null ? null : response.path("data");
         if (data == null || !data.hasNonNull("checkoutUrl")) {
-            throw new IllegalStateException("PayOS did not return a checkout URL");
+            String code = response == null ? "null" : response.path("code").asText("unknown");
+            String desc = response == null ? "empty response" : response.path("desc").asText("unknown");
+            throw new IllegalStateException("PayOS did not return a checkout URL (code=" + code + ", desc=" + desc + ")");
         }
         return new Link(data.path("checkoutUrl").asText(), data.path("qrCode").asText(null),
                 data.path("paymentLinkId").asText(null));

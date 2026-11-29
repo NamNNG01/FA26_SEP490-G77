@@ -50,7 +50,7 @@ public class PasswordResetMailService {
         }
     }
 
-    @Value("${app.frontend.base-url:http://localhost:3000}")
+    @Value("${app.frontend.base-url:https://almostgone.vn}")
     private String frontendBaseUrl;
 
     public boolean sendNewAccountEmail(String email, String password) {
