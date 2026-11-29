@@ -302,9 +302,7 @@ export function ResolveTab({
           Corrections unlock once the review starts
         </h3>
         <p className="mx-auto mt-1 max-w-md text-sm text-content-secondary">
-          {review.assignedToMe
-            ? "Use Start review below to begin."
-            : "Assign the ticket to yourself, then start the review."}
+          Use Start review below to begin.
         </p>
         <Button
           className="mt-4"

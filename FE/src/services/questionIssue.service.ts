@@ -47,8 +47,6 @@ export const questionIssueService = {
     unwrap<any>(await apiClient.get("/manager/question-issues", { params })),
   managerDetail: async (id: string | number) =>
     unwrap<any>(await apiClient.get(`/manager/question-issues/${id}`)),
-  assign: async (id: string | number, assignedTo: number | null) =>
-    unwrap<any>(await apiClient.patch(`/manager/question-issues/${id}/assign`, { assignedTo })),
   status: async (id: string | number, status: IssueStatus, note = "") =>
     unwrap<any>(await apiClient.patch(`/manager/question-issues/${id}/status`, { status, note })),
   duplicate: async (id: string | number, duplicateOfIssueId: number, note: string) =>
