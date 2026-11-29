@@ -25,6 +25,8 @@ export function TypeCountSelect<T extends string>({
   header,
   error,
   disabled,
+  searchable = false,
+  searchPlaceholder = "Search…",
   className = "",
 }: {
   label?: string;
@@ -40,12 +42,17 @@ export function TypeCountSelect<T extends string>({
   header?: string;
   error?: string;
   disabled?: boolean;
+  /** Adds a filter box above the options (for long lists, e.g. course modules). */
+  searchable?: boolean;
+  searchPlaceholder?: string;
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
   const [pos, setPos] = useState<{ top: number; left: number; width: number } | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
   const id = useId();
 
   useEffect(() => {
@@ -80,6 +87,7 @@ export function TypeCountSelect<T extends string>({
   useLayoutEffect(() => {
     if (!open) {
       setPos(null);
+      setQuery("");
       return;
     }
     const anchor = triggerRef.current?.getBoundingClientRect();
@@ -92,6 +100,11 @@ export function TypeCountSelect<T extends string>({
         : below;
     setPos({ top, left: anchor.left, width: anchor.width });
   }, [open]);
+
+  // The menu is hidden until it is placed, so the search box can only take focus once `pos` is set.
+  useEffect(() => {
+    if (pos) searchRef.current?.focus();
+  }, [pos]);
 
   // Rebuilt in the options' order, not the click order.
   const ordered = (next: TypeCounts<T>): TypeCounts<T> =>
@@ -113,6 +126,8 @@ export function TypeCountSelect<T extends string>({
     picked.length === 0
       ? placeholder
       : picked.map((o) => `${value[o.value] || "?"} ${o.label}`).join(", ");
+  const q = query.trim().toLowerCase();
+  const shown = q ? options.filter((o) => o.label.toLowerCase().includes(q)) : options;
   const countInvalid = (t: T, c: string | undefined) => {
     const n = Number(c);
     return !(Number.isInteger(n) && n >= min && n <= maxOf(t));
@@ -176,7 +191,23 @@ export function TypeCountSelect<T extends string>({
                 Clear
               </button>
             </div>
-            {options.map((o) => {
+            {searchable && (
+              <div className="px-3 py-2 border-b border-line-soft">
+                <input
+                  type="search"
+                  ref={searchRef}
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={searchPlaceholder}
+                  aria-label={searchPlaceholder}
+                  className="w-full h-8 px-2.5 rounded-[8px] border border-line bg-surface text-sm text-content placeholder:text-content-placeholder focus:outline-none focus:ring-2 focus:ring-brand-600/20 focus:border-brand-600"
+                />
+              </div>
+            )}
+            {shown.length === 0 && (
+              <p className="px-3 py-2 text-sm text-content-subtle">No match found</p>
+            )}
+            {shown.map((o) => {
               const checked = value[o.value] !== undefined;
               const bad = checked && countInvalid(o.value, value[o.value]);
               return (
