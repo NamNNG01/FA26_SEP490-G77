@@ -1560,21 +1560,35 @@ function ExplanationBox({
 }) {
   const text = q.explanation?.text ?? state?.text ?? null;
   const panelId = `explanation-${q.questionId}`;
+  /** Header cell the Deep AI button is drawn into, level with "Hide explanation". */
+  const [actionSlot, setActionSlot] = useState<HTMLSpanElement | null>(null);
   return (
     <div className="rounded-[10px] bg-primary-light/60 border border-line">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={panelId}
-        onClick={onToggle}
-        className="w-full flex items-center gap-1.5 px-3 py-2.5 text-left text-xs font-semibold text-brand-ink uppercase tracking-wide"
-      >
-        <Icon.Lightbulb className="w-4 h-4" />
-        {open ? "Hide explanation" : "Show explanation"}
-        <Icon.ChevronDown
-          className={`w-4 h-4 ml-auto transition-transform ${open ? "rotate-180" : ""}`}
-        />
-      </button>
+      <div className="flex items-center gap-2 pr-3">
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={onToggle}
+          className="flex-1 min-w-0 flex items-center gap-1.5 pl-3 py-2.5 text-left text-xs font-semibold text-brand-ink uppercase tracking-wide"
+        >
+          <Icon.Lightbulb className="w-4 h-4" />
+          {open ? "Hide explanation" : "Show explanation"}
+        </button>
+        {open && <span ref={setActionSlot} className="flex items-center empty:hidden" />}
+        {/* The whole row toggles; the chevron is only the visual cue of the button above. */}
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-hidden="true"
+          onClick={onToggle}
+          className="flex-shrink-0 py-2.5 text-brand-ink"
+        >
+          <Icon.ChevronDown
+            className={`w-4 h-4 transition-transform ${open ? "rotate-180" : ""}`}
+          />
+        </button>
+      </div>
       {open && (
         <div id={panelId} className="px-3 pb-3">
           {text || q.deepExplanation?.text || state?.notApplicable ? (
@@ -1584,6 +1598,7 @@ function ExplanationBox({
                 initialDeep={q.deepExplanation?.text}
                 request={onDeepExplain}
                 resetKey={`${attemptKey ?? ""}-${q.questionId}`}
+                actionSlot={actionSlot}
               />
             ) : (
               <p className="text-sm text-content-secondary whitespace-pre-line">{text}</p>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link } from "react-router";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -22,6 +23,7 @@ export function DeepAiExplanation({
   request,
   resetKey,
   allowDeep = true,
+  actionSlot,
 }: {
   original: string | null;
   /** A deep explanation the backend already keeps for this answer. */
@@ -30,6 +32,11 @@ export function DeepAiExplanation({
   resetKey: string | number;
   /** False hides the button (e.g. no answer to look at). */
   allowDeep?: boolean;
+  /**
+   * The box's header row: when given, the button (or "View original") sits there, level with the
+   * box title, instead of on its own row above the text. Null while that element is mounting.
+   */
+  actionSlot?: Element | null;
 }) {
   const [deep, setDeep] = useState<string | null>(initialDeep ?? null);
   const [showDeep, setShowDeep] = useState(Boolean(initialDeep));
@@ -78,40 +85,50 @@ export function DeepAiExplanation({
   };
 
   const text = showDeep && deep ? deep : original;
+  const badge =
+    showDeep && deep ? (
+      <Badge variant="info" size="sm">
+        <Icon.Zap className="w-3 h-3" /> Deep AI Explanation
+      </Badge>
+    ) : null;
+  const action = deep
+    ? original && (
+        <button
+          type="button"
+          onClick={() => setShowDeep((v) => !v)}
+          className="text-xs font-medium normal-case tracking-normal text-brand-ink hover:underline"
+        >
+          {showDeep ? "View original" : "View deep explanation"}
+        </button>
+      )
+    : allowDeep && (
+        <Button
+          size="sm"
+          variant="outline"
+          icon={<Icon.Zap className="w-3.5 h-3.5" />}
+          loading={loading}
+          disabled={loading}
+          onClick={openConfirm}
+          className="normal-case tracking-normal"
+        >
+          Deep AI Explanation
+        </Button>
+      );
+  const inHeader = actionSlot !== undefined;
 
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        {showDeep && deep ? (
-          <Badge variant="info" size="sm">
-            <Icon.Zap className="w-3 h-3" /> Deep AI Explanation
-          </Badge>
-        ) : (
-          <span />
-        )}
-        {deep
-          ? original && (
-              <button
-                type="button"
-                onClick={() => setShowDeep((v) => !v)}
-                className="text-xs font-medium text-brand-ink hover:underline"
-              >
-                {showDeep ? "View original" : "View deep explanation"}
-              </button>
-            )
-          : allowDeep && (
-              <Button
-                size="sm"
-                variant="outline"
-                icon={<Icon.Zap className="w-3.5 h-3.5" />}
-                loading={loading}
-                disabled={loading}
-                onClick={openConfirm}
-              >
-                Deep AI Explanation
-              </Button>
-            )}
-      </div>
+      {inHeader ? (
+        <>
+          {actionSlot && action ? createPortal(action, actionSlot) : null}
+          {badge}
+        </>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {badge ?? <span />}
+          {action}
+        </div>
+      )}
 
       {text ? (
         <p className="text-sm leading-relaxed text-content-secondary whitespace-pre-line break-words">
