@@ -50,7 +50,8 @@ export function QuestionBankSelectModal({
   const [totalElements, setTotalElements] = useState(0);
   const [questionsError, setQuestionsError] = useState<string | null>(null);
 
-  const effectiveModuleId = initialModuleId != null ? String(initialModuleId) : moduleFilter;
+  const isModuleLocked = initialModuleId != null;
+  const effectiveModuleId = isModuleLocked ? String(initialModuleId) : moduleFilter;
 
   useEffect(() => {
     if (!open || !courseId) return;
@@ -205,11 +206,19 @@ export function QuestionBankSelectModal({
           />
           <Select
             className="min-w-0"
+            aria-label={isModuleLocked ? "Module locked by exam" : "Filter by module"}
             value={effectiveModuleId}
-            onChange={() => {}}
-            disabled
+            onChange={(v) => {
+              if (isModuleLocked) return;
+              setModuleFilter(v);
+              setPage(0);
+            }}
+            disabled={isModuleLocked}
             options={[
-              { label: "Module locked by exam", value: "" },
+              {
+                label: isModuleLocked ? "Module locked by exam" : "All Modules",
+                value: "",
+              },
               ...modules.map((module) => ({
                 label: module.title,
                 value: String(module.moduleId),

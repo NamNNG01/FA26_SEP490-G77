@@ -138,14 +138,8 @@ export function ExamQuestionsSection({
                 variant="outline"
                 icon={<Icon.Upload className="w-3.5 h-3.5" />}
                 onClick={onOpenImportPreview}
-                disabled={!courseId || !moduleId}
-                title={
-                  !courseId
-                    ? "Select a course before importing"
-                    : !moduleId
-                      ? "Select a module before importing"
-                      : undefined
-                }
+                disabled={!courseId}
+                title={!courseId ? "Select a course before importing" : undefined}
               >
                 Import Excel / Word / PDF
               </Button>
@@ -156,14 +150,8 @@ export function ExamQuestionsSection({
               variant="secondary"
               icon={<Icon.Plus className="w-3.5 h-3.5" />}
               onClick={onOpenGroupModal}
-              disabled={!courseId || !moduleId}
-              title={
-                !courseId
-                  ? "Select a course before adding a group"
-                  : !moduleId
-                    ? "Select a module before adding a group"
-                    : undefined
-              }
+              disabled={!courseId}
+              title={!courseId ? "Select a course before adding a group" : undefined}
             >
               Add Group
             </Button>
@@ -172,14 +160,8 @@ export function ExamQuestionsSection({
               size="sm"
               icon={<Icon.Plus className="w-3.5 h-3.5" />}
               onClick={onOpenBankModal}
-              disabled={!courseId || !moduleId}
-              title={
-                !courseId
-                  ? "Select a course before adding questions"
-                  : !moduleId
-                    ? "Select a module before adding questions"
-                    : undefined
-              }
+              disabled={!courseId}
+              title={!courseId ? "Select a course before adding questions" : undefined}
             >
               Select Questions from Bank
             </Button>
@@ -189,8 +171,8 @@ export function ExamQuestionsSection({
 
       {unifiedItems.length === 0 ? (
         <div className="py-12 text-center text-sm text-content-subtle border-2 border-dashed border-line-soft rounded-[10px]">
-          {!courseId || !moduleId
-            ? "Select a Course and Module above first, then add questions or reading passage groups."
+          {!courseId
+            ? "Select a Course above first, then add questions or reading passage groups."
             : "No questions or reading passage groups attached yet."}
         </div>
       ) : (

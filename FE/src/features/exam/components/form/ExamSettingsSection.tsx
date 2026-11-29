@@ -7,11 +7,14 @@ import {
   type ExamMode,
   type QuestionOrder,
 } from "@/services/exam.service";
-import type { CourseModuleResponse, CourseSummaryItem } from "@/services/course.service";
+import type {
+  CourseModuleResponse,
+  CourseSummaryItem,
+} from "@/services/course.service";
 
 const QUESTION_ORDER_OPTIONS: { label: string; value: QuestionOrder }[] = [
-  { label: "Manual (Fixed Order)", value: "MANUAL" },
-  { label: "Random (Keep Groups Together)", value: "RANDOM" },
+  { label: "Manual", value: "MANUAL" },
+  { label: "Random", value: "RANDOM" },
 ];
 
 interface ExamSettingsSectionProps {
@@ -93,18 +96,20 @@ export function ExamSettingsSection({
 
           <div>
             <SearchableSelect
-              label="Module *"
+              label="Module (optional)"
               value={moduleId}
               disabled={isReadOnly || !courseId || hasAddedQuestions}
               onChange={onModuleChange}
               options={[
-                { label: "Select Module", value: "" },
+                { label: "No Module", value: "" },
                 ...modules.map((m) => ({
                   label: m.title,
                   value: String(m.moduleId),
                 })),
               ]}
-              placeholder={!courseId ? "Select a course first" : "Select module"}
+              placeholder={
+                !courseId ? "Select a course first" : "Select module"
+              }
               searchPlaceholder="Search modules…"
               emptyText="No modules found"
             />
@@ -128,7 +133,9 @@ export function ExamSettingsSection({
             disabled={isReadOnly}
             onChange={(e) => onTitleChange(e.target.value)}
           />
-          {fieldErrors.title && <p className="text-xs text-danger mt-1">{fieldErrors.title}</p>}
+          {fieldErrors.title && (
+            <p className="text-xs text-danger mt-1">{fieldErrors.title}</p>
+          )}
         </div>
 
         <div>
@@ -160,7 +167,9 @@ export function ExamSettingsSection({
               onChange={(e) => onDurationChange(Number(e.target.value) || 0)}
             />
             {fieldErrors.durationMinutes && (
-              <p className="text-2xs text-danger mt-0.5">{fieldErrors.durationMinutes}</p>
+              <p className="text-2xs text-danger mt-0.5">
+                {fieldErrors.durationMinutes}
+              </p>
             )}
           </div>
 
@@ -179,7 +188,9 @@ export function ExamSettingsSection({
               onChange={(e) => onMaxScoreChange(Number(e.target.value) || 0)}
             />
             {fieldErrors.maxScore && (
-              <p className="text-2xs text-danger mt-0.5">{fieldErrors.maxScore}</p>
+              <p className="text-2xs text-danger mt-0.5">
+                {fieldErrors.maxScore}
+              </p>
             )}
           </div>
 

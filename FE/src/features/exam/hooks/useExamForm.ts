@@ -363,7 +363,6 @@ export function useExamForm({ formKind: propFormKind, mode: propMode }: UseExamF
     else if (title.length > 255) errors.title = "Title must be 255 characters or fewer.";
 
     if (!courseId) errors.courseId = MSG01;
-    if (!moduleId) errors.moduleId = MSG01;
 
     if (durationMinutes < 1 || durationMinutes > 600) {
       errors.durationMinutes = "Duration must be between 1 and 600 minutes.";
