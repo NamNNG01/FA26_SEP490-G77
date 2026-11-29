@@ -516,6 +516,7 @@ public class PersonalizationService {
         Long courseId = request.courseId();
         String period = request.period() == null ? "LAST_30_DAYS" : request.period();
         Instant from = switch (period) {
+            case "LAST_3_DAYS" -> Instant.now().minus(3, ChronoUnit.DAYS);
             case "LAST_7_DAYS" -> Instant.now().minus(7, ChronoUnit.DAYS);
             case "ALL_TIME" -> LearningStats.ALL_TIME;
             default -> Instant.now().minus(30, ChronoUnit.DAYS);

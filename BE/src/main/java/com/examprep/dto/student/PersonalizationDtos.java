@@ -68,7 +68,7 @@ public final class PersonalizationDtos {
     // ------------------------------------------------------------- AI-04
 
     public record WeaknessRequest(@NotNull @Positive Long courseId,
-                                  @Pattern(regexp = "LAST_7_DAYS|LAST_30_DAYS|ALL_TIME") String period) {}
+                                  @Pattern(regexp = "LAST_3_DAYS|LAST_7_DAYS|LAST_30_DAYS|ALL_TIME") String period) {}
 
     /**
      * frequency = how many of the analysed wrong answers (questionIds) show the pattern. refType DECK / EXAM / MODULE with
