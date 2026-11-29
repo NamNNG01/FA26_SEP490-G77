@@ -18,8 +18,8 @@ import type { ApiResponse } from "@/types/api";
 /** AI calls run up to the BE's 15 s AI timeout, so give them more room than the default client timeout. */
 const AI_TIMEOUT_MS = 45000;
 
-export const SMART_QUESTIONS = { min: 1, max: 30, default: 15 };
-export const SMART_MINUTES = { min: 1, max: 60, default: 30 };
+export const SMART_QUESTIONS = { min: 1, max: 100, default: 15 };
+export const SMART_MINUTES = { min: 1, max: 180, default: 30 };
 
 export type AiTrend = "IMPROVING" | "STABLE" | "DECLINING";
 export type AiPriority = "HIGH" | "MEDIUM" | "LOW";

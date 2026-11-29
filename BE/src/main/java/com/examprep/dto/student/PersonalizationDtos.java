@@ -12,8 +12,8 @@ public final class PersonalizationDtos {
     private PersonalizationDtos() {}
 
     public record SmartRequest(@NotNull @Positive Long courseId,
-                               @Min(1) @Max(30) Integer questionCount,
-                               @Min(1) @Max(60) Integer durationMinutes,
+                               @Min(1) @Max(100) Integer questionCount,
+                               @Min(1) @Max(180) Integer durationMinutes,
                                @Size(max = 2000) String context,
                                /** Name the student gives the exam; blank falls back to "Smart practice exam". */
                                @Size(max = 255) String title,

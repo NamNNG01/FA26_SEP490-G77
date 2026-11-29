@@ -369,9 +369,7 @@ function DeckPage() {
           {isOwner && deck.reviewStatus === "APPROVED" && (
             <div className="rounded-[10px] border border-success-line bg-success-light p-3 text-sm text-success flex items-start gap-2">
               <Icon.Eye className="w-4 h-4 flex-shrink-0 mt-0.5" />
-              <span>
-                This deck is public. Public decks can't be edited, made private or deleted.
-              </span>
+              <span>This deck is public.</span>
             </div>
           )}
         </div>
