@@ -278,10 +278,13 @@ public class ManagerExplanationWorker {
                 if (text != null && !text.isBlank()) {
                     Question q = questions.findActiveById(entry.questionId()).orElse(null);
                     if (q != null) {
-                        q.setAiExplanation(text);
-                        q.setAiExplanationSource("AI");
-                        q.setAiExplanationVersion(q.getScoringVersion());
-                        questions.save(q);
+                        // The manager may have filled the explanation while the AI was working.
+                        if (item.getJob().isOverwrite() || q.getAiExplanation() == null || q.getAiExplanation().isBlank()) {
+                            q.setAiExplanation(text);
+                            q.setAiExplanationSource("AI");
+                            q.setAiExplanationVersion(q.getScoringVersion());
+                            questions.save(q);
+                        }
                         item.setStatus(ITEM_SUCCEEDED);
                         item.setErrorMessage(null);
                     } else {

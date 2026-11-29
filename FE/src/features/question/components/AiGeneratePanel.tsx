@@ -38,7 +38,7 @@ import {
   type QuestionDraft,
 } from "../model";
 import { checkPlantUml, plantUmlSvgUrl } from "../diagram";
-import { QuestionForm } from "./QuestionForm";
+import { AUTO_EXPLANATION_HINT, QuestionForm } from "./QuestionForm";
 import { TypeCountSelect, type TypeCounts } from "./TypeCountSelect";
 
 const MIN_COUNT = 1;
@@ -879,6 +879,7 @@ function AiPreviewCard({
           heading={`Suggestion ${index + 1}`}
           onChange={onChange}
           showErrors
+          explanationHint={AUTO_EXPLANATION_HINT}
           allowedTypes={allowedTypes as EditableQuestionType[] | undefined}
           kindError={kindIssue(q, allowedTypes)}
           actions={

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   InsertImageButton,
   QuestionImagePreview,
@@ -16,14 +16,18 @@ import { Spinner } from "@/components/ui/Spinner";
 import { useToast } from "@/components/ui/ToastHost";
 import { Icon } from "@/assets/icons";
 import { ROUTES } from "@/app/routes";
+import { getApiErrorMessage } from "@/utils/apiError";
 import {
   QUESTION_STATUS_LABELS,
+  explanationMissing,
   questionService,
+  type ExplanationStatus,
+  type QuestionDetail,
   type QuestionDifficulty,
   type QuestionStatus,
 } from "@/services/question.service";
 import { questionGroupService, type QuestionGroup } from "@/services/questionGroup.service";
-import { AnswerSection } from "../components/QuestionForm";
+import { AUTO_EXPLANATION_HINT, AnswerSection } from "../components/QuestionForm";
 import { QuestionLocationCard } from "../components/QuestionLocationCard";
 import { SIDEBAR_CLS } from "../components/QuestionSidePanel";
 import {
@@ -51,6 +55,7 @@ import { SaveErrorAlert } from "../components/SaveErrorAlert";
 
 type Confirm = "discard" | "delete" | "publish" | null;
 
+const EXPLANATION_POLL_MS = 10_000;
 const STATUS_VARIANT: Record<QuestionStatus, BadgeVariant> = {
   INACTIVE: "default",
   ACTIVE: "success",
@@ -86,6 +91,7 @@ export function QuestionDetailPage() {
   /** Values as last loaded/saved — the header badge and "Unsaved" hints compare against these. */
   const [savedStatus, setSavedStatus] = useState<QuestionStatus>("ACTIVE");
   const [savedGroupId, setSavedGroupId] = useState<number | null>(null);
+  const [explanationStatus, setExplanationStatus] = useState<ExplanationStatus>("NONE");
 
   const [groups, setGroups] = useState<QuestionGroup[]>([]);
   const [groupsLoading, setGroupsLoading] = useState(false);
@@ -103,6 +109,15 @@ export function QuestionDetailPage() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLTextAreaElement>(null);
 
+  const applyDetail = useCallback((detail: QuestionDetail) => {
+    setQ(fromDetail(detail));
+    setCourseId(detail.courseId != null ? String(detail.courseId) : "");
+    setModuleId(detail.moduleId != null ? String(detail.moduleId) : "");
+    setSavedStatus(detail.status);
+    setSavedGroupId(detail.groupId ?? null);
+    setExplanationStatus(detail.explanationStatus ?? "NONE");
+  }, []);
+
   useEffect(() => {
     if (!questionId) return;
     let cancelled = false;
@@ -112,11 +127,7 @@ export function QuestionDetailPage() {
       .getQuestionById(questionId)
       .then((detail) => {
         if (cancelled) return;
-        setQ(fromDetail(detail));
-        setCourseId(detail.courseId != null ? String(detail.courseId) : "");
-        setModuleId(detail.moduleId != null ? String(detail.moduleId) : "");
-        setSavedStatus(detail.status);
-        setSavedGroupId(detail.groupId ?? null);
+        applyDetail(detail);
         setDirty(false);
         setSubmitted(false);
         setSaveError(null);
@@ -130,7 +141,36 @@ export function QuestionDetailPage() {
     return () => {
       cancelled = true;
     };
-  }, [questionId, reloadKey]);
+  }, [questionId, reloadKey, applyDetail]);
+
+  // Refresh only a clean form so a background job cannot discard unsaved edits.
+  const canRefreshExplanation =
+    explanationStatus === "PENDING" &&
+    String(q?.questionId) === questionId &&
+    !loading &&
+    !loadError &&
+    !dirty &&
+    !saving &&
+    !busy;
+
+  useEffect(() => {
+    if (!canRefreshExplanation || !questionId) return;
+    let cancelled = false;
+    const poll = async () => {
+      const detail = await questionService.getQuestionById(questionId).catch(() => null);
+      if (cancelled) return;
+      if (detail && detail.explanationStatus !== "PENDING") {
+        applyDetail(detail);
+        return;
+      }
+      timer = window.setTimeout(poll, EXPLANATION_POLL_MS);
+    };
+    let timer = window.setTimeout(poll, EXPLANATION_POLL_MS);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [canRefreshExplanation, questionId, applyDetail]);
 
   // Groups belong to a course; the question's course never changes here.
   useEffect(() => {
@@ -235,7 +275,7 @@ export function QuestionDetailPage() {
         targetQ.questionId!,
         toUpdateRequest(targetQ, moduleId ? Number(moduleId) : null),
       );
-      setQ(fromDetail(updated));
+      applyDetail(updated);
       setPendingGroup(null);
       if (createdGroupId != null) {
         questionGroupService
@@ -243,11 +283,20 @@ export function QuestionDetailPage() {
           .then((res) => setGroups(res.content))
           .catch(() => {});
       }
-      setSavedStatus(updated.status);
-      setSavedGroupId(updated.groupId ?? null);
       setDirty(false);
       setSubmitted(false);
       toast.success("Question updated.");
+      if (explanationMissing(updated.aiExplanation) && updated.explanationStatus !== "PENDING") {
+        try {
+          await questionService.queueAiExplanations([updated.questionId]);
+          setExplanationStatus("PENDING");
+        } catch (err) {
+          setExplanationStatus("FAILED");
+          toast.warning(getApiErrorMessage(err, "Could not start the AI explanation."), {
+            title: "Question saved",
+          });
+        }
+      }
     } catch (err) {
       if (createdGroupId != null) {
         questionGroupService.deleteQuestionGroup(createdGroupId).catch(() => {});
@@ -462,12 +511,29 @@ export function QuestionDetailPage() {
               </div>
 
               <div className="border-t border-line pt-4">
-                <label
-                  htmlFor="question-explanation"
-                  className="block text-sm font-medium text-content-secondary mb-1"
-                >
-                  Explanation
-                </label>
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+                  <label
+                    htmlFor="question-explanation"
+                    className="text-sm font-medium text-content-secondary"
+                  >
+                    Explanation{" "}
+                    {savedStatus === "INACTIVE" && (
+                      <span className="font-normal text-content-subtle">
+                        {AUTO_EXPLANATION_HINT}
+                      </span>
+                    )}
+                  </label>
+                  {explanationStatus === "PENDING" && (
+                    <Badge variant="info">
+                      <Icon.Clock className="w-3 h-3" /> AI is writing the explanation…
+                    </Badge>
+                  )}
+                  {explanationStatus === "FAILED" && (
+                    <Badge variant="danger">
+                      <Icon.AlertCircle className="w-3 h-3" /> AI could not write it
+                    </Badge>
+                  )}
+                </div>
                 <textarea
                   id="question-explanation"
                   value={q.explanation}

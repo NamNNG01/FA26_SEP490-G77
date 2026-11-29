@@ -31,6 +31,7 @@ import java.util.*;
 import java.util.concurrent.ConcurrentLinkedDeque;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.*;
@@ -52,6 +53,7 @@ public class ManagerAiExplanationIntegrationTest {
     private static final ExecutorService WORKERS = Executors.newCachedThreadPool();
     private static final Deque<String> REPLIES = new ConcurrentLinkedDeque<>();
     private static final List<String> REQUESTS = Collections.synchronizedList(new ArrayList<>());
+    private static final AtomicReference<Runnable> BEFORE_NEXT_REPLY = new AtomicReference<>();
     private static volatile int providerStatus = 200;
 
     static {
@@ -60,6 +62,8 @@ public class ManagerAiExplanationIntegrationTest {
             PROVIDER.setExecutor(WORKERS);
             PROVIDER.createContext("/v1beta/models/", exchange -> {
                 REQUESTS.add(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+                Runnable beforeReply = BEFORE_NEXT_REPLY.getAndSet(null);
+                if (beforeReply != null) beforeReply.run();
                 String reply = Objects.requireNonNullElse(REPLIES.poll(), "{}");
                 byte[] bytes = JSON.writeValueAsBytes(Map.of(
                         "candidates", List.of(Map.of("content", Map.of("parts", List.of(Map.of("text", reply))))),
@@ -111,6 +115,7 @@ public class ManagerAiExplanationIntegrationTest {
     void setup() {
         REPLIES.clear();
         REQUESTS.clear();
+        BEFORE_NEXT_REPLY.set(null);
         providerStatus = 200;
         tx = new TransactionTemplate(txManager);
         tx.executeWithoutResult(s -> {
@@ -214,6 +219,34 @@ public class ManagerAiExplanationIntegrationTest {
                 .andExpect(status().isAccepted())
                 .andExpect(jsonPath("$.data.queuedCount").value(0))
                 .andExpect(jsonPath("$.data.skippedCount").value(1));
+    }
+
+    @Test
+    void queuedFillPreservesAnExplanationSavedWhileAiIsWorking() throws Exception {
+        Long questionId = blankQ1.getQuestionId();
+        REPLIES.add(json.writeValueAsString(Map.of("items", List.of(
+                Map.of("questionId", questionId, "explanation", "AI explanation.")))));
+        BEFORE_NEXT_REPLY.set(() -> tx.executeWithoutResult(s -> {
+            Question question = questionRepo.findById(questionId).orElseThrow();
+            question.setAiExplanation("Manager explanation.");
+            question.setAiExplanationSource("MANAGER");
+            questionRepo.save(question);
+        }));
+
+        MvcResult accepted = mvc.perform(post("/api/v1/manager/questions/ai/explanations")
+                        .with(user(UserPrincipal.create(manager)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("questionIds", List.of(questionId), "overwrite", false))))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.data.queuedCount").value(1))
+                .andReturn();
+        long jobId = json.readTree(accepted.getResponse().getContentAsString()).path("data").path("jobId").asLong();
+        awaitJobDone(jobId);
+
+        assertEquals("COMPLETED", jobRepo.findById(jobId).orElseThrow().getStatus());
+        Question question = questionRepo.findById(questionId).orElseThrow();
+        assertEquals("Manager explanation.", question.getAiExplanation());
+        assertEquals("MANAGER", question.getAiExplanationSource());
     }
 
     @Test

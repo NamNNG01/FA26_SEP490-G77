@@ -15,7 +15,10 @@ import {
   type QuestionStatus,
 } from "@/services/question.service";
 import { questionGroupService, type QuestionGroup } from "@/services/questionGroup.service";
-import { QuestionForm as QuestionFormBlock } from "../components/QuestionForm";
+import {
+  AUTO_EXPLANATION_HINT,
+  QuestionForm as QuestionFormBlock,
+} from "../components/QuestionForm";
 import { QuestionSidePanel } from "../components/QuestionSidePanel";
 import { ImportPdfModal } from "../components/ImportPdfModal";
 import {
@@ -1513,6 +1516,7 @@ export function QuestionFormPage({ mode }: { mode: "create" | "edit" }) {
                       // Only drafts can change — the backend rejects edits to a published question.
                       readOnly={!isDraft}
                       allowedTypes={groupKind ? typesOfKind(groupKind) : undefined}
+                      explanationHint={isDraft ? AUTO_EXPLANATION_HINT : undefined}
                       explanationStatus={pending ? "PENDING" : failed ? "FAILED" : undefined}
                       leading={
                         <Checkbox
@@ -1784,6 +1788,7 @@ export function QuestionFormPage({ mode }: { mode: "create" | "edit" }) {
                           onMoveDown={() => move(idx, 1)}
                           allowedTypes={allowedTypes}
                           kindError={submitted || Boolean(q.importIssue) ? kindError(q) : undefined}
+                          explanationHint={AUTO_EXPLANATION_HINT}
                           actions={
                             <Badge variant="info" className="whitespace-nowrap">
                               New

@@ -32,6 +32,7 @@ import {
 } from "@/components/common/QuestionContent";
 
 const MAX_OPTIONS = 10;
+export const AUTO_EXPLANATION_HINT = "(leave blank for AI to write it after saving)";
 
 const inputCls = (invalid: boolean) =>
   `w-full h-10 px-3 rounded-[10px] border text-base text-content bg-surface focus:outline-none focus:ring-2 transition-all ${
@@ -64,6 +65,7 @@ export function QuestionForm({
   duplicateError,
   leading,
   readOnly,
+  explanationHint = "(optional)",
   onRequestExplanation,
   explanationStatus,
 }: {
@@ -96,6 +98,7 @@ export function QuestionForm({
   leading?: React.ReactNode;
   /** Shows the question without letting it be edited (a saved question on the create page). */
   readOnly?: boolean;
+  explanationHint?: string;
   /**
    * Manager forms: shows "Generate AI Explanation". Clicking it only flags the question
    * (`explanationRequested`); the page queues the AI after saving, so the manager never waits.
@@ -400,7 +403,7 @@ export function QuestionForm({
                 <span className="font-normal text-content-subtle">
                   {onRequestExplanation
                     ? "(required to publish — leave it to AI if you like)"
-                    : "(optional)"}
+                    : explanationHint}
                 </span>
               </label>
               {explanationStatus === "PENDING" && (
