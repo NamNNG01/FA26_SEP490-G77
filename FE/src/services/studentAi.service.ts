@@ -1,5 +1,6 @@
 import { apiClient } from "./axios";
 import type { ApiResponse } from "@/types/api";
+import { serverErrorMessage } from "@/utils/apiError";
 
 /**
  * StudentAiService — AI personalization (Deadline1 §25, StudentPersonalizationController).
@@ -239,8 +240,9 @@ type ErrorBody = {
 export function getAiError(error: unknown, fallback: string): AiError {
   const res = (error as { response?: { status?: number; data?: ErrorBody } } | null)?.response;
   const body = res?.data;
+  // A @Valid 400 carries the real reasons in `data`, not in its generic message.
   const message =
-    body?.message?.trim() || (error as { message?: string } | null)?.message || fallback;
+    serverErrorMessage(body)?.trim() || (error as { message?: string } | null)?.message || fallback;
   const code = body?.data?.code;
   if (res?.status === 429 || code === "QUOTA_EXCEEDED") {
     return {
