@@ -424,7 +424,7 @@ export function QuestionForm({
                 </button>
               )}
             </div>
-            {q.explanationRequested && (
+            {onRequestExplanation && q.explanationRequested && (
               <div className="flex items-start justify-between gap-2 mb-1.5 px-3 py-2 rounded-[10px] border border-line bg-primary-light text-xs text-brand-ink">
                 <span className="flex items-start gap-1.5">
                   <Icon.Zap className="w-3.5 h-3.5 mt-px flex-shrink-0" />
@@ -432,7 +432,7 @@ export function QuestionForm({
                     ? "AI will rewrite this explanation in the background after you save."
                     : "AI will write this explanation in the background after you save — you can save now."}
                 </span>
-                {!readOnly && onRequestExplanation && (
+                {!readOnly && (
                   <button
                     type="button"
                     onClick={() => onRequestExplanation(false)}

@@ -610,27 +610,6 @@ export function QuestionFormPage({ mode }: { mode: "create" | "edit" }) {
     }
   };
 
-  /** Flags every question with a blank explanation at once. */
-  const blankExplanationCount = questions.filter(
-    (q) => explanationMissing(q.explanation) && !q.explanationRequested,
-  ).length;
-  const requestAllBlankExplanations = () => {
-    const count = blankExplanationCount;
-    if (!count) return;
-    setQuestions((prev) =>
-      prev.map((q) =>
-        explanationMissing(q.explanation) ? { ...q, explanationRequested: true } : q,
-      ),
-    );
-    setDirty(true);
-    toast.info(
-      `You can save now — AI writes the ${count} explanation${count === 1 ? "" : "s"} in the background and notifies you when they are ready.`,
-      {
-        title: `AI explanations queued for ${count} question${count === 1 ? "" : "s"}`,
-      },
-    );
-  };
-
   /**
    * Hands saved questions to the AI (AI-04). The backend notifies the manager when done; while
    * the page stays open the questions are also re-read here, so their cards update by themselves.
@@ -664,6 +643,14 @@ export function QuestionFormPage({ mode }: { mode: "create" | "edit" }) {
       refreshAiUsage();
     }
   };
+
+  const needsExplanation = (detail: QuestionDetail) =>
+    explanationMissing(detail.aiExplanation) &&
+    detail.explanationStatus !== "PENDING" &&
+    !pendingExplanations.has(detail.questionId);
+
+  const queueMissingExplanations = (details: QuestionDetail[]) =>
+    queueExplanations(details.filter(needsExplanation).map((detail) => detail.questionId));
 
   // Re-read questions whose explanation is being written until the AI is done (or gave up).
   const pendingKey = [...pendingExplanations].sort((a, b) => a - b).join(",");
@@ -888,7 +875,7 @@ export function QuestionFormPage({ mode }: { mode: "create" | "edit" }) {
         ...prev,
         ...res.questions.map((detail) => ({ detail, draft: fromDetail(detail), groupMeta })),
       ]);
-      void queueRequested(drafts, res.questions);
+      await queueMissingExplanations(res.questions);
       return res.questions.length;
     }
 
@@ -924,24 +911,8 @@ export function QuestionFormPage({ mode }: { mode: "create" | "edit" }) {
       ...prev,
       ...created.map((detail) => ({ detail, draft: fromDetail(detail), groupMeta })),
     ]);
-    void queueRequested(drafts, created);
+    await queueMissingExplanations(created);
     return created.length;
-  };
-
-  /** Q-03 answers in request order: queue the AI for the drafts that asked for it (all-or-nothing batch). */
-  const queueRequested = (drafts: QuestionDraft[], created: QuestionDetail[]) => {
-    const requested = drafts
-      .map((d, i) => (d.explanationRequested ? created[i] : undefined))
-      .filter((d): d is QuestionDetail => Boolean(d));
-    if (!requested.length) return Promise.resolve();
-    // A filled explanation the manager asked to regenerate is overwritten; blank ones are just filled.
-    const overwrite = drafts.some(
-      (d) => d.explanationRequested && !explanationMissing(d.explanation),
-    );
-    return queueExplanations(
-      requested.map((d) => d.questionId),
-      overwrite,
-    );
   };
 
   /** Saved drafts without an explanation can't be published yet. */
@@ -966,10 +937,9 @@ export function QuestionFormPage({ mode }: { mode: "create" | "edit" }) {
     setToPublish(
       allDraftsPicked ? new Set() : new Set(publishableDrafts.map((s) => s.detail.questionId)),
     );
-  /** Saved drafts with no explanation and nothing running for them yet. */
+  /** Unchanged drafts can use Save All again if their explanation job failed. */
   const savedWithoutExplanation = savedDrafts.filter(
-    (s) =>
-      explanationMissing(s.detail.aiExplanation) && !pendingExplanations.has(s.detail.questionId),
+    (s) => !s.edited && needsExplanation(s.detail),
   );
 
   /** Saved questions changed on the page — they are saved (one PUT each) before they can be published. */
@@ -1013,7 +983,7 @@ export function QuestionFormPage({ mode }: { mode: "create" | "edit" }) {
     setSavingSaved(true);
     let savedCount = 0;
     let ok = true;
-    const requested: { id: number; overwrite: boolean }[] = [];
+    const updatedQuestions: QuestionDetail[] = [];
     try {
       for (const item of items) {
         const id = item.detail.questionId;
@@ -1044,8 +1014,7 @@ export function QuestionFormPage({ mode }: { mode: "create" | "edit" }) {
             return next;
           });
         }
-        if (item.draft.explanationRequested)
-          requested.push({ id, overwrite: !explanationMissing(item.draft.explanation) });
+        updatedQuestions.push(fresh);
         savedCount++;
       }
       toast.success(`${savedCount} question${savedCount === 1 ? "" : "s"} updated.`);
@@ -1055,13 +1024,9 @@ export function QuestionFormPage({ mode }: { mode: "create" | "edit" }) {
       showSaveError(describeSaveError(err, "Could not save. Please try again."));
       ok = false;
     } finally {
+      await queueMissingExplanations(updatedQuestions);
       setSavingSaved(false);
     }
-    // Queued after the update so the AI reads the saved version.
-    const fill = requested.filter((r) => !r.overwrite).map((r) => r.id);
-    const redo = requested.filter((r) => r.overwrite).map((r) => r.id);
-    if (fill.length) await queueExplanations(fill);
-    if (redo.length) await queueExplanations(redo, true);
     return ok;
   };
 
@@ -1264,6 +1229,15 @@ export function QuestionFormPage({ mode }: { mode: "create" | "edit" }) {
   /** Save All: the changed saved questions first, then the new ones. */
   const saveAll = async () => {
     const changed = editedSaved;
+    if (!questions.length && !changed.length && savedWithoutExplanation.length) {
+      setSaving(true);
+      try {
+        await queueMissingExplanations(savedWithoutExplanation.map((s) => s.detail));
+      } finally {
+        setSaving(false);
+      }
+      return;
+    }
     if (changed.length && !(await saveEditedSaved(changed))) return;
     if (questions.length || !changed.length) await saveManual();
   };
@@ -1539,9 +1513,6 @@ export function QuestionFormPage({ mode }: { mode: "create" | "edit" }) {
                       // Only drafts can change — the backend rejects edits to a published question.
                       readOnly={!isDraft}
                       allowedTypes={groupKind ? typesOfKind(groupKind) : undefined}
-                      onRequestExplanation={(requested) =>
-                        editSaved(id, { ...draft, explanationRequested: requested || undefined })
-                      }
                       explanationStatus={pending ? "PENDING" : failed ? "FAILED" : undefined}
                       leading={
                         <Checkbox
@@ -1582,17 +1553,6 @@ export function QuestionFormPage({ mode }: { mode: "create" | "edit" }) {
                               </Button>
                             </>
                           )}
-                          {!edited && isDraft && blocked && !pending && (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              icon={<Icon.Zap className="w-3.5 h-3.5" />}
-                              onClick={() => queueExplanations([detail.questionId])}
-                              title="Publishing needs an explanation"
-                            >
-                              {failed ? "Retry AI Explanation" : "Generate AI Explanation"}
-                            </Button>
-                          )}
                           {!edited && isDraft && !blocked && (
                             <Button
                               size="sm"
@@ -1619,7 +1579,7 @@ export function QuestionFormPage({ mode }: { mode: "create" | "edit" }) {
                       title="Your AI explanation batch"
                       message={
                         failedExplanations.size > 0
-                          ? `AI could not write ${failedExplanations.size} explanation${failedExplanations.size === 1 ? "" : "s"}. Edit any question right here, save it, then publish — or retry the AI.`
+                          ? `AI could not write ${failedExplanations.size} explanation${failedExplanations.size === 1 ? "" : "s"}. Add the missing explanations or click Save All to try again.`
                           : "Review the explanations, edit any question right here and save it, then publish. Once all are published you go back to the Question Bank."
                       }
                     />
@@ -1672,31 +1632,6 @@ export function QuestionFormPage({ mode }: { mode: "create" | "edit" }) {
 
                     {totalCount > 0 && (
                       <div className="flex flex-wrap items-center gap-2">
-                        {showNew && blankExplanationCount > 0 && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            icon={<Icon.Zap className="w-3.5 h-3.5" />}
-                            onClick={requestAllBlankExplanations}
-                            title="AI writes them in the background after you save"
-                          >
-                            AI Explanations for blanks ({blankExplanationCount})
-                          </Button>
-                        )}
-                        {savedWithoutExplanation.length > 0 && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            icon={<Icon.Zap className="w-3.5 h-3.5" />}
-                            onClick={() =>
-                              queueExplanations(
-                                savedWithoutExplanation.map((s) => s.detail.questionId),
-                              )
-                            }
-                          >
-                            Generate AI Explanations ({savedWithoutExplanation.length})
-                          </Button>
-                        )}
                         <div className="inline-flex items-center rounded-[8px] border border-line bg-surface p-0.5 gap-0.5">
                           {(
                             [
@@ -1849,7 +1784,6 @@ export function QuestionFormPage({ mode }: { mode: "create" | "edit" }) {
                           onMoveDown={() => move(idx, 1)}
                           allowedTypes={allowedTypes}
                           kindError={submitted || Boolean(q.importIssue) ? kindError(q) : undefined}
-                          onRequestExplanation={(requested) => requestExplanation(idx, requested)}
                           actions={
                             <Badge variant="info" className="whitespace-nowrap">
                               New
@@ -1967,7 +1901,7 @@ export function QuestionFormPage({ mode }: { mode: "create" | "edit" }) {
               ? () => setConfirm("publishOne")
               : undefined
           }
-          saving={saving}
+          saving={saving || savingSaved}
           statusBusy={statusBusy}
         />
       </div>
