@@ -220,6 +220,8 @@ export function ExamFormPage({
               canManageExamQuestions={form.canManageExamQuestions}
               loading={form.loading}
               orderSaving={form.orderSaving}
+              isOrderDirty={form.isOrderDirty}
+              lastMovedKey={form.lastMovedKey}
               hasAnyItems={
                 form.questions.length > 0 ||
                 form.groups.length > 0 ||
@@ -238,6 +240,7 @@ export function ExamFormPage({
               onOpenImportPreview={() => form.setImportPreviewOpen(true)}
               onOpenGroupModal={() => form.setGroupModalOpen(true)}
               onOpenBankModal={() => form.setBankModalOpen(true)}
+              onSaveOrder={form.handleSaveOrder}
               onMoveUnifiedItem={form.moveUnifiedItem}
               onMoveGroupQuestion={form.moveGroupQuestion}
               onQuestionWeightChange={form.handleQuestionWeightChange}

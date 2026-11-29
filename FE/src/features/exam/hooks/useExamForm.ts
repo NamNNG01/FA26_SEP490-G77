@@ -82,6 +82,36 @@ export function useExamForm({ formKind: propFormKind, mode: propMode }: UseExamF
   const [questionOrder, setQuestionOrder] = useState<QuestionOrder>("MANUAL");
   const [status, setStatus] = useState<ExamStatus>("DRAFT");
   const [orderSaving, setOrderSaving] = useState(false);
+  const [isOrderDirty, setIsOrderDirty] = useState(false);
+  const [lastMovedKey, setLastMovedKey] = useState<string | null>(null);
+  const lastMovedTimerRef = useRef<number | null>(null);
+
+  const clearLastMoved = () => {
+    if (lastMovedTimerRef.current !== null) {
+      window.clearTimeout(lastMovedTimerRef.current);
+      lastMovedTimerRef.current = null;
+    }
+    setLastMovedKey(null);
+  };
+
+  const markLastMoved = (key: string) => {
+    if (lastMovedTimerRef.current !== null) {
+      window.clearTimeout(lastMovedTimerRef.current);
+    }
+    setLastMovedKey(key);
+    lastMovedTimerRef.current = window.setTimeout(() => {
+      setLastMovedKey(null);
+      lastMovedTimerRef.current = null;
+    }, 2500);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (lastMovedTimerRef.current !== null) {
+        window.clearTimeout(lastMovedTimerRef.current);
+      }
+    };
+  }, []);
 
   const [questions, setQuestions] = useState<ExamQuestion[]>([]);
   const savedWeightsRef = useRef<Map<number, number>>(new Map());
@@ -238,6 +268,8 @@ export function useExamForm({ formKind: propFormKind, mode: propMode }: UseExamF
         }
       }
       setIsDirty(false);
+      setIsOrderDirty(false);
+      clearLastMoved();
     } catch (err: unknown) {
       const errorObj = err as { response?: { status?: number } };
       if (errorObj?.response?.status === 404) {
@@ -267,24 +299,37 @@ export function useExamForm({ formKind: propFormKind, mode: propMode }: UseExamF
     nextItems: UnifiedExamItem[],
     nextQuestions: ExamQuestion[],
     nextGroups: ExamGroup[],
-  ) => {
-    if (!isEdit || !id) return;
+  ): Promise<boolean> => {
+    if (!isEdit || !id) return false;
     setOrderSaving(true);
     try {
       const payloadItems = buildExamOrderPayload(nextItems, nextQuestions);
       const updated = await examService.updateExamOrder(Number(id), { items: payloadItems });
       setQuestions(updated.questions || nextQuestions);
       setGroups(updated.groups || nextGroups);
+      setIsOrderDirty(false);
+      return true;
     } catch (err) {
       toast.error(getApiErrorMessage(err, "Failed to update question order."));
       loadExamDetail(Number(id));
+      return false;
     } finally {
       setOrderSaving(false);
     }
   };
 
-  const moveUnifiedItem = async (index: number, delta: -1 | 1) => {
+  const handleSaveOrder = async () => {
+    if (!isEdit || !id || !isOrderDirty || orderSaving) return;
+    const saved = await persistUnifiedOrder(unifiedItems, questions, groups);
+    if (saved) {
+      clearLastMoved();
+      toast.success("Question order saved.");
+    }
+  };
+
+  const moveUnifiedItem = (index: number, delta: -1 | 1) => {
     if (isReadOnly || orderSaving) return;
+    const movedEntry = unifiedItems[index];
     const result = reorderUnifiedItems(
       unifiedItems,
       questions,
@@ -297,22 +342,30 @@ export function useExamForm({ formKind: propFormKind, mode: propMode }: UseExamF
     setQuestions(result.nextQuestions);
     setGroups(result.nextGroups);
     setImportedQuestionDrafts(result.nextImported);
-    if (!isEdit) {
-      setIsDirty(true);
-    } else {
-      await persistUnifiedOrder(result.reordered, result.nextQuestions, result.nextGroups);
+    setIsDirty(true);
+    if (isEdit) {
+      setIsOrderDirty(true);
+    }
+    if (movedEntry) {
+      markLastMoved(movedEntry.key);
     }
   };
 
-  const moveGroupQuestion = async (groupId: number, childIndex: number, delta: -1 | 1) => {
+  const moveGroupQuestion = (groupId: number, childIndex: number, delta: -1 | 1) => {
     if (isReadOnly || orderSaving) return;
+    const groupQs = questions
+      .filter((q) => q.groupId === groupId)
+      .sort((a, b) => a.orderIndex - b.orderIndex || a.questionId - b.questionId);
+    const movedChild = groupQs[childIndex];
     const nextQuestions = reorderGroupQuestions(questions, groupId, childIndex, delta);
     if (!nextQuestions) return;
     setQuestions(nextQuestions);
-    if (!isEdit) {
-      setIsDirty(true);
-    } else {
-      await persistUnifiedOrder(unifiedItems, nextQuestions, groups);
+    setIsDirty(true);
+    if (isEdit) {
+      setIsOrderDirty(true);
+    }
+    if (movedChild) {
+      markLastMoved(`gq-${movedChild.examQuestionId || movedChild.questionId}`);
     }
   };
 
@@ -525,8 +578,15 @@ export function useExamForm({ formKind: propFormKind, mode: propMode }: UseExamF
               : [],
         });
 
+        if (isOrderDirty) {
+          await examService.updateExamOrder(Number(id), {
+            items: buildExamOrderPayload(unifiedItems, questions),
+          });
+        }
+
         toast.success("Exam configuration updated successfully.");
         setIsDirty(false);
+        setIsOrderDirty(false);
         loadExamDetail(Number(id));
       }
     } catch (err: unknown) {
@@ -972,6 +1032,8 @@ export function useExamForm({ formKind: propFormKind, mode: propMode }: UseExamF
     setQuestionOrder,
     status,
     orderSaving,
+    isOrderDirty,
+    lastMovedKey,
     questions,
     setQuestions,
     groups,
@@ -1014,6 +1076,7 @@ export function useExamForm({ formKind: propFormKind, mode: propMode }: UseExamF
     existingQuestionIds: new Set(questions.map((q) => q.questionId)),
     existingGroupIds: new Set(groups.map((g) => g.groupId)),
     loadExamDetail,
+    handleSaveOrder,
     moveUnifiedItem,
     moveGroupQuestion,
     handlePublishStatusChange,
