@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from "react-router";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/Card";
 import { Select } from "@/components/ui/Select";
+import { SearchableSelect } from "@/components/ui/SearchableSelect";
 import { SearchInput } from "@/components/common/SearchInput";
 import { Icon } from "@/assets/icons";
 import { studentCoursePath, studentDeckPath } from "@/app/routes";
@@ -501,11 +502,13 @@ export function StudentFlashcardsPage() {
                         <span className="text-sm text-content-soft">
                           {visibleCourses.length} of {courses.length} courses
                         </span>
-                        <Select
+                        <SearchableSelect
                           aria-label="Filter by course"
                           className="sm:w-72"
                           value={effectiveCourseId}
                           onChange={setSelectedCourseId}
+                          searchPlaceholder="Search courses…"
+                          emptyText="No courses found"
                           options={[
                             { value: "all", label: `All courses (${courses.length})` },
                             ...courses.map((g) => ({
