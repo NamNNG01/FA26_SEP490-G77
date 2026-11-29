@@ -514,7 +514,6 @@ export function SmartPracticeModal({
                 embedded
                 onClose={onClose}
                 courses={courses}
-                initialCourseId={courseId ? Number(courseId) : null}
                 onLockedChange={setMaterialLocked}
               />
             ) : courses.length === 0 ? (

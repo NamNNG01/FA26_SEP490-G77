@@ -4,14 +4,13 @@ import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
-import { SearchableSelect } from "@/components/ui/SearchableSelect";
 import { Alert } from "@/components/ui/Alert";
 import { Progress } from "@/components/ui/Progress";
 import { Spinner } from "@/components/ui/Spinner";
 import { useToast } from "@/components/ui/ToastHost";
 import { Icon } from "@/assets/icons";
 import { ROUTES, studentResumeAttemptPath } from "@/app/routes";
-import { getApiErrorMessage } from "@/utils/apiError";
+import { apiFieldErrors, getApiErrorMessage } from "@/utils/apiError";
 import type { MyCourse } from "@/services/studentCourse.service";
 import { getAiError, type AiError } from "@/services/studentAi.service";
 import { PRACTICE_MINUTES } from "@/services/studentPracticeExam.service";
@@ -42,8 +41,14 @@ const QUIZ_TITLE_MAX = 255;
 /** Free-text guidance the student gives the AI (sent as `context`). */
 const AI_CONTEXT_MAX = 500;
 
-/** Value of the "No course selected" entry: the quiz belongs to no course. */
-const NO_COURSE = "";
+/** Request fields of MQ-03 shown under an input; any other field error stays in the banner. */
+type FormField = "quizTitle" | "count" | "minutes" | "context";
+const FIELD_OF: Record<string, FormField> = {
+  title: "quizTitle",
+  questionCount: "count",
+  durationMinutes: "minutes",
+  context: "context",
+};
 
 /** Value of the "+ Upload new file" entry in the material dropdown. */
 const UPLOAD_NEW = "";
@@ -67,14 +72,13 @@ function formatSize(bytes: number) {
  * let the AI write the multiple-choice questions (MQ-03, polled with MQ-04), then start the quiz
  * (MQ-05) on the take-exam screen. Generated quizzes are listed in Exam History (MQ-06).
  * The modal cannot be closed while the file uploads or the quiz is being generated. A file uploaded before
- * is reused silently (lookup by SHA-256).
- * `initialCourseId` / `initialDocumentId` preselect a material (the "Generate quiz" button of My Materials).
+ * is reused silently (lookup by SHA-256). The quiz belongs to no course; `courses` only names the courses
+ * of each material. `initialDocumentId` preselects a material (the "Generate quiz" button of My Materials).
  */
 export function MaterialQuizModal({
   open,
   onClose,
   courses,
-  initialCourseId = null,
   initialDocumentId = null,
   embedded = false,
   onLockedChange,
@@ -82,7 +86,6 @@ export function MaterialQuizModal({
   open: boolean;
   onClose: () => void;
   courses: Pick<MyCourse, "courseId" | "title">[];
-  initialCourseId?: number | null;
   initialDocumentId?: number | null;
   embedded?: boolean;
   onLockedChange?: (locked: boolean) => void;
@@ -91,7 +94,6 @@ export function MaterialQuizModal({
   const toast = useToast();
   const fileInput = useRef<HTMLInputElement>(null);
 
-  const [courseId, setCourseId] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
@@ -106,15 +108,15 @@ export function MaterialQuizModal({
   /** Exam only: the time limit typed in; null follows the question count (the BE's own default). */
   const [minutes, setMinutes] = useState<string | null>(null);
   const [touched, setTouched] = useState(false);
+  /** Field errors of the last MQ-03 400, shown under their input until it is edited. */
+  const [serverErrors, setServerErrors] = useState<Partial<Record<FormField, string>>>({});
+  const editField = (field: FormField) =>
+    setServerErrors((s) => (s[field] ? { ...s, [field]: undefined } : s));
 
   const [materials, setMaterials] = useState<MaterialItem[]>([]);
   const [loadingMaterials, setLoadingMaterials] = useState(false);
   const [materialsError, setMaterialsError] = useState<string | null>(null);
   const [materialsReload, setMaterialsReload] = useState(0);
-  /** The BE links one material to several courses (see studentMaterial.service). */
-  const [linked, setLinked] = useState(false);
-  /** The picked file turned out to be a material uploaded before (reused silently, no "will also be added" hint). */
-  const [reused, setReused] = useState(false);
   const [checkingFile, setCheckingFile] = useState(false);
   /** Latest picked file; a hash check for an older pick is dropped. */
   const pickedFile = useRef<File | null>(null);
@@ -140,20 +142,12 @@ export function MaterialQuizModal({
       stopPolling();
       return;
     }
-    // No course by default; a material picked on My Materials keeps its course.
-    const preset =
-      initialCourseId != null && courses.some((c) => c.courseId === initialCourseId)
-        ? initialCourseId
-        : null;
-    setCourseId(preset != null ? String(preset) : NO_COURSE);
     setFile(null);
     setFileError(null);
     setTitle("");
-    setReused(false);
     setCheckingFile(false);
     pickedFile.current = null;
-    // A material picked on My Materials stays picked, with its course or (none given) with no course.
-    setDocumentId(initialCourseId == null || preset != null ? initialDocumentId : null);
+    setDocumentId(initialDocumentId);
     setQuestionCount("");
     setDifficulty("MEDIUM");
     setQuizTitle("");
@@ -161,12 +155,13 @@ export function MaterialQuizModal({
     setTakeAs("PRACTICE");
     setMinutes(null);
     setTouched(false);
+    setServerErrors({});
     setPhase("form");
     setBusy(false);
     setError(null);
     setJob(null);
     setStarting(false);
-  }, [open, courses, initialCourseId, initialDocumentId]);
+  }, [open, initialDocumentId]);
 
   useEffect(() => stopPolling, []);
 
@@ -184,7 +179,6 @@ export function MaterialQuizModal({
       .then((res) => {
         if (cancelled) return;
         setMaterials(res.items);
-        setLinked(res.linked);
       })
       .catch((err) => {
         if (!cancelled)
@@ -249,7 +243,6 @@ export function MaterialQuizModal({
       return;
     }
     setFileError(null);
-    setReused(false);
     setFile(f);
     pickedFile.current = f;
     checkDuplicate(f);
@@ -274,22 +267,11 @@ export function MaterialQuizModal({
       setFile(null);
       setTitle("");
       setDocumentId(found.documentId);
-      setReused(true);
       if (!materials.some((m) => m.documentId === found.documentId))
         setMaterialsReload((r) => r + 1);
     } finally {
       if (pickedFile.current === f || pickedFile.current === null) setCheckingFile(false);
     }
-  };
-
-  const inCourse = (m: MaterialItem) =>
-    (m.courses ?? []).some((c) => String(c.courseId) === courseId);
-
-  const changeCourse = (value: string) => {
-    setCourseId(value);
-    setReused(false);
-    // A material can only be added to another course when the BE links materials to several courses.
-    if (!linked) setDocumentId(null);
   };
 
   const countNum = Number(questionCount);
@@ -317,30 +299,22 @@ export function MaterialQuizModal({
         : `Enter ${PRACTICE_MINUTES.min} – ${PRACTICE_MINUTES.max} minutes.`,
   };
   const invalid = Boolean(errors.quizTitle || errors.material || errors.count || errors.minutes);
+  // A client-side error first; otherwise what the BE refused for that field.
+  const fieldError = (field: FormField) =>
+    (touched && field !== "context" ? errors[field] : undefined) ?? serverErrors[field];
 
-  const hasCourse = courseId !== NO_COURSE;
   const selected = materials.find((m) => m.documentId === documentId) ?? null;
-  // No course: every material. Otherwise materials of the course first; with linked courses the others
-  // follow and get added on Generate.
-  const pickable = !hasCourse
-    ? materials
-    : linked
-      ? [...materials.filter(inCourse), ...materials.filter((m) => !inCourse(m))]
-      : materials.filter(inCourse);
   const materialOptions = [
     { value: UPLOAD_NEW, label: "+ Upload new file" },
-    ...pickable.map((m) => {
+    ...materials.map((m) => {
       const where =
-        hasCourse && inCourse(m)
-          ? ""
-          : (m.courses ?? []).length > 0
-            ? ` · in ${(m.courses ?? []).map((c) => c.title).join(", ")}`
-            : "";
+        (m.courses ?? []).length > 0
+          ? ` · in ${(m.courses ?? []).map((c) => c.title).join(", ")}`
+          : "";
       const running = m.jobs.some((j) => isJobRunning(j.status)) ? " (generating…)" : "";
       return { value: String(m.documentId), label: `${m.title}${where}${running}` };
     }),
   ];
-  const needsAttach = hasCourse && linked && selected != null && !inCourse(selected);
   const runningJob = selected?.jobs.find((j) => isJobRunning(j.status)) ?? null;
 
   const generate = async () => {
@@ -356,16 +330,12 @@ export function MaterialQuizModal({
     }
     setBusy(true);
     setError(null);
+    setServerErrors({});
     let docId = documentId;
     try {
       if (docId == null && file) {
-        const uploaded = await materialService.upload(
-          file,
-          hasCourse ? Number(courseId) : undefined,
-          title,
-        );
+        const uploaded = await materialService.upload(file, undefined, title);
         docId = uploaded.documentId;
-        if (uploaded.duplicate) setReused(true);
         // A retry after this point reuses the uploaded material instead of uploading again.
         setFile(null);
         setTitle("");
@@ -373,14 +343,9 @@ export function MaterialQuizModal({
         setMaterialsReload((r) => r + 1);
       }
       if (docId == null) return;
-      if (needsAttach && docId === selected?.documentId) {
-        await materialService.attachCourse(docId, Number(courseId));
-        setMaterialsReload((r) => r + 1);
-      }
       const accepted = await materialService.generateQuiz(docId, {
         questionCount: countNum,
         difficulty,
-        courseId: hasCourse ? Number(courseId) : undefined,
         title: quizTitle.trim(),
         context: aiContext.trim() || undefined,
         durationMinutes: takeAs === "EXAM" ? minutesNum : undefined,
@@ -394,6 +359,20 @@ export function MaterialQuizModal({
           track(running.jobId, running.questionCount);
           return;
         }
+      }
+      // A 400 on a field of the form goes under that input; the toast keeps only the rest.
+      const byField: Partial<Record<FormField, string>> = {};
+      const others: string[] = [];
+      for (const [field, message] of Object.entries(apiFieldErrors(err))) {
+        const target = FIELD_OF[field];
+        if (target) byField[target] ??= message;
+        else others.push(`${field} ${message}`);
+      }
+      if (Object.keys(byField).length > 0) {
+        setServerErrors(byField);
+        if (others.length > 0) toast.error(others.join("; "));
+        focusFirstInvalidAfter(() => setTouched(true));
+        return;
       }
       showAiErrorToast(toast, getAiError(err, "Failed to start the quiz generation."));
     } finally {
@@ -451,7 +430,7 @@ export function MaterialQuizModal({
         </Button>
         <Button
           loading={busy}
-          disabled={busy || checkingFile || courses.length === 0 || (touched && invalid)}
+          disabled={busy || checkingFile || (touched && invalid)}
           icon={<Icon.Zap className="w-4 h-4" />}
           onClick={generate}
         >
@@ -503,275 +482,260 @@ export function MaterialQuizModal({
     <div className="space-y-5">
       {phase === "form" && (
         <>
-          {courses.length === 0 ? (
-            <p className="text-sm text-content-soft">
-              Enroll in a course first to create a quiz from your materials.
-            </p>
-          ) : (
-            <>
-              <Input
-                label="Quiz name"
-                required
-                maxLength={QUIZ_TITLE_MAX}
-                value={quizTitle}
-                onChange={(e) => setQuizTitle(e.target.value)}
-                placeholder="e.g. Chapter 3 lecture quiz"
-                error={touched ? errors.quizTitle : undefined}
-              />
+          <Input
+            label="Quiz name"
+            required
+            maxLength={QUIZ_TITLE_MAX}
+            value={quizTitle}
+            onChange={(e) => {
+              setQuizTitle(e.target.value);
+              editField("quizTitle");
+            }}
+            placeholder="e.g. Chapter 3 lecture quiz"
+            error={fieldError("quizTitle")}
+          />
 
-              <SearchableSelect
-                label="Course"
-                options={[
-                  { value: NO_COURSE, label: "No course selected" },
-                  ...courses.map((c) => ({ value: String(c.courseId), label: c.title })),
-                ]}
-                value={courseId}
-                onChange={changeCourse}
-                placeholder="No course selected"
-                searchPlaceholder="Search courses…"
-                emptyText="No courses found"
-              />
-
-              <div className="space-y-3">
-                <Select
-                  label="Material"
-                  options={materialOptions}
-                  value={documentId == null ? UPLOAD_NEW : String(documentId)}
-                  onChange={(v) => {
-                    setDocumentId(v === UPLOAD_NEW ? null : Number(v));
-                    setReused(false);
-                  }}
-                  disabled={loadingMaterials}
-                  maxVisibleOptions={8}
-                />
-                {materialsError && (
-                  <div className="flex flex-wrap items-center gap-3">
-                    <p className="text-xs text-danger">{materialsError}</p>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setMaterialsReload((r) => r + 1)}
-                    >
-                      Retry
-                    </Button>
-                  </div>
-                )}
-
-                {!reused && needsAttach && (
-                  <p className="text-xs text-content-subtle">
-                    This material will also be added to{" "}
-                    {courses.find((c) => String(c.courseId) === courseId)?.title}.
-                  </p>
-                )}
-                {checkingFile && (
-                  <p className="text-xs text-content-subtle">
-                    Checking whether you uploaded this file before…
-                  </p>
-                )}
-                {documentId == null && atFileLimit && !fileError && (
-                  <Alert type="warning" message={FILE_LIMIT_MESSAGE} />
-                )}
-                {documentId == null ? (
-                  <>
-                    <div
-                      onDragOver={(e) => {
-                        e.preventDefault();
-                        setDragOver(true);
-                      }}
-                      onDragLeave={() => setDragOver(false)}
-                      onDrop={(e) => {
-                        e.preventDefault();
-                        setDragOver(false);
-                        pickFile(e.dataTransfer.files?.[0]);
-                      }}
-                      aria-invalid={touched && errors.material ? true : undefined}
-                      className={`rounded-[12px] border-2 border-dashed px-4 py-5 text-center transition-colors ${
-                        dragOver
-                          ? "border-brand-600 bg-primary-light"
-                          : touched && errors.material
-                            ? "border-danger-solid"
-                            : "border-line"
-                      }`}
-                    >
-                      {file ? (
-                        <div className="flex items-center gap-3 text-left">
-                          <Icon.FileText className="w-8 h-8 text-primary flex-shrink-0" />
-                          <div className="min-w-0 flex-1">
-                            <p
-                              className="text-sm font-medium text-content truncate"
-                              title={file.name}
-                            >
-                              {file.name}
-                            </p>
-                            <p className="text-xs text-content-subtle">{formatSize(file.size)}</p>
-                          </div>
-                          <button
-                            type="button"
-                            aria-label="Remove file"
-                            onClick={() => {
-                              pickedFile.current = null;
-                              setFile(null);
-                            }}
-                            className="p-1.5 rounded-[6px] text-content-subtle hover:bg-accent hover:text-content"
-                          >
-                            <Icon.X className="w-4 h-4" />
-                          </button>
-                        </div>
-                      ) : (
-                        <>
-                          <Icon.Upload className="w-6 h-6 mx-auto text-content-subtle" />
-                          <p className="mt-2 text-sm text-content-secondary">
-                            Drag &amp; Drop PDF or DOCX
-                          </p>
-                          <p className="text-xs text-content-subtle">
-                            Up to {formatSize(MATERIAL_MAX_BYTES)} ·{" "}
-                            {Math.min(materials.length, MATERIAL_MAX_FILES)}/{MATERIAL_MAX_FILES}{" "}
-                            files used
-                          </p>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="mt-3"
-                            onClick={() => fileInput.current?.click()}
-                          >
-                            Browse File
-                          </Button>
-                        </>
-                      )}
-                      <input
-                        ref={fileInput}
-                        type="file"
-                        accept={MATERIAL_ACCEPT}
-                        className="hidden"
-                        onChange={(e) => {
-                          pickFile(e.target.files?.[0]);
-                          e.target.value = "";
-                        }}
-                      />
-                    </div>
-                    {fileError && <p className="text-xs text-danger">{fileError}</p>}
-                    {touched && !fileError && errors.material && (
-                      <p className="text-xs text-danger">{errors.material}</p>
-                    )}
-                    <Input
-                      label="Material title (optional)"
-                      placeholder={
-                        file ? file.name.replace(/\.[^.]+$/, "") : "Defaults to the file name"
-                      }
-                      value={title}
-                      onChange={(e) => setTitle(e.target.value)}
-                      maxLength={255}
-                    />
-                  </>
-                ) : selected ? (
-                  <div className="flex items-center gap-3 rounded-[12px] border border-line px-4 py-3">
-                    <Icon.FileText className="w-8 h-8 text-primary flex-shrink-0" />
-                    <div className="min-w-0 flex-1">
-                      <p
-                        className="text-sm font-medium text-content truncate"
-                        title={selected.fileName}
-                      >
-                        {selected.fileName}
-                      </p>
-                      <p className="flex flex-wrap gap-x-3 text-xs text-content-subtle">
-                        {selected.pageCount != null && (
-                          <span>
-                            {selected.pageCount} page{selected.pageCount === 1 ? "" : "s"}
-                          </span>
-                        )}
-                        <span>Uploaded {formatDate(selected.uploadedAt)}</span>
-                        <span>
-                          {completedCount(selected)} quiz
-                          {completedCount(selected) === 1 ? "" : "zes"} generated
-                        </span>
-                      </p>
-                    </div>
-                  </div>
-                ) : (
-                  loadingMaterials && (
-                    <div className="flex justify-center py-4">
-                      <Spinner />
-                    </div>
-                  )
-                )}
-              </div>
-
-              {runningJob ? (
-                <Alert
-                  type="info"
-                  message={`A quiz of ${runningJob.questionCount} questions is still being generated from this material.`}
-                />
-              ) : null}
-
-              <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
-                <Input
-                  label="Question Count"
-                  type="number"
-                  inputMode="numeric"
-                  min={MATERIAL_QUESTIONS.min}
-                  max={MATERIAL_QUESTIONS.max}
-                  value={questionCount}
-                  onChange={(e) => setQuestionCount(e.target.value)}
-                  error={touched ? errors.count : undefined}
-                />
-                <Select
-                  label="Difficulty"
-                  options={DIFFICULTY_OPTIONS}
-                  value={difficulty}
-                  onChange={(v) => setDifficulty(v as MaterialDifficulty)}
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <span className="block text-sm font-medium text-content-secondary">Take as</span>
-                <TakeModePicker value={takeAs} onChange={setTakeAs} />
-                {takeAs === "EXAM" && (
-                  <Input
-                    label="Duration (minutes)"
-                    type="number"
-                    inputMode="numeric"
-                    min={PRACTICE_MINUTES.min}
-                    max={PRACTICE_MINUTES.max}
-                    value={minutesValue}
-                    onChange={(e) => setMinutes(e.target.value)}
-                    error={touched ? errors.minutes : undefined}
-                  />
-                )}
-              </div>
-
-              <label className="flex flex-col gap-1.5">
-                <span className="text-sm font-medium text-content-secondary">
-                  Context for the AI (optional)
-                </span>
-                <textarea
-                  rows={3}
-                  maxLength={AI_CONTEXT_MAX}
-                  value={aiContext}
-                  onChange={(e) => setAiContext(e.target.value)}
-                  placeholder="e.g. Focus on the definitions in section 2. More scenario-based questions please."
-                  className="w-full rounded-[10px] border border-line bg-surface p-3 text-sm text-content placeholder:text-content-placeholder focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20"
-                />
-                <span className="flex justify-between gap-2 text-xs text-content-subtle">
-                  <span>
-                    Tell the AI which parts of the material to focus on or the kind of questions you
-                    want.
-                  </span>
-                  <span className="flex-shrink-0">
-                    {aiContext.length}/{AI_CONTEXT_MAX}
-                  </span>
-                </span>
-              </label>
-
-              {runningJob && (
+          <div className="space-y-3">
+            <Select
+              label="Material"
+              options={materialOptions}
+              value={documentId == null ? UPLOAD_NEW : String(documentId)}
+              onChange={(v) => setDocumentId(v === UPLOAD_NEW ? null : Number(v))}
+              disabled={loadingMaterials}
+              maxVisibleOptions={8}
+            />
+            {materialsError && (
+              <div className="flex flex-wrap items-center gap-3">
+                <p className="text-xs text-danger">{materialsError}</p>
                 <Button
+                  size="sm"
                   variant="outline"
-                  icon={<Icon.Eye className="w-4 h-4" />}
-                  onClick={() => track(runningJob.jobId, runningJob.questionCount)}
+                  onClick={() => setMaterialsReload((r) => r + 1)}
                 >
-                  Follow the running generation
+                  Retry
                 </Button>
-              )}
-            </>
+              </div>
+            )}
+
+            {checkingFile && (
+              <p className="text-xs text-content-subtle">
+                Checking whether you uploaded this file before…
+              </p>
+            )}
+            {documentId == null && atFileLimit && !fileError && (
+              <Alert type="warning" message={FILE_LIMIT_MESSAGE} />
+            )}
+            {documentId == null ? (
+              <>
+                <div
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setDragOver(true);
+                  }}
+                  onDragLeave={() => setDragOver(false)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setDragOver(false);
+                    pickFile(e.dataTransfer.files?.[0]);
+                  }}
+                  aria-invalid={touched && errors.material ? true : undefined}
+                  className={`rounded-[12px] border-2 border-dashed px-4 py-5 text-center transition-colors ${
+                    dragOver
+                      ? "border-brand-600 bg-primary-light"
+                      : touched && errors.material
+                        ? "border-danger-solid"
+                        : "border-line"
+                  }`}
+                >
+                  {file ? (
+                    <div className="flex items-center gap-3 text-left">
+                      <Icon.FileText className="w-8 h-8 text-primary flex-shrink-0" />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-medium text-content truncate" title={file.name}>
+                          {file.name}
+                        </p>
+                        <p className="text-xs text-content-subtle">{formatSize(file.size)}</p>
+                      </div>
+                      <button
+                        type="button"
+                        aria-label="Remove file"
+                        onClick={() => {
+                          pickedFile.current = null;
+                          setFile(null);
+                        }}
+                        className="p-1.5 rounded-[6px] text-content-subtle hover:bg-accent hover:text-content"
+                      >
+                        <Icon.X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <Icon.Upload className="w-6 h-6 mx-auto text-content-subtle" />
+                      <p className="mt-2 text-sm text-content-secondary">
+                        Drag &amp; Drop PDF or DOCX
+                      </p>
+                      <p className="text-xs text-content-subtle">
+                        Up to {formatSize(MATERIAL_MAX_BYTES)} ·{" "}
+                        {Math.min(materials.length, MATERIAL_MAX_FILES)}/{MATERIAL_MAX_FILES} files
+                        used
+                      </p>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="mt-3"
+                        onClick={() => fileInput.current?.click()}
+                      >
+                        Browse File
+                      </Button>
+                    </>
+                  )}
+                  <input
+                    ref={fileInput}
+                    type="file"
+                    accept={MATERIAL_ACCEPT}
+                    className="hidden"
+                    onChange={(e) => {
+                      pickFile(e.target.files?.[0]);
+                      e.target.value = "";
+                    }}
+                  />
+                </div>
+                {fileError && <p className="text-xs text-danger">{fileError}</p>}
+                {touched && !fileError && errors.material && (
+                  <p className="text-xs text-danger">{errors.material}</p>
+                )}
+                <Input
+                  label="Material title (optional)"
+                  placeholder={
+                    file ? file.name.replace(/\.[^.]+$/, "") : "Defaults to the file name"
+                  }
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  maxLength={255}
+                />
+              </>
+            ) : selected ? (
+              <div className="flex items-center gap-3 rounded-[12px] border border-line px-4 py-3">
+                <Icon.FileText className="w-8 h-8 text-primary flex-shrink-0" />
+                <div className="min-w-0 flex-1">
+                  <p
+                    className="text-sm font-medium text-content truncate"
+                    title={selected.fileName}
+                  >
+                    {selected.fileName}
+                  </p>
+                  <p className="flex flex-wrap gap-x-3 text-xs text-content-subtle">
+                    {selected.pageCount != null && (
+                      <span>
+                        {selected.pageCount} page{selected.pageCount === 1 ? "" : "s"}
+                      </span>
+                    )}
+                    <span>Uploaded {formatDate(selected.uploadedAt)}</span>
+                    <span>
+                      {completedCount(selected)} quiz
+                      {completedCount(selected) === 1 ? "" : "zes"} generated
+                    </span>
+                  </p>
+                </div>
+              </div>
+            ) : (
+              loadingMaterials && (
+                <div className="flex justify-center py-4">
+                  <Spinner />
+                </div>
+              )
+            )}
+          </div>
+
+          {runningJob ? (
+            <Alert
+              type="info"
+              message={`A quiz of ${runningJob.questionCount} questions is still being generated from this material.`}
+            />
+          ) : null}
+
+          <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
+            <Input
+              label="Question Count"
+              type="number"
+              inputMode="numeric"
+              min={MATERIAL_QUESTIONS.min}
+              max={MATERIAL_QUESTIONS.max}
+              value={questionCount}
+              onChange={(e) => {
+                setQuestionCount(e.target.value);
+                editField("count");
+              }}
+              error={fieldError("count")}
+            />
+            <Select
+              label="Difficulty"
+              options={DIFFICULTY_OPTIONS}
+              value={difficulty}
+              onChange={(v) => setDifficulty(v as MaterialDifficulty)}
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <span className="block text-sm font-medium text-content-secondary">Take as</span>
+            <TakeModePicker value={takeAs} onChange={setTakeAs} />
+            {takeAs === "EXAM" && (
+              <Input
+                label="Duration (minutes)"
+                type="number"
+                inputMode="numeric"
+                min={PRACTICE_MINUTES.min}
+                max={PRACTICE_MINUTES.max}
+                value={minutesValue}
+                onChange={(e) => {
+                  setMinutes(e.target.value);
+                  editField("minutes");
+                }}
+                error={fieldError("minutes")}
+              />
+            )}
+          </div>
+
+          <label className="flex flex-col gap-1.5">
+            <span className="text-sm font-medium text-content-secondary">
+              Context for the AI (optional)
+            </span>
+            <textarea
+              rows={3}
+              maxLength={AI_CONTEXT_MAX}
+              value={aiContext}
+              onChange={(e) => {
+                setAiContext(e.target.value);
+                editField("context");
+              }}
+              aria-invalid={serverErrors.context ? true : undefined}
+              placeholder="e.g. Focus on the definitions in section 2. More scenario-based questions please."
+              className={`w-full rounded-[10px] border bg-surface p-3 text-sm text-content placeholder:text-content-placeholder focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20 ${
+                serverErrors.context ? "border-danger-solid" : "border-line"
+              }`}
+            />
+            {serverErrors.context && (
+              <span className="text-xs text-danger">{serverErrors.context}</span>
+            )}
+            <span className="flex justify-between gap-2 text-xs text-content-subtle">
+              <span>
+                Tell the AI which parts of the material to focus on or the kind of questions you
+                want.
+              </span>
+              <span className="flex-shrink-0">
+                {aiContext.length}/{AI_CONTEXT_MAX}
+              </span>
+            </span>
+          </label>
+
+          {runningJob && (
+            <Button
+              variant="outline"
+              icon={<Icon.Eye className="w-4 h-4" />}
+              onClick={() => track(runningJob.jobId, runningJob.questionCount)}
+            >
+              Follow the running generation
+            </Button>
           )}
         </>
       )}
