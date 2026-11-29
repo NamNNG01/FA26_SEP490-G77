@@ -30,7 +30,7 @@ export const MATERIAL_ACCEPT = ".pdf,.docx";
 export const MATERIAL_MAX_BYTES = 20 * 1024 * 1024;
 /** Files one account may keep (FE only — the BE does not count). Re-using a file uploaded before is not a new file. */
 export const MATERIAL_MAX_FILES = 10;
-export const MATERIAL_QUESTIONS = { min: 1, max: 30, default: 10 };
+export const MATERIAL_QUESTIONS = { min: 1, max: 100, default: 10 };
 
 export type MaterialDifficulty = "EASY" | "MEDIUM" | "HARD";
 export type MaterialJobStatus = "PENDING" | "PROCESSING" | "COMPLETED" | "FAILED";
