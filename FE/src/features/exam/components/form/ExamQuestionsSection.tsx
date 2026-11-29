@@ -30,6 +30,8 @@ interface ExamQuestionsSectionProps {
   canManageExamQuestions: boolean;
   loading: boolean;
   orderSaving: boolean;
+  isOrderDirty: boolean;
+  lastMovedKey?: string | null;
   hasAnyItems: boolean;
   totalQuestionCount: number;
   fieldError?: string;
@@ -44,6 +46,7 @@ interface ExamQuestionsSectionProps {
   onOpenImportPreview: () => void;
   onOpenGroupModal: () => void;
   onOpenBankModal: () => void;
+  onSaveOrder: () => void;
   onMoveUnifiedItem: (index: number, delta: -1 | 1) => void;
   onMoveGroupQuestion: (groupId: number, childIndex: number, delta: -1 | 1) => void;
   onQuestionWeightChange: (examQuestionId: number, weight: number) => void;
@@ -69,6 +72,8 @@ export function ExamQuestionsSection({
   canManageExamQuestions,
   loading,
   orderSaving,
+  isOrderDirty,
+  lastMovedKey,
   hasAnyItems,
   totalQuestionCount,
   fieldError,
@@ -83,6 +88,7 @@ export function ExamQuestionsSection({
   onOpenImportPreview,
   onOpenGroupModal,
   onOpenBankModal,
+  onSaveOrder,
   onMoveUnifiedItem,
   onMoveGroupQuestion,
   onQuestionWeightChange,
@@ -111,6 +117,17 @@ export function ExamQuestionsSection({
 
         {canManageExamQuestions && (
           <div className="flex flex-wrap items-center gap-2">
+            {isEdit && !isReadOnly && questionOrder === "MANUAL" && isOrderDirty && (
+              <Button
+                size="sm"
+                variant="primary"
+                loading={orderSaving}
+                onClick={onSaveOrder}
+                disabled={loading || orderSaving}
+              >
+                {orderSaving ? "Saving Order..." : "Save Order"}
+              </Button>
+            )}
             {!isReadOnly && hasAnyItems && (
               <Button
                 size="sm"
@@ -179,13 +196,18 @@ export function ExamQuestionsSection({
         <div className="space-y-3">
           {unifiedItems.map((entry, idx) => {
             const canReorderTop = !isReadOnly && questionOrder === "MANUAL" && !orderSaving;
+            const isRecentlyMoved = lastMovedKey === entry.key;
+            const movedHighlightClass =
+              "border-brand-500 ring-2 ring-brand-500/35 bg-brand-light/20 shadow-md";
 
             if (entry.kind === "question") {
               const q = entry.question;
               return (
                 <div
                   key={entry.key}
-                  className="p-3.5 rounded-[10px] border border-line bg-surface transition-colors"
+                  className={`p-3.5 rounded-[10px] border transition-all duration-300 ${
+                    isRecentlyMoved ? movedHighlightClass : "border-line bg-surface"
+                  }`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-start gap-2.5 flex-1 min-w-0">
@@ -311,7 +333,11 @@ export function ExamQuestionsSection({
               return (
                 <div
                   key={entry.key}
-                  className="space-y-2 rounded-[10px] border border-brand-line/60 bg-surface p-3.5"
+                  className={`space-y-2 rounded-[10px] border p-3.5 transition-all duration-300 ${
+                    isRecentlyMoved
+                      ? movedHighlightClass
+                      : "border-brand-line/60 bg-surface"
+                  }`}
                 >
                   <div className="flex items-center justify-between gap-2 pb-1">
                     <div className="flex items-center gap-2">
@@ -392,7 +418,9 @@ export function ExamQuestionsSection({
             return (
               <div
                 key={entry.key}
-                className="rounded-[10px] border border-line bg-surface overflow-hidden"
+                className={`rounded-[10px] border overflow-hidden transition-all duration-300 ${
+                  isRecentlyMoved ? movedHighlightClass : "border-line bg-surface"
+                }`}
               >
                 <div className="flex items-center justify-between gap-3 p-3.5">
                   <button
@@ -483,10 +511,17 @@ export function ExamQuestionsSection({
                       </p>
                     ) : (
                       <div className="space-y-2">
-                        {groupQuestions.map((q, questionIndex) => (
+                        {groupQuestions.map((q, questionIndex) => {
+                          const isChildMoved =
+                            lastMovedKey === `gq-${q.examQuestionId || q.questionId}`;
+                          return (
                           <div
                             key={q.examQuestionId || q.questionId}
-                            className="rounded-[8px] border border-line-soft bg-surface p-3"
+                            className={`rounded-[8px] border p-3 transition-all duration-300 ${
+                              isChildMoved
+                                ? movedHighlightClass
+                                : "border-line-soft bg-surface"
+                            }`}
                           >
                             <div className="flex items-start justify-between gap-3">
                               <div className="min-w-0 flex-1">
@@ -583,7 +618,8 @@ export function ExamQuestionsSection({
                               <ExamDiagramAnswer questionId={q.questionId} readOnly={isReadOnly} />
                             )}
                           </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     )}
                   </div>
