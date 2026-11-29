@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { SearchableSelect } from "@/components/ui/SearchableSelect";
-import { MultiSelect } from "@/components/ui/MultiSelect";
+import { TypeCountSelect, type TypeCounts } from "@/features/question/components/TypeCountSelect";
 import { Tabs } from "@/components/ui/Tabs";
 import { Badge } from "@/components/ui/Badge";
 import { Alert } from "@/components/ui/Alert";
@@ -167,9 +167,9 @@ export function SmartPracticeModal({
   // Random only
   const [examType, setExamType] = useState<PracticeExamType>("QUIZ");
   const [difficulty, setDifficulty] = useState<"" | PracticeDifficulty>("");
-  const [moduleIds, setModuleIds] = useState<string[]>([]);
-  /** Questions wanted per picked module, by module id (typed text, validated below). */
-  const [moduleCounts, setModuleCounts] = useState<Record<string, string>>({});
+  /** Picked modules with the questions wanted from each, by module id (typed text, validated below). */
+  const [moduleCounts, setModuleCounts] = useState<TypeCounts<string>>({});
+  const moduleIds = Object.keys(moduleCounts);
   const [modules, setModules] = useState<{ value: string; label: string }[]>([]);
   const [modulesError, setModulesError] = useState<string | null>(null);
   const [loadingModules, setLoadingModules] = useState(false);
@@ -218,7 +218,6 @@ export function SmartPracticeModal({
     resetCounts(startMode);
     setExamType("QUIZ");
     setDifficulty("");
-    setModuleIds([]);
     setModuleCounts({});
     setAllocation("CUSTOM");
     setMaterialLocked(false);
@@ -236,7 +235,6 @@ export function SmartPracticeModal({
 
   // Modules of the course — the "category" filter of PQ-01.
   useEffect(() => {
-    setModuleIds([]);
     setModuleCounts({});
     setModules([]);
     setModulesError(null);
@@ -568,11 +566,12 @@ export function SmartPracticeModal({
                     disabled={perModule}
                     // The maximum is shown as the placeholder rather than a hint.
                     placeholder={`Max ${limits.questions.max}`}
-                    error={touched ? errors.count : undefined}
+                    // With modules picked the count error is shown under the module picker instead.
+                    error={touched && !perModule ? errors.count : undefined}
                   />
                   {perModule && (
                     <p className="mt-1 text-xs text-content-subtle">
-                      Total of the per-module counts below.
+                      Total of the per-module counts in the Modules picker.
                     </p>
                   )}
                 </div>
@@ -650,7 +649,7 @@ export function SmartPracticeModal({
                     </div>
                     {!focus && (
                       <div className="min-w-0 space-y-1.5 sm:col-span-2">
-                        <MultiSelect
+                        <TypeCountSelect
                           label="Modules (optional)"
                           placeholder={
                             loadingModules
@@ -659,63 +658,24 @@ export function SmartPracticeModal({
                                 ? "No module in this course"
                                 : "All modules"
                           }
+                          header={`Questions per module (${limits.questions.min}–${limits.questions.max})`}
                           options={modules}
-                          value={moduleIds}
-                          onChange={setModuleIds}
+                          value={moduleCounts}
+                          onChange={setModuleCounts}
+                          min={limits.questions.min}
+                          max={limits.questions.max}
                           disabled={loadingModules || modules.length === 0}
                           searchable
                           searchPlaceholder="Search modules…"
+                          error={touched && perModule ? errors.count : undefined}
                         />
                         {modulesError ? (
                           <p className="text-xs text-danger">{modulesError}</p>
                         ) : (
                           <p className="text-xs text-content-subtle">
-                            Leave empty to draw from every module of the course, or pick modules to
-                            set how many questions each one gives.
+                            Leave empty to draw from every module of the course, or tick modules and
+                            type how many questions each one gives.
                           </p>
-                        )}
-                        {perModule && (
-                          <>
-                            <p className="mt-3 text-xs font-medium text-content-secondary">
-                              Questions from each module
-                            </p>
-                            <ul className="mt-1.5 divide-y divide-line rounded-[10px] border border-line">
-                              {moduleIds.map((id) => {
-                                const err = touched ? moduleCountErrors[id] : undefined;
-                                const moduleName =
-                                  modules.find((m) => m.value === id)?.label ?? `module ${id}`;
-                                return (
-                                  <li key={id} className="flex items-center gap-3 px-3 py-2">
-                                    <span
-                                      className="min-w-0 flex-1 truncate text-sm text-content"
-                                      title={moduleName}
-                                    >
-                                      {moduleName}
-                                    </span>
-                                    {err && <span className="text-xs text-danger">{err}</span>}
-                                    <input
-                                      type="number"
-                                      inputMode="numeric"
-                                      min={1}
-                                      max={limits.questions.max}
-                                      aria-label={`Questions from ${moduleName}`}
-                                      value={moduleCounts[id] ?? ""}
-                                      onChange={(e) =>
-                                        setModuleCounts((prev) => ({
-                                          ...prev,
-                                          [id]: e.target.value,
-                                        }))
-                                      }
-                                      placeholder="1"
-                                      className={`w-20 rounded-[8px] border bg-surface px-2 py-1 text-right text-sm text-content focus:outline-none focus:ring-2 focus:ring-brand-600/20 ${
-                                        err ? "border-danger" : "border-line focus:border-brand-600"
-                                      }`}
-                                    />
-                                  </li>
-                                );
-                              })}
-                            </ul>
-                          </>
                         )}
                       </div>
                     )}
