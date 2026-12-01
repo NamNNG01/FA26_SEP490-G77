@@ -24,9 +24,29 @@ export function hasQuestionImage(content: string): boolean {
  */
 const CODE_FENCE = /```([\w+#.-]*)[ \t]*\n([\s\S]*?)\n?```/g;
 
+const HTML_ENTITIES: Record<string, string> = {
+  "&amp;": "&",
+  "&lt;": "<",
+  "&gt;": ">",
+  "&quot;": '"',
+  "&#39;": "'",
+  "&#x27;": "'",
+  "&#x2F;": "/",
+};
+
+const HTML_ENTITY_RE = /&(?:amp|lt|gt|quot|#39|#x27|#x2F);/g;
+
+/** Decodes common HTML entities stored by legacy sanitization into plain text for safe React rendering. */
+export function decodeHtmlEntities(text: string): string {
+  if (!text || !text.includes("&")) return text;
+  return text.replace(HTML_ENTITY_RE, (entity) => HTML_ENTITIES[entity] ?? entity);
+}
+
 /** One-line previews (tables, pickers): an image becomes "[Image]", a code fence keeps only its code. */
 export function questionPlainText(content: string): string {
-  return content.replace(IMAGE, "[Image]").replace(CODE_FENCE, (_, _lang, code: string) => code);
+  return decodeHtmlEntities(content)
+    .replace(IMAGE, "[Image]")
+    .replace(CODE_FENCE, (_, _lang, code: string) => code);
 }
 
 /**
@@ -90,7 +110,7 @@ function TextWithCode({ text }: { text: string }) {
 
 /** Question text with its images, which always come after the text. Put it inside the element that carries the text styles. */
 export function QuestionContent({ text }: { text: string }) {
-  const { text: body, images } = splitQuestionImage(text);
+  const { text: body, images } = splitQuestionImage(decodeHtmlEntities(text));
   return (
     <>
       <TextWithCode text={body} />

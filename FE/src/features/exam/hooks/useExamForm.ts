@@ -133,7 +133,14 @@ export function useExamForm({ formKind: propFormKind, mode: propMode }: UseExamF
   const [removeConfirmTarget, setRemoveConfirmTarget] = useState<RemoveConfirmTarget>(null);
 
   const [archiveCloneModalOpen, setArchiveCloneModalOpen] = useState(false);
+  const [archiveCloneIsConflict, setArchiveCloneIsConflict] = useState(false);
   const [archiveCloning, setArchiveCloning] = useState(false);
+
+  const openArchiveCloneModal = (isConflict = false) => {
+    setArchiveCloneIsConflict(isConflict);
+    setSaveDescriptionOnly(false);
+    setArchiveCloneModalOpen(true);
+  };
   const [saveDescriptionOnly, setSaveDescriptionOnly] = useState(false);
   const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
 
@@ -592,7 +599,7 @@ export function useExamForm({ formKind: propFormKind, mode: propMode }: UseExamF
     } catch (err: unknown) {
       const errorObj = err as { response?: { status?: number; data?: { message?: string } } };
       if (isEdit && errorObj?.response?.status === 409) {
-        setArchiveCloneModalOpen(true);
+        openArchiveCloneModal(true);
       } else if (errorObj?.response?.status === 400) {
         reportExamError(
           getApiErrorMessage(err, "Validation error while saving exam."),
@@ -1057,6 +1064,8 @@ export function useExamForm({ formKind: propFormKind, mode: propMode }: UseExamF
     setRemoveConfirmTarget,
     archiveCloneModalOpen,
     setArchiveCloneModalOpen,
+    archiveCloneIsConflict,
+    openArchiveCloneModal,
     archiveCloning,
     saveDescriptionOnly,
     setSaveDescriptionOnly,
