@@ -9,6 +9,7 @@ import { GoogleSignInButton } from "../components/GoogleSignInButton";
 import { Icon } from "@/assets/icons";
 import { ROUTES } from "@/app/routes";
 import { safeRedirect, withRedirectTarget } from "@/hooks/useRequireAuth";
+import { AccountLockedAlert, useAccountLock } from "../components/AccountLockedAlert";
 
 /**
  * Router state LoginPage understands:
@@ -40,9 +41,23 @@ export function LoginPage() {
   const [showPwd, setShowPwd] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const lock = useAccountLock();
+  const locked = lock.locked;
+
+  const handleEmailChange = (value: string) => {
+    setEmail(value);
+    lock.onEmailChange(value);
+  };
+
+  /** Google sign-in failed: a locked account (423, same policy as the password) shows the countdown. */
+  const handleGoogleError = (message: string, err?: unknown) => {
+    if (!lock.lockFrom(err, null)) setError(message);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (lock.blocksEmail) return;
+    lock.clear();
     setLoading(true);
     setError("");
     try {
@@ -57,6 +72,7 @@ export function LoginPage() {
         state: AFTER_AUTH_STATE,
       });
     } catch (err: unknown) {
+      if (lock.lockFrom(err, email)) return;
       const message =
         err instanceof Error ? err.message : "Authentication failed. Please try again.";
       setError(message);
@@ -74,15 +90,18 @@ export function LoginPage() {
 
         <div className="card p-6 [@media(max-height:850px)]:p-5 shadow-lg">
           <div className="mb-4">
-            {error && <Alert type="error" title="Authentication failed" message={error} />}
-            {!error && locationState?.passwordReset && (
+            {locked && <AccountLockedAlert remainingSec={lock.remainingSec} email={email} />}
+            {!locked && error && (
+              <Alert type="error" title="Authentication failed" message={error} />
+            )}
+            {!locked && !error && locationState?.passwordReset && (
               <Alert
                 type="success"
                 title="Password updated"
                 message="Sign in with your new password. All other sessions have been signed out."
               />
             )}
-            {!error && locationState?.sessionChanged && (
+            {!locked && !error && locationState?.sessionChanged && (
               <Alert
                 type="warning"
                 title="Please sign in again"
@@ -103,7 +122,7 @@ export function LoginPage() {
               autoComplete="username"
               type="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => handleEmailChange(e.target.value)}
               icon={<Icon.Mail className="w-4 h-4" />}
             />
             <Input
@@ -140,7 +159,7 @@ export function LoginPage() {
                 </button>
               }
             />
-            <Button className="w-full" loading={loading} type="submit">
+            <Button className="w-full" loading={loading} disabled={lock.blocksEmail} type="submit">
               Sign In
             </Button>
           </form>
@@ -148,8 +167,11 @@ export function LoginPage() {
           <GoogleSignInButton
             mode="signin"
             redirectTo={redirectTo ?? locationState?.from}
-            onStart={() => setError("")}
-            onError={setError}
+            onStart={() => {
+              setError("");
+              lock.clear();
+            }}
+            onError={handleGoogleError}
           />
 
           <div className="mt-6 pt-5 border-t border-line-soft flex justify-center">
