@@ -12,6 +12,7 @@ import { ROUTES } from "@/app/routes";
 import { safeRedirect, withRedirectTarget } from "@/hooks/useRequireAuth";
 import { getPasswordChecks, getPasswordValidationError } from "@/services/password.service";
 import { PasswordRequirements } from "../components/PasswordRequirements";
+import { AccountLockedAlert, useAccountLock } from "../components/AccountLockedAlert";
 
 /**
  * Sign-up form. `?redirect=` (e.g. a guest buying a course) is where the new
@@ -33,6 +34,7 @@ export function RegisterPage() {
   const [error, setError] = useState("");
   const [confirmError, setConfirmError] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const lock = useAccountLock();
   const passwordChecks = getPasswordChecks(password);
   const passwordValid = passwordChecks.every((c) => c.met);
   const passwordTouched = password.length > 0 || submitted;
@@ -42,6 +44,7 @@ export function RegisterPage() {
     setLoading(true);
     setError("");
     setConfirmError("");
+    lock.clear();
     setSubmitted(true);
 
     // Backend validation (from RegisterRequest):
@@ -130,6 +133,7 @@ export function RegisterPage() {
         />
 
         <div className="card p-6 [@media(max-height:850px)]:p-5 shadow-lg">
+          {lock.locked && <AccountLockedAlert remainingSec={lock.remainingSec} email={email} />}
           {error && <Alert type="error" title="Registration failed" message={error} />}
           {confirmError && <Alert type="error" title="Password mismatch" message={confirmError} />}
 
@@ -224,8 +228,12 @@ export function RegisterPage() {
             onStart={() => {
               setError("");
               setConfirmError("");
+              lock.clear();
             }}
-            onError={setError}
+            // Signing up with a Google account that already exists and is locked answers 423.
+            onError={(message, err) => {
+              if (!lock.lockFrom(err, null)) setError(message);
+            }}
           />
 
           <div className="mt-5 pt-5 border-t border-line-soft flex flex-col gap-3 items-center">
