@@ -8,7 +8,7 @@ import type {
 import { normalizeBlank, type CorrectAnswer } from "@/services/studentPracticeExam.service";
 import { DiagramAnswerInput } from "./DiagramAnswerInput";
 import { DiagramReview } from "./result/DiagramReview";
-import { QuestionContent } from "@/components/common/QuestionContent";
+import { QuestionContent, decodeHtmlEntities } from "@/components/common/QuestionContent";
 
 /** ESSAY / CODE text limit when the paper sets none (BE AnswerResponseValidator). */
 const DEFAULT_TEXT_LIMIT = 10_000;
@@ -273,7 +273,7 @@ function ChoiceInput({ question, value, onChange, reveal, verdict, renderOption 
               <span className="flex-1 min-w-0">{renderOption(opt)}</span>
             ) : (
               <span className="flex-1 text-base leading-relaxed text-content-secondary break-words">
-                {opt.optionText}
+                {decodeHtmlEntities(opt.optionText)}
               </span>
             )}
             {judged && isOn && (

@@ -75,6 +75,17 @@ export function ExamFormPage({
                 </Button>
               )}
 
+              {form.status === "PUBLISHED" && (
+                <Button
+                  variant="outline"
+                  icon={<Icon.Copy className="w-4 h-4" />}
+                  onClick={() => form.openArchiveCloneModal(false)}
+                  disabled={form.saving || form.loading}
+                >
+                  Archive & Clone
+                </Button>
+              )}
+
               {form.status !== "ARCHIVED" && (
                 <Button
                   variant="outline"
@@ -371,6 +382,7 @@ export function ExamFormPage({
 
       <ArchiveCloneModal
         open={form.archiveCloneModalOpen}
+        isConflict={form.archiveCloneIsConflict}
         saveDescriptionOnly={form.saveDescriptionOnly}
         saving={form.saving}
         archiveCloning={form.archiveCloning}

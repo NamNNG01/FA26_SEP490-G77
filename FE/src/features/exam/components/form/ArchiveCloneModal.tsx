@@ -5,6 +5,7 @@ import { Icon } from "@/assets/icons";
 
 interface ArchiveCloneModalProps {
   open: boolean;
+  isConflict?: boolean;
   saveDescriptionOnly: boolean;
   saving: boolean;
   archiveCloning: boolean;
@@ -16,6 +17,7 @@ interface ArchiveCloneModalProps {
 
 export function ArchiveCloneModal({
   open,
+  isConflict = false,
   saveDescriptionOnly,
   saving,
   archiveCloning,
@@ -28,7 +30,7 @@ export function ArchiveCloneModal({
     <Modal
       open={open}
       onClose={onClose}
-      title="Exam Already Has Student Attempts (409)"
+      title={isConflict ? "Exam Already Has Student Attempts (409)" : "Archive and Clone Exam"}
       size="lg"
       footer={
         <div className="flex w-full flex-wrap items-center justify-end gap-2">
@@ -41,9 +43,11 @@ export function ArchiveCloneModal({
             </Button>
           ) : (
             <>
-              <Button variant="secondary" onClick={onEnableDescriptionOnly}>
-                Edit Description Only
-              </Button>
+              {isConflict && (
+                <Button variant="secondary" onClick={onEnableDescriptionOnly}>
+                  Edit Description Only
+                </Button>
+              )}
               <Button
                 onClick={onArchiveAndClone}
                 loading={archiveCloning}
@@ -57,14 +61,23 @@ export function ArchiveCloneModal({
       }
     >
       <div className="space-y-3 text-sm text-content">
-        <p className="text-danger font-medium">
-          This exam already has student submission attempts. Structure, duration, and question
-          matrix cannot be directly modified.
-        </p>
+        {isConflict ? (
+          <p className="text-danger font-medium">
+            This exam already has student submission attempts. Structure, duration, and question
+            matrix cannot be directly modified.
+          </p>
+        ) : (
+          <p className="text-content font-medium">
+            Create an editable draft copy of this published exam without losing existing student
+            records.
+          </p>
+        )}
         <p className="text-xs text-content-subtle leading-relaxed">
-          You can either update only the description, or execute{" "}
-          <strong>Archive and Clone</strong> to archive the current exam (preserving score records)
-          and generate a new editable draft copy.
+          {isConflict ? "You can either update only the description, or execute " : "Clicking "}
+          <strong>Archive and Clone</strong>
+          {isConflict
+            ? " to archive the current exam (preserving score records) and generate a new editable draft copy."
+            : " will archive the current published exam (preserving score records) and generate a new editable draft copy."}
         </p>
       </div>
     </Modal>

@@ -5,6 +5,7 @@ import type { ResultQuestion } from "@/services/studentAttempt.service";
 import { DiagramReview } from "./DiagramReview";
 import { isAnswered, optionLetter } from "../QuestionAnswerInput";
 import { studentCodeOf } from "@/utils/codeTemplate";
+import { decodeHtmlEntities } from "@/components/common/QuestionContent";
 
 /**
  * The student's answer to one question set against its key, shared by the exam result (SA-05)
@@ -80,7 +81,7 @@ export function AnswerReview({
                   {optionLetter(i)}
                 </span>
                 <span className="flex-1 text-sm text-content-secondary break-words">
-                  {opt.optionText}
+                  {decodeHtmlEntities(opt.optionText)}
                 </span>
                 <span className="flex flex-wrap justify-end gap-1 flex-shrink-0">
                   {mine &&

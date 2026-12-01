@@ -31,6 +31,7 @@ import { DeepAiExplanation } from "../components/DeepAiExplanation";
 import { EmptyState } from "@/components/ui/Card";
 import { LoadError, STUDENT_PAGE_CLASS, formatDateTime } from "../components/studentUi";
 import { QUESTION_TYPE_LABEL, QuestionText, isAnswered } from "../components/QuestionAnswerInput";
+import { decodeHtmlEntities } from "@/components/common/QuestionContent";
 import { AnswerReview } from "../components/result/AnswerReview";
 import {
   QuestionNav,
@@ -1558,7 +1559,11 @@ function ExplanationBox({
   onDeepExplain?: () => Promise<DeepExplanation>;
   attemptKey?: string | number;
 }) {
-  const text = q.explanation?.text ?? state?.text ?? null;
+  const rawText = q.explanation?.text ?? state?.text ?? null;
+  const text = rawText ? decodeHtmlEntities(rawText) : null;
+  const initialDeep = q.deepExplanation?.text
+    ? decodeHtmlEntities(q.deepExplanation.text)
+    : undefined;
   const panelId = `explanation-${q.questionId}`;
   /** Header cell the Deep AI button is drawn into, level with "Hide explanation". */
   const [actionSlot, setActionSlot] = useState<HTMLSpanElement | null>(null);
@@ -1595,7 +1600,7 @@ function ExplanationBox({
             onDeepExplain ? (
               <DeepAiExplanation
                 original={text}
-                initialDeep={q.deepExplanation?.text}
+                initialDeep={initialDeep}
                 request={onDeepExplain}
                 resetKey={`${attemptKey ?? ""}-${q.questionId}`}
                 actionSlot={actionSlot}
