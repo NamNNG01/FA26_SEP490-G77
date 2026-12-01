@@ -16,6 +16,7 @@ import { Icon } from "@/assets/icons";
 import { useToast } from "@/components/ui/ToastHost";
 import { getApiErrorMessage } from "@/utils/apiError";
 import { ROUTES } from "@/app/routes";
+import { formatLockEnd, isTemporarilyLocked } from "@/utils/accountLock";
 import {
   adminSubscriptionPlanService,
   type AdminSubscriptionPlan,
@@ -185,6 +186,8 @@ export function UserDetailPage({
   const [resetting, setResetting] = useState(false);
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
   const [changingStatus, setChangingStatus] = useState(false);
+  const [unlocking, setUnlocking] = useState(false);
+  const [unlockConfirmOpen, setUnlockConfirmOpen] = useState(false);
 
   // Only ever render the profile that belongs to the id in the URL.
   const profile = user != null && userId != null && user.userId === userId ? user : null;
@@ -376,6 +379,21 @@ export function UserDetailPage({
     }
   };
 
+  const unlockAccount = async () => {
+    if (!profile) return;
+    setUnlocking(true);
+    try {
+      await adminUserService.unlock(profile.userId);
+      toast.success("Account unlocked.");
+      await load();
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, "Could not unlock this account."));
+    } finally {
+      setUnlocking(false);
+      setUnlockConfirmOpen(false);
+    }
+  };
+
   const toggleStatus = async () => {
     if (!profile) return;
     const next: AdminUserStatus = profile.status === "ACTIVE" ? "INACTIVE" : "ACTIVE";
@@ -443,6 +461,7 @@ export function UserDetailPage({
   const isStudent = profile.role === "STUDENT";
   const isManager = profile.role === "COURSE_MANAGER";
   const managerQuota = profile.managerAiQuota ?? null;
+  const locked = isTemporarilyLocked(profile.lockedUntil);
   const attemptRows = profile.recentAttempts.map((attempt) => ({
     ...attempt,
     id: attempt.attemptId,
@@ -658,12 +677,18 @@ export function UserDetailPage({
             </div>
             <h4 className="text-lg font-semibold text-content mt-3 truncate">{profile.fullName}</h4>
             <p className="text-xs text-content-subtle font-mono">User ID: {profile.userId}</p>
-            <div className="flex items-center justify-center gap-2 mt-3">
+            <div className="flex flex-wrap items-center justify-center gap-2 mt-3">
               <Badge variant={roleBadgeVariant(profile.role)}>{roleLabel(profile.role)}</Badge>
               <Badge variant={profile.status === "ACTIVE" ? "success" : "default"}>
                 {statusLabel(profile.status)}
               </Badge>
+              {locked && <Badge variant="warning">Locked</Badge>}
             </div>
+            {locked && (
+              <p className="text-xs text-warning-strong mt-2">
+                Too many failed sign-ins — locked until {formatLockEnd(profile.lockedUntil!)}
+              </p>
+            )}
           </div>
 
           {/* Actions card */}
@@ -676,6 +701,17 @@ export function UserDetailPage({
             >
               Edit User
             </Button>
+            {locked && (
+              <Button
+                variant="outline"
+                icon={<Icon.Unlock className="w-4 h-4" />}
+                className="w-full justify-center"
+                disabled={unlocking}
+                onClick={() => setUnlockConfirmOpen(true)}
+              >
+                Unlock Account
+              </Button>
+            )}
             <Button
               variant="outline"
               icon={<Icon.Lock className="w-4 h-4" />}
@@ -860,6 +896,23 @@ export function UserDetailPage({
         }
         confirmLabel="Send reset email"
         loading={resetting}
+      />
+
+      <ConfirmDialog
+        open={unlockConfirmOpen}
+        onClose={() => {
+          if (!unlocking) setUnlockConfirmOpen(false);
+        }}
+        onConfirm={() => void unlockAccount()}
+        title="Unlock account?"
+        description={
+          <>
+            <span className="font-medium text-content">{profile.email}</span> was locked after too
+            many failed sign-in attempts. Unlocking lets them sign in right away.
+          </>
+        }
+        confirmLabel="Unlock"
+        loading={unlocking}
       />
     </div>
   );

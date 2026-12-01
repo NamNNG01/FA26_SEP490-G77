@@ -202,6 +202,12 @@ export const Icon = {
       <path d="M7 11V7a5 5 0 0110 0v4" />
     </svg>
   ),
+  Unlock: (p: React.SVGProps<SVGSVGElement>) => (
+    <svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75}>
+      <rect x="3" y="11" width="18" height="11" rx="2" />
+      <path d="M7 11V7a5 5 0 019.9-1" />
+    </svg>
+  ),
   Mail: (p: React.SVGProps<SVGSVGElement>) => (
     <svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75}>
       <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />

@@ -14,6 +14,11 @@ export interface AdminUserProfile {
   role: AdminUserRole;
   status: AdminUserStatus;
   createdAt: string;
+  /**
+   * ISO instant a temporary lockout (too many failed sign-ins) ends; null/past = not locked.
+   * Separate from `status`: an ACTIVE account can be temporarily locked.
+   */
+  lockedUntil?: string | null;
 }
 
 /**
@@ -149,6 +154,11 @@ export const adminUserService = {
       url: `/admin/users/${userId}/status`,
       data: { status },
     });
+    return res.data;
+  },
+  /** Lift a temporary sign-in lockout now and clear the failed-attempt counter. */
+  async unlock(userId: number) {
+    const res = await api.post<ApiResponse<AdminUserProfile>>(`/admin/users/${userId}/unlock`);
     return res.data;
   },
   /** UM-05 — send the password-reset e-mail. */

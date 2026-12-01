@@ -87,8 +87,8 @@ interface GoogleSignInButtonProps {
   redirectTo?: string | null;
   /** Called before the backend call so the page can clear its old error. */
   onStart?: () => void;
-  /** Called with a user-facing message when Google sign-in fails. */
-  onError: (message: string) => void;
+  /** Called with a user-facing message (and the raw error, e.g. a 423 lockout) when Google sign-in fails. */
+  onError: (message: string, error?: unknown) => void;
 }
 
 export function GoogleSignInButton({
@@ -124,7 +124,10 @@ export function GoogleSignInButton({
       });
     } catch (err: unknown) {
       setBusy(false);
-      onError(err instanceof Error ? err.message : "Google sign-in failed. Please try again.");
+      onError(
+        err instanceof Error ? err.message : "Google sign-in failed. Please try again.",
+        err,
+      );
     }
   };
 

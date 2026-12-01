@@ -23,6 +23,8 @@ import {
 import { getUserListState, type UserListState } from "../userListState";
 import { AddUserModal } from "../components/AddUserModal";
 import { SubscriptionCell } from "../components/SubscriptionCell";
+import { Tooltip } from "@/components/ui/Tooltip";
+import { formatLockEnd, isTemporarilyLocked } from "@/utils/accountLock";
 
 /** Matches Table's DEFAULT_PAGE_SIZE — the list is paginated on the server. */
 const PAGE_SIZE = 10;
@@ -90,6 +92,8 @@ export function UsersPage({
   const [workingId, setWorkingId] = useState<number | null>(null);
   /** User awaiting the reset-password confirmation. */
   const [resetTarget, setResetTarget] = useState<AdminUserItem | null>(null);
+  /** User awaiting the unlock confirmation. */
+  const [unlockTarget, setUnlockTarget] = useState<AdminUserItem | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   // Latest-wins: a slow response never overwrites a newer one.
   const requestRef = useRef(0);
@@ -175,6 +179,20 @@ export function UsersPage({
     }
   };
 
+  const unlockUser = async (item: AdminUserItem) => {
+    setWorkingId(item.userId);
+    try {
+      await adminUserService.unlock(item.userId);
+      toast.success(`${item.fullName}’s account was unlocked.`);
+      await load();
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, "Could not unlock this account."));
+    } finally {
+      setWorkingId(null);
+      setUnlockTarget(null);
+    }
+  };
+
   const toggleStatus = async (item: AdminUserItem) => {
     const next = item.status === "ACTIVE" ? "INACTIVE" : "ACTIVE";
     setWorkingId(item.userId);
@@ -236,11 +254,21 @@ export function UsersPage({
     {
       key: "status",
       label: "Status",
-      render: (row: Record<string, unknown>) => (
-        <Badge variant={row.status === "ACTIVE" ? "success" : "default"}>
-          {statusLabel(String(row.status))}
-        </Badge>
-      ),
+      render: (row: Record<string, unknown>) => {
+        const item = row as unknown as AdminUserItem;
+        return (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Badge variant={item.status === "ACTIVE" ? "success" : "default"}>
+              {statusLabel(String(item.status))}
+            </Badge>
+            {isTemporarilyLocked(item.lockedUntil) && (
+              <Tooltip label={`Locked until ${formatLockEnd(item.lockedUntil!)}`}>
+                <Badge variant="warning">Locked</Badge>
+              </Tooltip>
+            )}
+          </div>
+        );
+      },
     },
     {
       key: "lastLoginAt",
@@ -293,6 +321,16 @@ export function UsersPage({
                   onClick: () => openDetail(item),
                 },
                 { divider: true } as { label: string; divider: true },
+                ...(isTemporarilyLocked(item.lockedUntil)
+                  ? [
+                      {
+                        label: "Unlock",
+                        icon: <Icon.Unlock className="w-4 h-4" />,
+                        disabled: busy,
+                        onClick: () => setUnlockTarget(item),
+                      },
+                    ]
+                  : []),
                 {
                   label: "Reset Password",
                   icon: <Icon.Lock className="w-4 h-4" />,
@@ -439,6 +477,25 @@ export function UsersPage({
         }
         confirmLabel="Send reset email"
         loading={resetTarget != null && workingId === resetTarget.userId}
+      />
+
+      <ConfirmDialog
+        open={unlockTarget != null}
+        onClose={() => {
+          if (workingId == null) setUnlockTarget(null);
+        }}
+        onConfirm={() => {
+          if (unlockTarget) void unlockUser(unlockTarget);
+        }}
+        title="Unlock account?"
+        description={
+          <>
+            <span className="font-medium text-content">{unlockTarget?.email}</span> was locked after
+            too many failed sign-in attempts. Unlocking lets them sign in right away.
+          </>
+        }
+        confirmLabel="Unlock"
+        loading={unlockTarget != null && workingId === unlockTarget.userId}
       />
 
       <AddUserModal
