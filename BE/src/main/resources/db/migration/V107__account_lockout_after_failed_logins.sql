@@ -1,4 +1,4 @@
--- V100__account_lockout_after_failed_logins.sql
+-- V107__account_lockout_after_failed_logins.sql
 -- Temporary account lockout after consecutive failed sign-in attempts.
 
 ALTER TABLE users
