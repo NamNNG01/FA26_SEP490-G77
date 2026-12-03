@@ -26,6 +26,8 @@ public class AdminUserResponse {
     /** ACTIVE or INACTIVE. */
     private String status;
     private Instant createdAt;
+    /** ISO instant a temporary lockout ends; null or past when not locked. */
+    private Instant lockedUntil;
 
     public static AdminUserResponse from(User user) {
         return AdminUserResponse.builder()
@@ -36,6 +38,7 @@ public class AdminUserResponse {
                 .role(user.getRoleName())
                 .status(user.getStatus())
                 .createdAt(user.getCreatedAt())
+                .lockedUntil(user.getLockedUntil())
                 .build();
     }
 }

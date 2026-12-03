@@ -60,6 +60,8 @@ public class AdminUserDetailResponse {
     private Instant createdAt;
     /** Null when the account has never logged in. */
     private Instant lastLoginAt;
+    /** ISO instant a temporary lockout ends; null or past when not locked. */
+    private Instant lockedUntil;
     private UserLearningStats stats;
     /** At most the 5 most recent submitted attempts, newest first. */
     private List<StudentRecentAttempt> recentAttempts;
@@ -75,6 +77,7 @@ public class AdminUserDetailResponse {
                 .status(user.getStatus())
                 .createdAt(user.getCreatedAt())
                 .lastLoginAt(user.getLastLoginAt())
+                .lockedUntil(user.getLockedUntil())
                 .stats(stats)
                 .recentAttempts(recentAttempts)
                 .build();

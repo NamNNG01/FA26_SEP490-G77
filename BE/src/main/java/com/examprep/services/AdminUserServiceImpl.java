@@ -172,6 +172,16 @@ public class AdminUserServiceImpl implements AdminUserService {
 
     @Override
     @Transactional
+    public AdminUserResponse unlock(Long id) {
+        User user = requireUser(id);
+        user.setFailedLoginAttempts(0);
+        user.setLockedUntil(null);
+        users.save(user);
+        return AdminUserResponse.from(user);
+    }
+
+    @Override
+    @Transactional
     public AdminUserResponse create(AdminUserRequests.Create request) {
         requireKnownRole(request.role());
         String email = request.email().trim().toLowerCase(Locale.ROOT);

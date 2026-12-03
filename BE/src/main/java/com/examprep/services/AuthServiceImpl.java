@@ -1,5 +1,6 @@
 package com.examprep.services;
 
+import com.examprep.exceptions.AccountLockedException;
 import com.examprep.exceptions.BadRequestException;
 import com.examprep.exceptions.ResourceNotFoundException;
 import com.examprep.exceptions.UnauthorizedException;
@@ -26,6 +27,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 
 import jakarta.annotation.PreDestroy;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -52,7 +54,13 @@ public class AuthServiceImpl implements AuthService {
     private String passwordResetPath;
 
     @Value("${app.mail.forgot-cooldown-ms:30000}")
-    private long forgotCooldownMs;
+    private long forgotCooldownMs = 30000;
+
+    @Value("${app.auth.max-failed-attempts:5}")
+    private int maxFailedAttempts = 5;
+
+    @Value("${app.auth.lock-duration-minutes:15}")
+    private long lockDurationMinutes = 15;
 
     private final Map<String, Long> forgotLastSentAt = new ConcurrentHashMap<>();
     private final ExecutorService resetMailExecutor = Executors.newFixedThreadPool(2, task -> {
@@ -102,11 +110,25 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    @Transactional
+    @Transactional(noRollbackFor = {UnauthorizedException.class, AccountLockedException.class})
     public LoginResponse login(LoginRequest request) {
         String email = normalizeEmail(request.getEmail());
-        User user = userRepository.findByEmail(email)
+        User user = userRepository.findByEmailForUpdate(email)
                 .orElseThrow(() -> new UnauthorizedException("Invalid email or password."));
+
+        if (!User.STATUS_ACTIVE.equalsIgnoreCase(user.getStatus())) {
+            throw new UnauthorizedException(
+                    "User account is inactive or blocked.");
+        }
+
+        Instant now = Instant.now();
+        if (isAccountLocked(user, now)) {
+            throw new AccountLockedException(user.getLockedUntil(), now);
+        }
+
+        if (user.getLockedUntil() != null) {
+            clearLockout(user);
+        }
 
         boolean passwordMatches =
                 user.getPasswordHash() != null && passwordEncoder.matches(
@@ -114,17 +136,26 @@ public class AuthServiceImpl implements AuthService {
                         user.getPasswordHash());
 
         if (!passwordMatches) {
-            throw new UnauthorizedException(
-                    "Invalid email or password.");
+            int maxAttempts = Math.max(1, maxFailedAttempts);
+            long lockMinutes = Math.max(1L, lockDurationMinutes);
+            int attempts = (user.getFailedLoginAttempts() == null ? 0 : user.getFailedLoginAttempts()) + 1;
+            user.setFailedLoginAttempts(attempts);
+            if (attempts >= maxAttempts) {
+                Instant lockedUntil = now.plus(lockMinutes, ChronoUnit.MINUTES);
+                user.setLockedUntil(lockedUntil);
+                userRepository.save(user);
+                log.warn("User ID {} locked until {} after {} failed login attempts.",
+                        user.getUserId(), lockedUntil, attempts);
+                throw new AccountLockedException(lockedUntil, now);
+            }
+            userRepository.save(user);
+            throw new UnauthorizedException("Invalid email or password.");
         }
 
-        if (!User.STATUS_ACTIVE.equalsIgnoreCase(user.getStatus())) {
-            throw new UnauthorizedException(
-                    "User account is inactive or blocked.");
-        }
-
+        clearLockout(user);
         // UM-01..05: surface "Last Login" in the admin user screens.
-        user.setLastLoginAt(Instant.now());
+        user.setLastLoginAt(now);
+        userRepository.save(user);
 
         LoginResponse session = issueSession(user);
         log.info("User ID {} logged in successfully.", user.getUserId());
@@ -132,7 +163,7 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    @Transactional
+    @Transactional(noRollbackFor = {UnauthorizedException.class, AccountLockedException.class})
     public GoogleLoginResponse loginWithGoogle(GoogleLoginRequest request) {
         log.info("Processing Google Sign-In");
 
@@ -160,6 +191,7 @@ public class AuthServiceImpl implements AuthService {
             user = userRepository.findByEmail(email).orElse(null);
         }
 
+        Instant now = Instant.now();
         if (user == null) {
             user = User.builder()
                     .email(email)
@@ -175,6 +207,9 @@ public class AuthServiceImpl implements AuthService {
             if (!User.STATUS_ACTIVE.equalsIgnoreCase(user.getStatus())) {
                 throw new UnauthorizedException("User account is inactive or blocked.");
             }
+            if (isAccountLocked(user, now)) {
+                throw new AccountLockedException(user.getLockedUntil(), now);
+            }
             if (user.getGoogleId() != null && !user.getGoogleId().equals(googleUser.googleId())) {
                 log.warn("Google Sign-In refused for user ID {}: another Google account already owns this email",
                         user.getUserId());
@@ -183,7 +218,6 @@ public class AuthServiceImpl implements AuthService {
             // Linking an unverified password-only account by verified Google email must revoke
             // any pre-existing password/session so a pre-registrant cannot retain account access.
             if (user.getGoogleId() == null) {
-                Instant now = Instant.now();
                 user.setGoogleId(googleUser.googleId());
                 user.setPasswordHash(null);
                 user.setPasswordChangedAt(now);
@@ -192,10 +226,11 @@ public class AuthServiceImpl implements AuthService {
             if (user.getAvatarUrl() == null || user.getAvatarUrl().isBlank()) {
                 user.setAvatarUrl(safeAvatarUrl(googleUser.avatarUrl()));
             }
+            clearLockout(user);
             log.info("Google Sign-In matched user ID {}", user.getUserId());
         }
 
-        user.setLastLoginAt(Instant.now());
+        user.setLastLoginAt(now);
         User savedUser = userRepository.save(user);
 
         return GoogleLoginResponse.from(issueSession(savedUser), newUser);
@@ -396,6 +431,7 @@ public class AuthServiceImpl implements AuthService {
         Instant now = Instant.now();
         user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
         user.setPasswordChangedAt(now);
+        clearLockout(user);
         userRepository.save(user);
         refreshTokenRepository.revokeAllByUserId(user.getUserId(), now);
         passwordResetTokenRepository.invalidateAllActiveByUserId(user.getUserId(), now);
@@ -428,11 +464,21 @@ public class AuthServiceImpl implements AuthService {
         Instant now = Instant.now();
         user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
         user.setPasswordChangedAt(now);
+        clearLockout(user);
         userRepository.save(user);
         refreshTokenRepository.revokeAllByUserId(user.getUserId(), now);
         passwordResetTokenRepository.invalidateAllActiveByUserId(user.getUserId(), now);
 
         log.info("Password changed successfully for user ID: {}", user.getUserId());
+    }
+
+    private static boolean isAccountLocked(User user, Instant now) {
+        return user.getLockedUntil() != null && now.isBefore(user.getLockedUntil());
+    }
+
+    private static void clearLockout(User user) {
+        user.setFailedLoginAttempts(0);
+        user.setLockedUntil(null);
     }
 
     private void validatePasswordPolicy(String password) {

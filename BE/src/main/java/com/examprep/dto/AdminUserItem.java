@@ -29,6 +29,8 @@ public class AdminUserItem {
     private String status;
     /** Null when the account has never logged in. */
     private Instant lastLoginAt;
+    /** ISO instant a temporary lockout ends; null or past when not locked. */
+    private Instant lockedUntil;
     private long enrolledCoursesCount;
     private Instant createdAt;
 
@@ -41,6 +43,7 @@ public class AdminUserItem {
                 .role(user.getRoleName())
                 .status(user.getStatus())
                 .lastLoginAt(user.getLastLoginAt())
+                .lockedUntil(user.getLockedUntil())
                 .enrolledCoursesCount(enrolledCoursesCount)
                 .createdAt(user.getCreatedAt())
                 .managerMonthlyAiTokenLimit(User.ROLE_COURSE_MANAGER.equals(user.getRoleName())

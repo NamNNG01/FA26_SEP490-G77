@@ -1,5 +1,6 @@
 package com.examprep.services;
 
+import com.examprep.exceptions.AccountLockedException;
 import com.examprep.exceptions.BadRequestException;
 import com.examprep.exceptions.ResourceNotFoundException;
 import com.examprep.exceptions.UnauthorizedException;
@@ -127,7 +128,7 @@ class AuthServiceTest {
                 .password("Password@123")
                 .build();
 
-        when(userRepository.findByEmail("student@gmail.com")).thenReturn(Optional.of(testUser));
+        when(userRepository.findByEmailForUpdate("student@gmail.com")).thenReturn(Optional.of(testUser));
         when(passwordEncoder.matches("Password@123", "hashedPassword")).thenReturn(true);
         when(tokenProvider.generateAccessToken(testUser)).thenReturn("mockAccessToken");
         when(tokenProvider.generateRawRefreshToken()).thenReturn("mockRawRefreshToken");
@@ -152,10 +153,13 @@ class AuthServiceTest {
                 .password("WrongPassword")
                 .build();
 
-        when(userRepository.findByEmail("student@gmail.com")).thenReturn(Optional.of(testUser));
+        when(userRepository.findByEmailForUpdate("student@gmail.com")).thenReturn(Optional.of(testUser));
         when(passwordEncoder.matches("WrongPassword", "hashedPassword")).thenReturn(false);
 
         assertThrows(UnauthorizedException.class, () -> authService.login(request));
+        assertEquals(1, testUser.getFailedLoginAttempts());
+        assertNull(testUser.getLockedUntil());
+        verify(userRepository).save(testUser);
     }
 
     @Test
@@ -247,10 +251,119 @@ class AuthServiceTest {
                 .status("INACTIVE")
                 .build();
 
-        when(userRepository.findByEmail("student@gmail.com")).thenReturn(Optional.of(inactiveUser));
+        when(userRepository.findByEmailForUpdate("student@gmail.com")).thenReturn(Optional.of(inactiveUser));
+
+        UnauthorizedException ex = assertThrows(UnauthorizedException.class, () -> authService.login(request));
+        assertEquals("User account is inactive or blocked.", ex.getMessage());
+        verify(refreshTokenRepository, never()).save(any(RefreshToken.class));
+    }
+
+    @Test
+    void login_FifthFailedAttempt_LocksAccountForFifteenMinutes() {
+        testUser.setFailedLoginAttempts(4);
+        LoginRequest request = LoginRequest.builder()
+                .email("student@gmail.com")
+                .password("WrongPassword")
+                .build();
+
+        when(userRepository.findByEmailForUpdate("student@gmail.com")).thenReturn(Optional.of(testUser));
+        when(passwordEncoder.matches("WrongPassword", "hashedPassword")).thenReturn(false);
+
+        AccountLockedException ex = assertThrows(AccountLockedException.class, () -> authService.login(request));
+        assertEquals(5, testUser.getFailedLoginAttempts());
+        assertNotNull(testUser.getLockedUntil());
+        assertTrue(ex.getRemainingSeconds() >= 890 && ex.getRemainingSeconds() <= 900);
+        verify(userRepository).save(testUser);
+        verify(refreshTokenRepository, never()).save(any(RefreshToken.class));
+    }
+
+    @Test
+    void login_WhileLocked_RejectsEvenWithValidPassword() {
+        Instant lockedUntil = Instant.now().plusSeconds(600);
+        testUser.setFailedLoginAttempts(5);
+        testUser.setLockedUntil(lockedUntil);
+        LoginRequest request = LoginRequest.builder()
+                .email("student@gmail.com")
+                .password("Password@123")
+                .build();
+
+        when(userRepository.findByEmailForUpdate("student@gmail.com")).thenReturn(Optional.of(testUser));
+
+        AccountLockedException ex = assertThrows(AccountLockedException.class, () -> authService.login(request));
+        assertEquals(lockedUntil, ex.getLockedUntil());
+        assertEquals(5, testUser.getFailedLoginAttempts());
+        assertEquals(lockedUntil, testUser.getLockedUntil());
+        verify(passwordEncoder, never()).matches(anyString(), anyString());
+        verify(refreshTokenRepository, never()).save(any(RefreshToken.class));
+    }
+
+    @Test
+    void login_AfterLockExpires_ValidPasswordResetsCounterAndLogsIn() {
+        testUser.setFailedLoginAttempts(5);
+        testUser.setLockedUntil(Instant.now().minusSeconds(5));
+        LoginRequest request = LoginRequest.builder()
+                .email("student@gmail.com")
+                .password("Password@123")
+                .build();
+
+        when(userRepository.findByEmailForUpdate("student@gmail.com")).thenReturn(Optional.of(testUser));
         when(passwordEncoder.matches("Password@123", "hashedPassword")).thenReturn(true);
+        stubSession();
+
+        LoginResponse response = authService.login(request);
+
+        assertNotNull(response);
+        assertEquals(0, testUser.getFailedLoginAttempts());
+        assertNull(testUser.getLockedUntil());
+        verify(userRepository).save(testUser);
+    }
+
+    @Test
+    void login_AfterLockExpires_WrongPasswordResetsToOneAttempt() {
+        testUser.setFailedLoginAttempts(5);
+        testUser.setLockedUntil(Instant.now().minusSeconds(5));
+        LoginRequest request = LoginRequest.builder()
+                .email("student@gmail.com")
+                .password("WrongPassword")
+                .build();
+
+        when(userRepository.findByEmailForUpdate("student@gmail.com")).thenReturn(Optional.of(testUser));
+        when(passwordEncoder.matches("WrongPassword", "hashedPassword")).thenReturn(false);
 
         assertThrows(UnauthorizedException.class, () -> authService.login(request));
+        assertEquals(1, testUser.getFailedLoginAttempts());
+        assertNull(testUser.getLockedUntil());
+    }
+
+    @Test
+    void login_SuccessAfterFailedAttempts_ResetsCounter() {
+        testUser.setFailedLoginAttempts(3);
+        LoginRequest request = LoginRequest.builder()
+                .email("student@gmail.com")
+                .password("Password@123")
+                .build();
+
+        when(userRepository.findByEmailForUpdate("student@gmail.com")).thenReturn(Optional.of(testUser));
+        when(passwordEncoder.matches("Password@123", "hashedPassword")).thenReturn(true);
+        stubSession();
+
+        authService.login(request);
+
+        assertEquals(0, testUser.getFailedLoginAttempts());
+        assertNull(testUser.getLockedUntil());
+    }
+
+    @Test
+    void loginWithGoogle_WhileLocked_ThrowsAccountLockedException() {
+        testUser.setGoogleId("google-sub-1");
+        testUser.setFailedLoginAttempts(5);
+        testUser.setLockedUntil(Instant.now().plusSeconds(300));
+        when(googleTokenVerifier.verify("googleIdToken"))
+                .thenReturn(googleUser("google-sub-1", "student@gmail.com", true));
+        when(userRepository.findByGoogleId("google-sub-1")).thenReturn(Optional.of(testUser));
+
+        assertThrows(AccountLockedException.class, () -> authService.loginWithGoogle(googleRequest()));
+        verify(userRepository, never()).save(any(User.class));
         verify(refreshTokenRepository, never()).save(any(RefreshToken.class));
     }
 
@@ -339,10 +452,15 @@ class AuthServiceTest {
         when(passwordResetTokenRepository.markAsUsed(eq(1L), any(Instant.class))).thenReturn(1);
         when(passwordEncoder.encode("NewPassword@123")).thenReturn("newHashedPassword");
 
+        testUser.setFailedLoginAttempts(5);
+        testUser.setLockedUntil(Instant.now().plusSeconds(600));
+
         authService.resetPassword(request);
 
         assertEquals("newHashedPassword", testUser.getPasswordHash());
         assertNotNull(testUser.getPasswordChangedAt());
+        assertEquals(0, testUser.getFailedLoginAttempts());
+        assertNull(testUser.getLockedUntil());
         verify(userRepository, times(1)).save(testUser);
         verify(refreshTokenRepository, times(1)).revokeAllByUserId(eq(101L), any(Instant.class));
         verify(passwordResetTokenRepository, times(1)).invalidateAllActiveByUserId(eq(101L), any(Instant.class));

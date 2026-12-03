@@ -69,6 +69,13 @@ public class User implements Serializable {
     @Column(name = "last_login_at")
     private Instant lastLoginAt;
 
+    @Builder.Default
+    @Column(name = "failed_login_attempts", nullable = false)
+    private Integer failedLoginAttempts = 0;
+
+    @Column(name = "locked_until")
+    private Instant lockedUntil;
+
     @Column(name = "community_muted_until")
     private Instant communityMutedUntil;
 

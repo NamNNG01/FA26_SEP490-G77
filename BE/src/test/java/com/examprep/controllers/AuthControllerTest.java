@@ -2,6 +2,7 @@ package com.examprep.controllers;
 
 import com.examprep.config.SecurityConfig;
 import com.examprep.dto.*;
+import com.examprep.exceptions.AccountLockedException;
 import com.examprep.exceptions.UnauthorizedException;
 import com.examprep.services.AuthService;
 import com.examprep.security.JwtTokenProvider;
@@ -202,6 +203,42 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.data.accessToken").value("accessToken123"))
                 .andExpect(jsonPath("$.data.refreshToken").value("refreshToken123"))
                 .andExpect(jsonPath("$.data.expiresIn").value(900));
+    }
+
+    @Test
+    void login_AccountLocked_Returns423WithRemainingSecondsAndIsoLockedUntil() throws Exception {
+        java.time.Instant now = java.time.Instant.parse("2026-12-01T03:10:05Z");
+        java.time.Instant lockedUntil = java.time.Instant.parse("2026-12-01T03:25:00Z");
+        when(authService.login(any(LoginRequest.class)))
+                .thenThrow(new AccountLockedException(lockedUntil, now));
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"student@gmail.com\",\"password\":\"Wrong123!\"}"))
+                .andExpect(status().isLocked())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.data.code").value("ACCOUNT_LOCKED"))
+                .andExpect(jsonPath("$.data.lockedUntil").value("2026-12-01T03:25:00Z"))
+                .andExpect(jsonPath("$.data.remainingSeconds").value(895));
+    }
+
+    @Test
+    void googleLogin_AccountLocked_Returns423() throws Exception {
+        java.time.Instant now = java.time.Instant.parse("2026-12-01T03:10:05Z");
+        java.time.Instant lockedUntil = java.time.Instant.parse("2026-12-01T03:25:00Z");
+        when(authService.loginWithGoogle(any(GoogleLoginRequest.class)))
+                .thenThrow(new AccountLockedException(lockedUntil, now));
+
+        mockMvc.perform(post("/api/v1/auth/google")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idToken\":\"googleIdToken\"}"))
+                .andExpect(status().isLocked())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.data.code").value("ACCOUNT_LOCKED"))
+                .andExpect(jsonPath("$.data.lockedUntil").value("2026-12-01T03:25:00Z"))
+                .andExpect(jsonPath("$.data.remainingSeconds").value(895));
     }
 
     @Test

@@ -39,6 +39,7 @@ public interface AdminUserService {
      * are logged by the auth service, never surfaced.
      */
     void resetPassword(Long id);
+    AdminUserResponse unlock(Long id);
     AdminUserResponse create(AdminUserRequests.Create request);
     com.examprep.dto.AdminSubscription setSubscription(Long id, AdminUserRequests.Subscription request);
     AdminUserDetailResponse.AdminManagerAiQuota setManagerAiQuota(Long id, AdminUserRequests.ManagerAiQuota request);

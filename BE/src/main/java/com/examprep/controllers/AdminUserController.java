@@ -101,4 +101,11 @@ public class AdminUserController {
         service.resetPassword(id);
         return ResponseEntity.ok(ApiResponse.success(null, "Password reset email sent."));
     }
+
+    @PostMapping("/{id}/unlock")
+    @Operation(summary = "UM-09: Unlock a temporarily locked user account",
+            description = "ADMIN only. Clears failed sign-in attempts and removes any temporary lockout.")
+    public ResponseEntity<ApiResponse<AdminUserResponse>> unlock(@PathVariable Long id) {
+        return ResponseEntity.ok(ApiResponse.success(service.unlock(id), "Account unlocked."));
+    }
 }

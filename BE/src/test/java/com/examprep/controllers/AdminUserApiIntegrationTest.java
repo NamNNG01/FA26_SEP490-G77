@@ -77,7 +77,8 @@ class AdminUserApiIntegrationTest {
                         .content(updateBody("Blocked", "blocked@example.com", User.ROLE_STUDENT, User.STATUS_ACTIVE)),
                 patch(BASE + "/1").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"status\":\"INACTIVE\"}"),
-                post(BASE + "/1/reset-password"))) {
+                post(BASE + "/1/reset-password"),
+                post(BASE + "/1/unlock"))) {
             for (User actor : List.of(manager, student)) {
                 call(actor, request).andExpect(status().isForbidden());
             }
@@ -425,6 +426,36 @@ class AdminUserApiIntegrationTest {
                 .andExpect(status().isUnauthorized());
         em.flush();
         assertNull(repository.findById(untouched.getUserId()).orElseThrow().getLastLoginAt());
+    }
+
+    @Test
+    void adminCanSeeLockedUntilAndUnlockLockedUser() throws Exception {
+        User target = User.builder().email(UUID.randomUUID() + "@example.com").fullName("Locked User")
+                .passwordHash(encoder.encode("Secret123!")).roleName(User.ROLE_STUDENT)
+                .failedLoginAttempts(5).lockedUntil(Instant.now().plusSeconds(600)).build();
+        em.persist(target);
+
+        call(admin, get(BASE).param("search", target.getEmail()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.content[0].lockedUntil").isNotEmpty());
+
+        call(admin, get(BASE + "/" + target.getUserId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.lockedUntil").isNotEmpty());
+
+        call(admin, post(BASE + "/" + target.getUserId() + "/unlock"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.userId").value(target.getUserId()))
+                .andExpect(jsonPath("$.data.lockedUntil").doesNotExist());
+
+        em.flush();
+        em.clear();
+        User unlocked = repository.findById(target.getUserId()).orElseThrow();
+        assertEquals(0, unlocked.getFailedLoginAttempts());
+        assertNull(unlocked.getLockedUntil());
+
+        call(admin, post(BASE + "/999999/unlock")).andExpect(status().isNotFound());
     }
 
     private ResultActions call(User actor, MockHttpServletRequestBuilder request) throws Exception {
