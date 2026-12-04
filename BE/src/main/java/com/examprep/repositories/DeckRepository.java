@@ -12,7 +12,6 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
-import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -50,50 +49,6 @@ public interface DeckRepository extends JpaRepository<Deck, Long> {
                                @Param("moduleId") Long moduleId, @Param("isPublic") Boolean isPublic,
                                @Param("search") String search, Pageable pageable);
 
-    @EntityGraph(attributePaths = {"course", "user", "module"})
-    @Query(value = "SELECT d FROM Deck d JOIN d.course c WHERE d.course IS NOT NULL AND d.submittedAt IS NOT NULL AND d.user.roleName = 'STUDENT' " +
-            "AND (:filterCourses = false OR c.courseId IN :myCourseIds) " +
-            "AND (:moduleId IS NULL OR d.module.moduleId = :moduleId) " +
-            "AND (:status IS NULL OR d.reviewStatus = :status) " +
-            "AND (:contributorId IS NULL OR d.user.userId = :contributorId) " +
-            "AND (:keyword IS NULL OR LOWER(d.title) LIKE :keyword ESCAPE '!' OR LOWER(d.description) LIKE :keyword ESCAPE '!') " +
-            "AND (cast(:submittedFrom as timestamp) IS NULL OR d.submittedAt >= :submittedFrom) " +
-            "AND (cast(:submittedTo as timestamp) IS NULL OR d.submittedAt < :submittedTo)",
-           countQuery = "SELECT COUNT(d) FROM Deck d JOIN d.course c WHERE d.course IS NOT NULL AND d.submittedAt IS NOT NULL AND d.user.roleName = 'STUDENT' " +
-            "AND (:filterCourses = false OR c.courseId IN :myCourseIds) " +
-            "AND (:moduleId IS NULL OR d.module.moduleId = :moduleId) " +
-            "AND (:status IS NULL OR d.reviewStatus = :status) " +
-            "AND (:contributorId IS NULL OR d.user.userId = :contributorId) " +
-            "AND (:keyword IS NULL OR LOWER(d.title) LIKE :keyword ESCAPE '!' OR LOWER(d.description) LIKE :keyword ESCAPE '!') " +
-            "AND (cast(:submittedFrom as timestamp) IS NULL OR d.submittedAt >= :submittedFrom) " +
-            "AND (cast(:submittedTo as timestamp) IS NULL OR d.submittedAt < :submittedTo)")
-    Page<Deck> findManagedReviewDecks(
-            @Param("filterCourses") boolean filterCourses,
-            @Param("myCourseIds") List<Long> myCourseIds,
-            @Param("moduleId") Long moduleId,
-            @Param("status") String status,
-            @Param("contributorId") Long contributorId,
-            @Param("keyword") String keyword,
-            @Param("submittedFrom") Instant submittedFrom,
-            @Param("submittedTo") Instant submittedTo,
-            Pageable pageable
-    );
-
-    default Page<Deck> findManagedReviewDecks(
-            List<Long> myCourseIds,
-            Long moduleId,
-            String status,
-            Long contributorId,
-            String keyword,
-            Instant submittedFrom,
-            Instant submittedTo,
-            Pageable pageable
-    ) {
-        boolean filterCourses = myCourseIds != null;
-        List<Long> safeCourseIds = (myCourseIds == null || myCourseIds.isEmpty()) ? List.of(-1L) : myCourseIds;
-        return findManagedReviewDecks(filterCourses, safeCourseIds, moduleId, status, contributorId, keyword, submittedFrom, submittedTo, pageable);
-    }
-
     /** FC-13 MINE: every deck the caller owns, newest first. mode "" = any. */
     @EntityGraph(attributePaths = {"course", "user"})
     @Query(value = "SELECT d FROM Deck d WHERE d.user.userId = :userId AND (:mode = '' OR d.mode = :mode) " +
@@ -121,29 +76,15 @@ public interface DeckRepository extends JpaRepository<Deck, Long> {
 
     @EntityGraph(attributePaths = {"course", "user"})
     @Query(value = "SELECT d FROM Deck d LEFT JOIN d.course c WHERE d.user.roleName = 'STUDENT' " +
-            "AND d.visibility = 'PUBLIC' AND d.reviewStatus = 'APPROVED' " +
+            "AND d.visibility = 'PUBLIC' " +
             "AND (:mode = '' OR d.mode = :mode) " +
             "AND LOWER(d.title) LIKE :search ESCAPE '!' " +
             "ORDER BY d.submittedAt DESC, d.deckId DESC",
             countQuery = "SELECT COUNT(d) FROM Deck d WHERE d.user.roleName = 'STUDENT' " +
-            "AND d.visibility = 'PUBLIC' AND d.reviewStatus = 'APPROVED' " +
+            "AND d.visibility = 'PUBLIC' " +
             "AND (:mode = '' OR d.mode = :mode) " +
             "AND LOWER(d.title) LIKE :search ESCAPE '!'")
     Page<Deck> findCommunityDecks(@Param("mode") String mode, @Param("search") String search, Pageable pageable);
-
-    @EntityGraph(attributePaths = {"course", "user"})
-    @Query(value = "SELECT d FROM Deck d LEFT JOIN d.course c WHERE d.user.roleName = 'STUDENT' " +
-            "AND (:visibility = '' OR d.visibility = :visibility) " +
-            "AND (:reviewStatus = '' OR d.reviewStatus = :reviewStatus) " +
-            "AND LOWER(d.title) LIKE :search ESCAPE '!' " +
-            "ORDER BY d.submittedAt DESC, d.deckId DESC",
-            countQuery = "SELECT COUNT(d) FROM Deck d WHERE d.user.roleName = 'STUDENT' " +
-            "AND (:visibility = '' OR d.visibility = :visibility) " +
-            "AND (:reviewStatus = '' OR d.reviewStatus = :reviewStatus) " +
-            "AND LOWER(d.title) LIKE :search ESCAPE '!'")
-    Page<Deck> findAdminCommunityDecks(@Param("visibility") String visibility,
-                                       @Param("reviewStatus") String reviewStatus,
-                                       @Param("search") String search, Pageable pageable);
 
     @EntityGraph(attributePaths = {"course", "user", "module"})
     @Query("SELECT d FROM Deck d WHERE d.deckId = :id")

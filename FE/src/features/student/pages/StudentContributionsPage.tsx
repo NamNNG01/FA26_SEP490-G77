@@ -11,9 +11,8 @@ import { focusFirstInvalidAfter } from "@/utils/focusFirstInvalid";
 import { Pagination } from "@/components/ui/Pagination";
 import { Select } from "@/components/ui/Select";
 import { useToast } from "@/components/ui/ToastHost";
-import { Tabs } from "@/components/ui/Tabs";
 import { Icon } from "@/assets/icons";
-import { ROUTES, studentDeckPath } from "@/app/routes";
+import { ROUTES } from "@/app/routes";
 import { QuestionForm } from "@/features/question/components/QuestionForm";
 import {
   emptyDraft,
@@ -30,8 +29,6 @@ import {
   type ContributionStatus,
   type QuestionContributionBody,
 } from "@/services/studentContribution.service";
-import { studentDeckService, type DeckListItem } from "@/services/studentDeck.service";
-import { DeckContributionModal as SharedDeckContributionModal } from "../components/flashcards/DeckContributionModal";
 import { useActiveCourses } from "../components/flashcards/flashcardUi";
 import { ContributionCourseModuleFields } from "../components/ContributionCourseModuleFields";
 import { getApiErrorMessage } from "@/utils/apiError";
@@ -41,15 +38,11 @@ const PAGE_SIZE = 10;
 const STATUSES = ["PENDING", "ACCEPTED", "REJECTED"] as const;
 type MyContributionRow = {
   key: string;
-  type: "question" | "deck";
   status: string;
   summary: string;
   createdAt: string | null;
   reviewedAt: string | null;
-  contributionId?: number;
-  deckId?: number;
-  cardCount?: number;
-  deck?: DeckListItem;
+  contributionId: number;
 };
 
 export function StudentContributionsPage() {
@@ -63,7 +56,6 @@ export function StudentContributionsPage() {
 
 function ContributionList() {
   const navigate = useNavigate();
-  const [tab, setTab] = useState("All");
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(0);
   const [items, setItems] = useState<MyContributionRow[]>([]);
@@ -71,7 +63,7 @@ function ContributionList() {
   const [error, setError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
   const takeQuiet = useQuietRefresh(() => setReload((value) => value + 1));
-  const [form, setForm] = useState<"question" | "deck" | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -81,36 +73,20 @@ function ContributionList() {
       setLoading(true);
       setError(null);
     }
-    Promise.all([
-      studentContributionService.getAllMine({ type: "question" }),
-      studentDeckService.listAllDecks({ scope: "MINE" }),
-    ])
-      .then(([questions, decks]) => {
+    studentContributionService
+      .getAllMine({ type: "question" })
+      .then((questions) => {
         if (!cancelled)
-          setItems([
-            ...questions.map((item: ContributionItem) => ({
+          setItems(
+            questions.map((item: ContributionItem) => ({
               key: `question-${item.contributionId}`,
-              type: "question" as const,
               status: item.status,
               summary: item.summary.replace(/\{\{\s*\d+\s*\}\}/g, "____"),
               createdAt: item.createdAt,
               reviewedAt: item.reviewedAt,
               contributionId: item.contributionId,
             })),
-            ...decks
-              .filter((deck) => deck.reviewStatus !== "NONE")
-              .map((deck) => ({
-                key: `deck-${deck.deckId}`,
-                type: "deck" as const,
-                status: deck.reviewStatus,
-                summary: deck.title,
-                createdAt: deck.createdAt,
-                reviewedAt: null,
-                deckId: deck.deckId,
-                cardCount: deck.cardCount,
-                deck,
-              })),
-          ]);
+          );
       })
       .catch((err) => {
         if (!cancelled && !quiet)
@@ -127,58 +103,29 @@ function ContributionList() {
   const filteredItems = useMemo(
     () =>
       items
-        .filter(
-          (item) =>
-            tab === "All" || (tab === "Question" ? item.type === "question" : item.type === "deck"),
-        )
-        .filter(
-          (item) =>
-            !status ||
-            item.status === status ||
-            (status === "PENDING" && item.status === "PENDING_REVIEW") ||
-            (status === "ACCEPTED" && item.status === "APPROVED"),
-        )
+        .filter((item) => !status || item.status === status)
         .sort(
           (a, b) => new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime(),
         ),
-    [items, tab, status],
+    [items, status],
   );
   const total = filteredItems.length;
   const pageItems = filteredItems.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
 
-  const updateTab = (value: string) => {
-    setTab(value);
-    setPage(0);
-  };
   const saved = () => {
-    setForm(null);
+    setFormOpen(false);
     setReload((value) => value + 1);
   };
   return (
     <div className={`${STUDENT_PAGE_CLASS} space-y-6`}>
       <PageTitle
         title="My Contributions"
-        subtitle="Track review progress for your questions and flashcard decks."
+        subtitle="Track review progress for your contributed questions."
         action={
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              icon={<Icon.Plus className="h-4 w-4" />}
-              onClick={() => setForm("deck")}
-            >
-              Contribute a flashcard deck
-            </Button>
-            <Button icon={<Icon.Plus className="h-4 w-4" />} onClick={() => setForm("question")}>
-              Contribute a question
-            </Button>
-          </div>
+          <Button icon={<Icon.Plus className="h-4 w-4" />} onClick={() => setFormOpen(true)}>
+            Contribute a question
+          </Button>
         }
-      />
-      <Tabs
-        tabs={["All", "Question", "Flashcard deck"]}
-        active={tab}
-        onChange={updateTab}
-        variant="underline"
       />
       <div className="card flex flex-wrap items-center gap-3 p-4">
         <Select
@@ -209,17 +156,12 @@ function ContributionList() {
             title={items.length ? "No contributions match these filters" : "No contributions yet"}
             message={
               items.length
-                ? "Try changing the type or review status filter."
-                : "Submit a practice question or a flashcard deck for review."
+                ? "Try changing the review status filter."
+                : "Submit a practice question for review."
             }
             action={
               items.length ? undefined : (
-                <div className="flex flex-wrap justify-center gap-2">
-                  <Button onClick={() => setForm("question")}>Contribute a question</Button>
-                  <Button variant="outline" onClick={() => setForm("deck")}>
-                    Contribute a flashcard deck
-                  </Button>
-                </div>
+                <Button onClick={() => setFormOpen(true)}>Contribute a question</Button>
               )
             }
           />
@@ -230,32 +172,20 @@ function ContributionList() {
             {pageItems.map((item) => (
               <li key={item.key} className="flex flex-wrap items-center gap-3 px-4 py-4 sm:px-5">
                 <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-light text-primary">
-                  {item.type === "deck" ? (
-                    <Icon.Layers className="h-5 w-5" />
-                  ) : (
-                    <Icon.FileText className="h-5 w-5" />
-                  )}
+                  <Icon.FileText className="h-5 w-5" />
                 </span>
                 <div className="min-w-[12rem] flex-1">
                   <button
                     type="button"
-                    onClick={() =>
-                      navigate(
-                        item.type === "deck"
-                          ? studentDeckPath(item.deckId!)
-                          : `${ROUTES.studentContributions}/${item.contributionId}`,
-                      )
-                    }
+                    onClick={() => navigate(`${ROUTES.studentContributions}/${item.contributionId}`)}
                     className="text-left text-sm font-semibold text-content hover:text-primary hover:underline"
                   >
                     {item.summary}
                   </button>
                   <p className="mt-1 text-xs text-content-subtle">
-                    {item.type === "deck"
-                      ? `Flashcard deck · ${item.cardCount ?? 0} cards · Created ${formatDate(item.createdAt)}`
-                      : `Question · Submitted ${formatDate(item.createdAt)}`}
+                    Question · Submitted {formatDate(item.createdAt)}
                     {item.reviewedAt &&
-                    ["ACCEPTED", "APPROVED", "REJECTED"].includes(item.status.toUpperCase())
+                    ["ACCEPTED", "REJECTED"].includes(item.status.toUpperCase())
                       ? ` · Reviewed ${formatDate(item.reviewedAt)}`
                       : ""}
                   </p>
@@ -264,15 +194,9 @@ function ContributionList() {
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() =>
-                    navigate(
-                      item.type === "deck"
-                        ? studentDeckPath(item.deckId!)
-                        : `${ROUTES.studentContributions}/${item.contributionId}`,
-                    )
-                  }
+                  onClick={() => navigate(`${ROUTES.studentContributions}/${item.contributionId}`)}
                 >
-                  {item.type === "deck" ? "Open deck" : "Details"}
+                  Details
                 </Button>
               </li>
             ))}
@@ -289,14 +213,9 @@ function ContributionList() {
         </div>
       )}
       <QuestionContributionModal
-        open={form === "question"}
-        onClose={() => setForm(null)}
+        open={formOpen}
+        onClose={() => setFormOpen(false)}
         onSaved={saved}
-      />
-      <SharedDeckContributionModal
-        open={form === "deck"}
-        onClose={() => setForm(null)}
-        onSubmitted={saved}
       />
     </div>
   );

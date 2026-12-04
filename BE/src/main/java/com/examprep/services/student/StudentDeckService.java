@@ -99,10 +99,10 @@ public class StudentDeckService {
         return module;
     }
 
-    /** A deck waiting for review may be deleted; a public one may not (other students study it). */
+    /** A public deck may not be deleted until it is made private first. */
     public void delete(Long userId, Long deckId) {
         Deck deck = ownedDeck(userId, deckId);
-        if (REVIEW_APPROVED.equals(deck.getReviewStatus())) throw locked();
+        if (Deck.VISIBILITY_PUBLIC.equals(deck.getVisibility())) throw locked();
         progress.deleteByDeck(deckId);
         cards.deleteByDeck(deckId);
         decks.delete(deck);
@@ -262,11 +262,8 @@ public class StudentDeckService {
 
     public PublishRequestView requestPublish(Long userId, Long deckId) {
         Deck deck = ownedDeck(userId, deckId);
-        if (REVIEW_APPROVED.equals(deck.getReviewStatus()) && Deck.VISIBILITY_PUBLIC.equals(deck.getVisibility())) {
+        if (Deck.VISIBILITY_PUBLIC.equals(deck.getVisibility())) {
             throw coded(ResponseCode.CONFLICT, "ALREADY_PUBLIC", "The deck is already public.");
-        }
-        if ("REJECTED".equals(deck.getReviewStatus())) {
-            throw coded(ResponseCode.CONFLICT, "MODERATION_BLOCKED", "This deck was removed by an administrator and cannot be published.");
         }
         if (cards.countByDeckDeckId(deckId) == 0) {
             throw new BaseException(ResponseCode.UNPROCESSABLE_VALIDATION_ERROR, "Add at least one card before publishing.");
@@ -274,6 +271,7 @@ public class StudentDeckService {
         deck.setIsPublic(true);
         deck.setVisibility(Deck.VISIBILITY_PUBLIC);
         deck.setReviewStatus(REVIEW_APPROVED);
+        deck.setReviewNote(null);
         deck.setSubmittedAt(Instant.now());
         decks.flush();
         return new PublishRequestView(deck.getDeckId(), deck.getVisibility(), deck.getReviewStatus(), deck.getSubmittedAt());
@@ -288,6 +286,7 @@ public class StudentDeckService {
             throw coded(ResponseCode.CONFLICT, "NOT_PUBLIC", "The deck is not currently public.");
         }
         deck.setReviewStatus("NONE");
+        deck.setReviewNote(null);
         deck.setIsPublic(false);
         deck.setVisibility(Deck.VISIBILITY_PRIVATE);
         deck.setSubmittedAt(null);
@@ -437,15 +436,15 @@ public class StudentDeckService {
         return deck;
     }
 
-    /** {@link #ownedDeck} whose content may change: not while it waits for review (withdraw first, FC-15), never once public. */
+    /** {@link #ownedDeck} whose content may change: not while public (make private first). */
     public Deck editableDeck(Long userId, Long deckId) {
         Deck deck = ownedDeck(userId, deckId);
-        if (REVIEW_PENDING.equals(deck.getReviewStatus()) || REVIEW_APPROVED.equals(deck.getReviewStatus())) throw locked();
+        if (Deck.VISIBILITY_PUBLIC.equals(deck.getVisibility())) throw locked();
         return deck;
     }
 
     private static BaseException locked() {
-        return coded(ResponseCode.CONFLICT, "DECK_LOCKED", "A deck waiting for review or already public cannot be changed.");
+        return coded(ResponseCode.CONFLICT, "DECK_LOCKED", "A public deck cannot be changed. Make it private first.");
     }
 
     /** Owner, a public deck, or a manager's course deck the caller is actively enrolled in. */

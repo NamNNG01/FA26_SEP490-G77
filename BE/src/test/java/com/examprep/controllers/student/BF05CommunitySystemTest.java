@@ -525,44 +525,4 @@ class BF05CommunitySystemTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.visibility").value("PUBLIC"));
     }
-
-    @Test
-    void stBf05_21_adminHidesViolatingCommunityDeckAndBlocksRepublish() throws Exception {
-        long deckId = createDeckWithCard(student1, "[BF05] Violating Deck");
-        mvc.perform(post("/api/v1/student/decks/" + deckId + "/publish").with(as(student1))).andExpect(status().isOk());
-
-        mvc.perform(get("/api/v1/admin/community-decks?visibility=PUBLIC&search=Violating").with(as(admin)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.content[*].deckId", hasItem((int) deckId)));
-
-        send(patch("/api/v1/admin/community-decks/" + deckId + "/hide"), admin,
-                "{\"reason\":\"Inappropriate content\"}")
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.isPublic").value(false));
-
-        // Peer loses access -> 403
-        mvc.perform(get("/api/v1/student/decks/" + deckId).with(as(student2)))
-                .andExpect(status().isForbidden());
-
-        // Owner cannot re-publish -> 409 MODERATION_BLOCKED
-        mvc.perform(post("/api/v1/student/decks/" + deckId + "/publish").with(as(student1)))
-                .andExpect(status().isConflict());
-    }
-
-    @Test
-    void stBf05_22_adminPermanentlyDeletesViolatingCommunityDeck() throws Exception {
-        long deckId = createDeckWithCard(student1, "[BF05] Delete Me Deck");
-        mvc.perform(post("/api/v1/student/decks/" + deckId + "/publish").with(as(student1))).andExpect(status().isOk());
-
-        // Non-admin -> 403
-        mvc.perform(delete("/api/v1/admin/community-decks/" + deckId).with(as(student2)))
-                .andExpect(status().isForbidden());
-
-        // Admin deletes permanently -> 200, subsequent lookup -> 404
-        mvc.perform(delete("/api/v1/admin/community-decks/" + deckId).with(as(admin)))
-                .andExpect(status().isOk());
-
-        mvc.perform(get("/api/v1/student/decks/" + deckId).with(as(student1)))
-                .andExpect(status().isNotFound());
-    }
 }

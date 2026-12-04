@@ -8,29 +8,23 @@ import {
   DECK_MODE_LABEL,
   type CodeLanguage,
   type DeckMode,
-  type ReviewStatus,
+  type DeckVisibility,
 } from "@/services/studentDeck.service";
 
 export const TEXTAREA_CLASS =
   "w-full rounded-[10px] border border-line bg-surface px-3 py-2 text-base text-content placeholder:text-content-placeholder transition-all focus:outline-none focus:ring-2 focus:ring-brand-600/20 focus:border-brand-600";
 export const CODE_TEXTAREA_CLASS = `${TEXTAREA_CLASS} font-mono text-sm leading-relaxed`;
 
-const REVIEW_BADGE: Record<
-  ReviewStatus,
-  { label: string; variant: "default" | "warning" | "success" | "danger"; icon: React.ReactNode }
+const VISIBILITY_BADGE: Record<
+  DeckVisibility,
+  { label: string; variant: "default" | "success"; icon: React.ReactNode }
 > = {
-  NONE: { label: "Private", variant: "default", icon: <Icon.Lock className="w-3 h-3" /> },
-  PENDING_REVIEW: {
-    label: "Pending review",
-    variant: "warning",
-    icon: <Icon.Clock className="w-3 h-3" />,
-  },
-  APPROVED: { label: "Public", variant: "success", icon: <Icon.Eye className="w-3 h-3" /> },
-  REJECTED: { label: "Rejected", variant: "danger", icon: <Icon.XCircle className="w-3 h-3" /> },
+  PRIVATE: { label: "Private", variant: "default", icon: <Icon.Lock className="w-3 h-3" /> },
+  PUBLIC: { label: "Public", variant: "success", icon: <Icon.Eye className="w-3 h-3" /> },
 };
 
-export function DeckStatusBadge({ status }: { status: ReviewStatus }) {
-  const b = REVIEW_BADGE[status] ?? REVIEW_BADGE.NONE;
+export function DeckStatusBadge({ visibility }: { visibility: DeckVisibility }) {
+  const b = VISIBILITY_BADGE[visibility] ?? VISIBILITY_BADGE.PRIVATE;
   return (
     <Badge size="sm" variant={b.variant}>
       {b.icon} {b.label}

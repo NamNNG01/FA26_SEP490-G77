@@ -7,19 +7,16 @@ import {
   questionTypeLabel,
   statusLabel,
   statusOf,
-  type Kind,
   type Row,
 } from "../../utils/contentReviewHelpers";
 
 interface BuildReviewColumnsArgs {
-  kind: Kind;
   studentNames: Map<string, string>;
   courseNameOf: (row: Row) => string;
   moduleNameOf: (row: Row) => string;
 }
 
 export function buildReviewTableColumns({
-  kind,
   studentNames,
   courseNameOf,
   moduleNameOf,
@@ -31,14 +28,11 @@ export function buildReviewTableColumns({
       width: "36%",
       render: (value) => {
         const row = value as Row;
-        const id = idOf(row, kind);
+        const id = idOf(row);
         const title = row.title || row.contentPreview || row.content || `Submission #${id}`;
-        const subtitle =
-          kind === "decks"
-            ? `${row.cardCount ?? 0} cards${row.moduleId != null || row.module?.title || row.module?.name || row.moduleName || row.moduleTitle ? ` · ${moduleNameOf(row)}` : ""}`
-            : row.questionType
-              ? questionTypeLabel(row.questionType)
-              : `Submission #${id}`;
+        const subtitle = row.questionType
+          ? questionTypeLabel(row.questionType)
+          : `Submission #${id}`;
         return (
           <div className="min-w-0">
             <p className="line-clamp-2 whitespace-normal font-medium text-content" title={title}>
@@ -99,8 +93,8 @@ export function buildReviewTableColumns({
       key: "status",
       label: "Status",
       render: (value) => {
-        const current = statusOf(value as Row, kind);
-        const variant = isPending(kind, current)
+        const current = statusOf(value as Row);
+        const variant = isPending(current)
           ? "warning"
           : current === "REJECTED"
             ? "danger"

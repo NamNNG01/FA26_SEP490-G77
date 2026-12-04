@@ -10,7 +10,6 @@ export function ManagerReviewPage() {
   const rev = useManagerReview();
 
   const columns = buildReviewTableColumns({
-    kind: rev.kind,
     studentNames: rev.studentNames,
     courseNameOf: rev.courseNameOf,
     moduleNameOf: rev.moduleNameOf,
@@ -22,8 +21,7 @@ export function ManagerReviewPage() {
         <div>
           <h1 className="text-2xl font-bold text-content">Content Review</h1>
           <p className="mt-1 text-sm text-content-subtle">
-            Review student questions and flashcard decks submitted for
-            publication.
+            Review student questions submitted for publication.
           </p>
         </div>
         <div className="rounded-lg bg-surface-muted px-3 py-2 text-sm text-content-secondary">
@@ -32,8 +30,6 @@ export function ManagerReviewPage() {
       </header>
 
       <ReviewFiltersBar
-        kind={rev.kind}
-        onSwitchKind={rev.switchKind}
         keyword={rev.keyword}
         onKeywordChange={rev.setKeyword}
         status={rev.status}
@@ -90,7 +86,7 @@ export function ManagerReviewPage() {
       <div className="card overflow-hidden">
         <Table
           columns={columns}
-          data={rev.rows.map((row) => ({ ...row, id: idOf(row, rev.kind) }))}
+          data={rev.rows.map((row) => ({ ...row, id: idOf(row) }))}
           perPage={20}
           unit="submissions"
           serverPagination={{
@@ -111,7 +107,6 @@ export function ManagerReviewPage() {
       </div>
 
       <ReviewDetailModal
-        kind={rev.kind}
         detail={rev.detail}
         detailLoading={rev.detailLoading}
         detailStatus={rev.detailStatus}
@@ -119,8 +114,6 @@ export function ManagerReviewPage() {
         isOwnSubmission={rev.isOwnSubmission}
         canReviewDetail={rev.canReviewDetail}
         busy={rev.busy}
-        cardsLoading={rev.cardsLoading}
-        deckCardPage={rev.deckCardPage}
         error={rev.error}
         rejecting={rev.rejecting}
         confirmingApproval={rev.confirmingApproval}
@@ -130,7 +123,7 @@ export function ManagerReviewPage() {
         courseNameOf={rev.courseNameOf}
         moduleNameOf={rev.moduleNameOf}
         onClose={rev.closeDetail}
-        onReloadItem={(row, cardPage) => void rev.open(row, cardPage)}
+        onReloadItem={(row) => void rev.open(row)}
         onReview={(decision) => void rev.review(decision)}
         onStartReject={() => {
           rev.setRejecting(true);

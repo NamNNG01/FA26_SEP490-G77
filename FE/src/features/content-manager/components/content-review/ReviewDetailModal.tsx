@@ -11,12 +11,10 @@ import {
   questionTypeLabel,
   REJECTION_TEMPLATES,
   statusLabel,
-  type Kind,
   type Row,
 } from "../../utils/contentReviewHelpers";
 
 interface ReviewDetailModalProps {
-  kind: Kind;
   detail: Row | null;
   detailLoading: boolean;
   detailStatus: string | null | undefined;
@@ -24,8 +22,6 @@ interface ReviewDetailModalProps {
   isOwnSubmission: boolean;
   canReviewDetail: boolean;
   busy: boolean;
-  cardsLoading: boolean;
-  deckCardPage: number;
   error: string;
   rejecting: boolean;
   confirmingApproval: boolean;
@@ -35,7 +31,7 @@ interface ReviewDetailModalProps {
   courseNameOf: (row: Row) => string;
   moduleNameOf: (row: Row) => string;
   onClose: () => void;
-  onReloadItem: (row: Row, cardPage?: number) => void;
+  onReloadItem: (row: Row) => void;
   onReview: (decision: "approve" | "reject") => void;
   onStartReject: () => void;
   onCancelReject: () => void;
@@ -45,7 +41,6 @@ interface ReviewDetailModalProps {
 }
 
 export function ReviewDetailModal({
-  kind,
   detail,
   detailLoading,
   detailStatus,
@@ -53,8 +48,6 @@ export function ReviewDetailModal({
   isOwnSubmission,
   canReviewDetail,
   busy,
-  cardsLoading,
-  deckCardPage,
   error,
   rejecting,
   confirmingApproval,
@@ -76,7 +69,7 @@ export function ReviewDetailModal({
     <Modal
       open={!!detail || detailLoading}
       onClose={onClose}
-      title={detail ? detail.title || `Submission #${idOf(detail, kind)}` : "Loading submission…"}
+      title={detail ? detail.title || `Submission #${idOf(detail)}` : "Loading submission…"}
       size="2xl"
       footer={
         detail && (
@@ -144,8 +137,8 @@ export function ReviewDetailModal({
               <Button
                 size="sm"
                 variant="outline"
-                disabled={detailLoading || cardsLoading || busy}
-                onClick={() => onReloadItem(detail, deckCardPage)}
+                disabled={detailLoading || busy}
+                onClick={() => onReloadItem(detail)}
               >
                 Reload item
               </Button>
@@ -154,13 +147,11 @@ export function ReviewDetailModal({
 
           <div className="flex flex-wrap items-center gap-2">
             <span
-              className={`rounded-full px-2.5 py-1 text-xs font-semibold ${isPending(kind, detailStatus) ? "bg-amber-50 text-amber-800" : detailStatus === "REJECTED" ? "bg-red-50 text-red-700" : "bg-green-50 text-green-700"}`}
+              className={`rounded-full px-2.5 py-1 text-xs font-semibold ${isPending(detailStatus) ? "bg-amber-50 text-amber-800" : detailStatus === "REJECTED" ? "bg-red-50 text-red-700" : "bg-green-50 text-green-700"}`}
             >
               {statusLabel(detailStatus || "")}
             </span>
-            <span className="text-xs text-content-secondary">
-              {kind === "decks" ? "Flashcard deck" : "Question contribution"}
-            </span>
+            <span className="text-xs text-content-secondary">Question contribution</span>
             <span className="ml-auto text-xs text-content-secondary">
               Version {detail.version ?? 0}
             </span>
@@ -214,19 +205,17 @@ export function ReviewDetailModal({
                   : "First submission"}
               </span>
             </p>
-            {kind === "contributions" && (
-              <p>
-                <span className="text-content-secondary">Type and difficulty</span>
-                <br />
-                <span className="font-medium text-content">
-                  {questionTypeLabel(detail.questionType || detail.type || "")} ·{" "}
-                  {difficultyLabel(detail.difficulty || "MEDIUM")}
-                </span>
-              </p>
-            )}
+            <p>
+              <span className="text-content-secondary">Type and difficulty</span>
+              <br />
+              <span className="font-medium text-content">
+                {questionTypeLabel(detail.questionType || detail.type || "")} ·{" "}
+                {difficultyLabel(detail.difficulty || "MEDIUM")}
+              </span>
+            </p>
           </div>
 
-          {kind === "contributions" && detail.contributor?.stats && (
+          {detail.contributor?.stats && (
             <section
               aria-label="Contributor history"
               className="grid grid-cols-3 gap-2 text-center text-sm"
@@ -281,144 +270,44 @@ export function ReviewDetailModal({
             </section>
           )}
 
-          {kind === "decks" ? (
-            <section className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-semibold text-content">Cards</h3>
-                <div className="flex items-center gap-3">
-                  <span className="text-xs text-content-secondary">
-                    {detail.cardCount ?? detail.cards?.totalElements ?? 0} total
-                  </span>
-                  {(detail.cards?.totalPages ?? 1) > 1 && (
-                    <div className="flex items-center gap-2">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={cardsLoading || deckCardPage <= 0}
-                        onClick={() => onReloadItem(detail, deckCardPage - 1)}
-                      >
-                        Previous
-                      </Button>
-                      <span className="text-xs text-content-secondary">
-                        Page {deckCardPage + 1} of {detail.cards.totalPages}
-                      </span>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={cardsLoading || deckCardPage + 1 >= detail.cards.totalPages}
-                        onClick={() => onReloadItem(detail, deckCardPage + 1)}
-                      >
-                        Next
-                      </Button>
-                    </div>
-                  )}
-                </div>
-              </div>
-              {cardsLoading && (
-                <p className="text-sm text-content-secondary" role="status">
-                  Loading cards…
-                </p>
-              )}
-              {(detail.cards?.content || []).map((card: Row) => (
-                <article key={card.cardId} className="rounded-lg border border-line p-4">
-                  <h4 className="mb-3 font-semibold text-content">Card {card.position ?? ""}</h4>
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div className="min-w-0">
-                      <h5 className="mb-1 text-xs font-semibold uppercase tracking-wide text-content-secondary">
-                        Front
-                      </h5>
-                      {card.frontText && (
-                        <p className="whitespace-pre-wrap break-words text-sm text-content">
-                          {card.frontText}
-                        </p>
-                      )}
-                      {card.frontImageUrl && (
-                        <ImageViewer
-                          src={card.frontImageUrl}
-                          alt="Flashcard front"
-                          className="mt-2"
-                        />
-                      )}
-                    </div>
-                    <div className="min-w-0">
-                      <h5 className="mb-1 text-xs font-semibold uppercase tracking-wide text-content-secondary">
-                        Back
-                      </h5>
-                      {card.backText && (
-                        <p className="whitespace-pre-wrap break-words text-sm text-content">
-                          {card.backText}
-                        </p>
-                      )}
-                      {card.backImageUrl && (
-                        <ImageViewer
-                          src={card.backImageUrl}
-                          alt="Flashcard back"
-                          className="mt-2"
-                        />
-                      )}
-                    </div>
-                  </div>
-                  {card.codeBody && (
-                    <div className="mt-3">
-                      <p className="mb-1 text-xs font-semibold text-content-secondary">
-                        Code{card.codeLanguage ? ` · ${card.codeLanguage}` : ""}
-                      </p>
-                      <pre className="overflow-auto rounded bg-surface-muted p-3 text-sm">
-                        <code>{card.codeBody}</code>
-                      </pre>
-                    </div>
-                  )}
-                  {card.hint && (
-                    <p className="mt-3 rounded bg-surface-muted p-3 text-sm text-content-secondary">
-                      <span className="font-medium text-content">Hint: </span>
-                      {card.hint}
-                    </p>
-                  )}
-                </article>
-              ))}
+          <section>
+            <h3 className="mb-2 text-sm font-semibold text-content">Submitted question</h3>
+            {questionDraft ? (
+              <QuestionForm
+                q={questionDraft}
+                index={0}
+                heading={detail.title || "Question preview"}
+                onChange={() => undefined}
+                showErrors={false}
+                readOnly
+              />
+            ) : (
+              <p className="whitespace-pre-wrap rounded-lg border border-line p-4 text-sm text-content">
+                {detail.question?.content || detail.content || detail.questionText || "—"}
+              </p>
+            )}
+          </section>
+          {detail.mediaUrl && (
+            <section>
+              <h3 className="mb-2 text-sm font-semibold text-content">Question image</h3>
+              <ImageViewer src={detail.mediaUrl} alt="Question attachment" />
             </section>
-          ) : (
-            <>
-              <section>
-                <h3 className="mb-2 text-sm font-semibold text-content">Submitted question</h3>
-                {questionDraft ? (
-                  <QuestionForm
-                    q={questionDraft}
-                    index={0}
-                    heading={detail.title || "Question preview"}
-                    onChange={() => undefined}
-                    showErrors={false}
-                    readOnly
-                  />
-                ) : (
-                  <p className="whitespace-pre-wrap rounded-lg border border-line p-4 text-sm text-content">
-                    {detail.question?.content || detail.content || detail.questionText || "—"}
-                  </p>
-                )}
-              </section>
-              {detail.mediaUrl && (
-                <section>
-                  <h3 className="mb-2 text-sm font-semibold text-content">Question image</h3>
-                  <ImageViewer src={detail.mediaUrl} alt="Question attachment" />
-                </section>
-              )}
-              {detail.group && (
-                <p className="rounded-lg bg-surface-muted p-3 text-sm text-content-secondary">
-                  Question group:{" "}
-                  <span className="font-medium text-content">
-                    {detail.group.title || detail.group.name || `#${detail.group.id}`}
-                  </span>
-                </p>
-              )}
-              {detail.sourceReference && (
-                <section>
-                  <h3 className="mb-2 text-sm font-semibold text-content">Source reference</h3>
-                  <p className="whitespace-pre-wrap rounded-lg bg-surface-muted p-3 text-sm text-content-secondary">
-                    {detail.sourceReference}
-                  </p>
-                </section>
-              )}
-            </>
+          )}
+          {detail.group && (
+            <p className="rounded-lg bg-surface-muted p-3 text-sm text-content-secondary">
+              Question group:{" "}
+              <span className="font-medium text-content">
+                {detail.group.title || detail.group.name || `#${detail.group.id}`}
+              </span>
+            </p>
+          )}
+          {detail.sourceReference && (
+            <section>
+              <h3 className="mb-2 text-sm font-semibold text-content">Source reference</h3>
+              <p className="whitespace-pre-wrap rounded-lg bg-surface-muted p-3 text-sm text-content-secondary">
+                {detail.sourceReference}
+              </p>
+            </section>
           )}
 
           {!!detail.history?.length && (
@@ -451,7 +340,7 @@ export function ReviewDetailModal({
             <p className="rounded-lg bg-surface-muted p-3 text-sm text-content-secondary">
               {isOwnSubmission
                 ? "You cannot review your own submission."
-                : `This item is ${isPending(kind, detailStatus) ? "not available for review by your account" : statusLabel(detailStatus || "").toLowerCase()}.`}
+                : `This item is ${isPending(detailStatus) ? "not available for review by your account" : statusLabel(detailStatus || "").toLowerCase()}.`}
             </p>
           )}
 

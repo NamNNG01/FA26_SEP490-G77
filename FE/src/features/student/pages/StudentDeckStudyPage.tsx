@@ -20,7 +20,7 @@ import {
   type ViewerView,
 } from "@/services/studentDeck.service";
 import { cacheGeneration, getCached, invalidateCached, setCached } from "@/hooks/useCachedQuery";
-import { LoadError, STUDENT_PAGE_CLASS, formatDateTime } from "../components/studentUi";
+import { LoadError, STUDENT_PAGE_CLASS } from "../components/studentUi";
 import type { DeckStudyState } from "../components/DeckCard";
 import {
   CardFace,
@@ -67,10 +67,9 @@ type Dialog =
 
 /** Reasons the BE refuses a deck action, in words. */
 const CONFLICT_MESSAGE: Record<string, string> = {
-  DECK_LOCKED: "This deck is under review or public, so it can't be changed.",
-  ALREADY_PENDING_REVIEW: "This deck is already waiting for review.",
+  DECK_LOCKED: "This deck is public, so it can't be changed. Make it private first.",
   ALREADY_PUBLIC: "This deck is already public.",
-  NOT_PENDING_REVIEW: "This deck is not waiting for review.",
+  NOT_PUBLIC: "This deck is not currently public.",
 };
 
 /**
@@ -188,8 +187,8 @@ function DeckPage() {
   }, [deckId, toast]);
 
   const isOwner = Boolean(deck?.isOwner);
-  const editable = isOwner && deck != null && isDeckEditable(deck.reviewStatus);
-  const deletable = isOwner && deck != null && isDeckDeletable(deck.reviewStatus);
+  const editable = isOwner && deck != null && isDeckEditable(deck.visibility);
+  const deletable = isOwner && deck != null && isDeckDeletable(deck.visibility);
   const backTab = state?.tab ?? (isOwner ? "mine" : "course");
   const flashcardsUrl = `${ROUTES.studentFlashcards}?tab=${backTab}`;
 
@@ -315,7 +314,7 @@ function DeckPage() {
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
               <DeckModeBadge mode={deck.mode} />
-              {isOwner && <DeckStatusBadge status={deck.reviewStatus} />}
+              {isOwner && <DeckStatusBadge visibility={deck.visibility} />}
             </div>
             <h1 className="text-[clamp(1.25rem,1.1rem+0.6vw,1.5rem)] font-bold text-content break-words">
               {deck.title}
@@ -342,31 +341,7 @@ function DeckPage() {
             </div>
           )}
 
-          {isOwner && deck.reviewStatus === "REJECTED" && (
-            <div className="rounded-[10px] border border-danger-line bg-danger-light p-3 text-sm space-y-1">
-              <p className="flex items-center gap-2 font-semibold text-danger">
-                <Icon.XCircle className="w-4 h-4" /> Your request to make this deck public was
-                rejected
-              </p>
-              {deck.reviewNote && (
-                <p className="text-content whitespace-pre-line">{deck.reviewNote}</p>
-              )}
-              <p className="text-content-soft text-xs">
-                Fix the deck, then resubmit it for review.
-              </p>
-            </div>
-          )}
-          {isOwner && deck.reviewStatus === "PENDING_REVIEW" && (
-            <div className="rounded-[10px] border border-warning-line bg-warning-light p-3 text-sm text-warning flex items-start gap-2">
-              <Icon.Clock className="w-4 h-4 flex-shrink-0 mt-0.5" />
-              <span>
-                Waiting for review
-                {deck.submittedAt ? ` since ${formatDateTime(deck.submittedAt)}` : ""}. Editing is
-                locked — withdraw the request to make changes.
-              </span>
-            </div>
-          )}
-          {isOwner && deck.reviewStatus === "APPROVED" && (
+          {isOwner && deck.visibility === "PUBLIC" && (
             <div className="rounded-[10px] border border-success-line bg-success-light p-3 text-sm text-success flex items-start gap-2">
               <Icon.Eye className="w-4 h-4 flex-shrink-0 mt-0.5" />
               <span>This deck is public.</span>
@@ -418,70 +393,62 @@ function DeckPage() {
               </Button>
             </div>
           )}
-          {isOwner &&
-            (editable ||
-              deletable ||
-              deck.visibility === "PUBLIC" ||
-              deck.reviewStatus === "PENDING_REVIEW") && (
-              <div
-                className={`grid grid-cols-2 gap-2 ${deck.cardCount > 0 ? "border-t border-line pt-3" : ""}`}
-              >
-                {editable && (
-                  <>
-                    <Button
-                      className="col-span-2"
-                      variant="outline"
-                      icon={<Icon.Upload className="w-4 h-4" />}
-                      loading={busy}
-                      onClick={() =>
-                        act(async () => {
-                          const res = await studentDeckService.requestPublish(deckId);
-                          setDeck((d) =>
-                            d
-                              ? {
-                                  ...d,
-                                  reviewStatus: res.reviewStatus,
-                                  visibility: res.visibility,
-                                  submittedAt: res.submittedAt,
-                                }
-                              : d,
-                          );
-                          toast.success("Published to Community.");
-                        }, "Could not publish deck.")
-                      }
-                      disabled={busy || deck.cardCount === 0 || deck.reviewStatus === "REJECTED"}
-                      title={
-                        deck.reviewStatus === "REJECTED"
-                          ? "This deck was removed by an administrator"
-                          : deck.cardCount === 0
-                            ? "Add at least one card first"
-                            : "Share this deck publicly in Community"
-                      }
-                    >
-                      {deck.reviewStatus === "REJECTED"
-                        ? "Removed by Admin"
-                        : "Publish to Community"}
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      icon={<Icon.Edit className="w-4 h-4" />}
-                      onClick={() => setDialog({ kind: "edit" })}
-                    >
-                      Edit
-                    </Button>
-                  </>
-                )}
-                {(deck.visibility === "PUBLIC" || deck.reviewStatus === "PENDING_REVIEW") && (
+          {isOwner && (editable || deletable || deck.visibility === "PUBLIC") && (
+            <div
+              className={`grid grid-cols-2 gap-2 ${deck.cardCount > 0 ? "border-t border-line pt-3" : ""}`}
+            >
+              {editable && (
+                <>
                   <Button
                     className="col-span-2"
                     variant="outline"
-                    icon={<Icon.RefreshCw className="w-4 h-4" />}
-                    onClick={() => setDialog({ kind: "withdraw" })}
+                    icon={<Icon.Upload className="w-4 h-4" />}
+                    loading={busy}
+                    onClick={() =>
+                      act(async () => {
+                        const res = await studentDeckService.requestPublish(deckId);
+                        setDeck((d) =>
+                          d
+                            ? {
+                                ...d,
+                                reviewStatus: res.reviewStatus,
+                                visibility: res.visibility,
+                                submittedAt: res.submittedAt,
+                              }
+                            : d,
+                        );
+                        toast.success("Published to Community.");
+                      }, "Could not publish deck.")
+                    }
+                    disabled={busy || deck.cardCount === 0}
+                    title={
+                      deck.cardCount === 0
+                        ? "Add at least one card first"
+                        : "Share this deck publicly in Community"
+                    }
                   >
-                    Make Private
+                    Publish to Community
                   </Button>
-                )}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    icon={<Icon.Edit className="w-4 h-4" />}
+                    onClick={() => setDialog({ kind: "edit" })}
+                  >
+                    Edit
+                  </Button>
+                </>
+              )}
+              {deck.visibility === "PUBLIC" && (
+                <Button
+                  className="col-span-2"
+                  variant="outline"
+                  icon={<Icon.RefreshCw className="w-4 h-4" />}
+                  onClick={() => setDialog({ kind: "withdraw" })}
+                >
+                  Make Private
+                </Button>
+              )}
                 {deletable && (
                   <Button
                     variant="ghost"

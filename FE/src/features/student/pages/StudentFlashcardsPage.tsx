@@ -485,7 +485,7 @@ export function StudentFlashcardsPage() {
                         <FlashDeckCard
                           key={d.deckId}
                           deck={
-                            isMine(d) ? { ...d, ownerName: null } : { ...d, reviewStatus: null }
+                            isMine(d) ? { ...d, ownerName: null } : { ...d, visibility: null }
                           }
                           onOpen={() => openDeck(d, isMine(d))}
                           bookmarked
@@ -540,7 +540,7 @@ export function StudentFlashcardsPage() {
                             {courseGroup.decks.map((d) => (
                               <FlashDeckCard
                                 key={d.deckId}
-                                deck={{ ...d, reviewStatus: null }}
+                                deck={{ ...d, visibility: null }}
                                 onOpen={() => openDeck(d, false)}
                                 bookmarked={bookmarkedIds?.has(d.deckId)}
                                 onToggleBookmark={
@@ -567,7 +567,7 @@ export function StudentFlashcardsPage() {
                           key={d.deckId}
                           deck={{
                             ...d,
-                            reviewStatus: null,
+                            visibility: null,
                             ownerName: d.ownerName ? `Community · ${d.ownerName}` : "Community",
                           }}
                           onOpen={() => openDeck(d, isMine(d))}

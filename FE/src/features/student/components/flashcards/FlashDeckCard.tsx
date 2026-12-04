@@ -2,7 +2,7 @@ import React from "react";
 import { Icon } from "@/assets/icons";
 import { Progress } from "@/components/ui/Progress";
 import { Skeleton } from "@/components/ui/Skeleton";
-import type { DeckMode, ReviewStatus } from "@/services/studentDeck.service";
+import type { DeckMode, DeckVisibility } from "@/services/studentDeck.service";
 import { DeckModeBadge, DeckStatusBadge, plural } from "./flashcardUi";
 
 export interface FlashDeckCardData {
@@ -13,7 +13,7 @@ export interface FlashDeckCardData {
   learnedCount: number;
   mode?: DeckMode | null;
   /** Pass for the student's own decks only; null hides the badge. */
-  reviewStatus?: ReviewStatus | null;
+  visibility?: DeckVisibility | null;
   /** Pass for other people's decks only ("by …"). */
   ownerName?: string | null;
   courseTitle?: string | null;
@@ -95,9 +95,9 @@ export function FlashDeckCard({
                   <DeckModeBadge mode={deck.mode!} />
                 </span>
               )}
-              {deck.reviewStatus && (
+              {deck.visibility && (
                 <span className="flex-shrink-0">
-                  <DeckStatusBadge status={deck.reviewStatus} />
+                  <DeckStatusBadge visibility={deck.visibility} />
                 </span>
               )}
             </div>

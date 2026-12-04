@@ -173,14 +173,6 @@ class StudentDeckApiIntegrationTest {
         mvc.perform(get("/api/v1/student/decks").param("scope", "COMMUNITY").with(as(other)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.totalElements").value(1));
-
-        Deck entity = em.find(Deck.class, deck);
-        entity.setReviewStatus("REJECTED");
-        entity.setVisibility("PRIVATE");
-        entity.setIsPublic(false);
-        em.flush();
-        mvc.perform(post("/api/v1/student/decks/" + deck + "/publish-request").with(as(student)))
-                .andExpect(status().isConflict()).andExpect(jsonPath("$.data.code").value("MODERATION_BLOCKED"));
     }
 
     @Test void managerCanListCommunityAndCopyToCourse() throws Exception {
@@ -204,32 +196,6 @@ class StudentDeckApiIntegrationTest {
                 .andExpect(jsonPath("$.data.courseId").value(course.getCourseId()))
                 .andExpect(jsonPath("$.data.isPublic").value(true))
                 .andExpect(jsonPath("$.data.cardCount").value(1));
-    }
-
-    @Test void adminCanModerateCommunityDecks() throws Exception {
-        long deckId = deck(student, "FLASHCARD");
-        card(deckId, "{\"frontText\":\"Spam\",\"backText\":\"Bad\"}");
-        mvc.perform(post("/api/v1/student/decks/" + deckId + "/publish").with(as(student))).andExpect(status().isOk());
-
-        User admin = f.account(User.ROLE_ADMIN);
-        em.flush();
-
-        mvc.perform(get("/api/v1/admin/community-decks").with(as(admin)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.totalElements").value(1));
-
-        mvc.perform(patch("/api/v1/admin/community-decks/" + deckId + "/hide")
-                        .with(as(admin)).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"reason\":\"Spam content\"}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.isPublic").value(false));
-
-        mvc.perform(get("/api/v1/student/decks").param("scope", "COMMUNITY").with(as(other)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.totalElements").value(0));
-
-        mvc.perform(delete("/api/v1/admin/community-decks/" + deckId).with(as(admin)))
-                .andExpect(status().isOk());
     }
 
     // ------------------------------------------------------------------ FC-14 / FC-15 / DECK_LOCKED

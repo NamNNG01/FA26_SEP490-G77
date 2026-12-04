@@ -258,10 +258,10 @@ export const CODE_LANGUAGE_LABEL: Record<CodeLanguage, string> = {
   CPP: "C++",
 };
 
-/** A deck under review or public can't be changed (docs/notes/student-flashcards-be-gaps-2026-10-29.md §4). */
-export const isDeckEditable = (status: ReviewStatus) => status === "NONE" || status === "REJECTED";
-/** Public decks can't be deleted — other students may be studying them. */
-export const isDeckDeletable = (status: ReviewStatus) => status !== "APPROVED";
+/** A public deck can't be edited or deleted directly — make it private first. */
+export const isDeckEditable = (visibility: DeckVisibility) => visibility !== "PUBLIC";
+/** Public decks can't be deleted directly — make them private first. */
+export const isDeckDeletable = (visibility: DeckVisibility) => visibility !== "PUBLIC";
 
 /** FC-13 list item → the DeckView the deck page starts from. */
 export const deckViewFromListItem = (d: DeckListItem, isOwner: boolean): StudentDeckView => ({
@@ -301,7 +301,7 @@ export function apiStatus(err: unknown): number | null {
   return (err as HttpError | null)?.response?.status ?? null;
 }
 
-/** `data.code` of a BE error (ALREADY_EXISTS, DECK_LOCKED, ALREADY_PENDING_REVIEW, …). */
+/** `data.code` of a BE error (ALREADY_EXISTS, DECK_LOCKED, ALREADY_PUBLIC, …). */
 export function apiErrorCode(err: unknown): string | null {
   return (err as HttpError | null)?.response?.data?.data?.code ?? null;
 }

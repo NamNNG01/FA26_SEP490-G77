@@ -174,8 +174,8 @@ public class CardImportService {
     private int insertChunk(Long importId, List<Row> chunk, List<ErrorRow> errors, int progress) {
         CardImport job = imports.findById(importId).orElseThrow();
         Deck deck = deckRepository.findForUpdate(job.getDeckId()).orElseThrow();
-        if ("PENDING_REVIEW".equals(deck.getReviewStatus()) || "APPROVED".equals(deck.getReviewStatus())) {
-            throw new IllegalStateException("Deck is locked by review status " + deck.getReviewStatus());
+        if (Deck.VISIBILITY_PUBLIC.equals(deck.getVisibility())) {
+            throw new IllegalStateException("Public deck is locked for card import");
         }
         int position = cards.maxPosition(deck.getDeckId());
         List<Flashcard> valid = new ArrayList<>();

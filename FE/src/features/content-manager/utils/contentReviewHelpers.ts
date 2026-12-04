@@ -2,7 +2,6 @@ import { courseService } from "@/services/course.service";
 import { fromDetail, type QuestionDraft } from "@/features/question/model";
 import type { QuestionDetail } from "@/services/question.service";
 
-export type Kind = "contributions" | "decks";
 export type Row = Record<string, any>;
 
 export const QUESTION_TYPES = [
@@ -34,11 +33,9 @@ export const unwrap = (response: any) => {
   return response.data;
 };
 
-export const idOf = (row: Row, kind: Kind) =>
-  kind === "contributions" ? row.contributionId : row.deckId;
+export const idOf = (row: Row) => row.contributionId;
 
-export const statusOf = (row: Row, kind: Kind) =>
-  kind === "contributions" ? row.status : row.reviewStatus;
+export const statusOf = (row: Row) => row.status;
 
 export const questionTypeLabel = (value: string) =>
   (
@@ -60,37 +57,30 @@ export const statusLabel = (value: string) =>
   (
     {
       PENDING: "Pending",
-      PENDING_REVIEW: "Pending",
       ACCEPTED: "Accepted",
-      APPROVED: "Approved",
+      APPROVED: "Accepted",
       REJECTED: "Rejected",
       ALL: "All statuses",
     } as Record<string, string>
   )[value] || value;
 
-export const collectionPath = (kind: Kind) =>
-  kind === "contributions" ? "/manager/contributions" : "/manager/decks/review";
+export const collectionPath = () => "/manager/contributions";
 
-export const detailPath = (kind: Kind, id: number | string) => `${collectionPath(kind)}/${id}`;
+export const detailPath = (id: number | string) => `${collectionPath()}/${id}`;
 
-export const actionPath = (kind: Kind, id: number | string, decision: "approve" | "reject") =>
-  `${detailPath(kind, id)}/${decision}`;
+export const actionPath = (id: number | string, decision: "approve" | "reject") =>
+  `${detailPath(id)}/${decision}`;
 
-export const isPending = (kind: Kind, status: string | null | undefined) =>
-  status === (kind === "contributions" ? "PENDING" : "PENDING_REVIEW");
+export const isPending = (status: string | null | undefined) => status === "PENDING";
 
-export const apiStatus = (kind: Kind, status: string) => {
-  if (status === "PENDING" || status === "PENDING_REVIEW") {
-    return kind === "contributions" ? "PENDING" : "PENDING_REVIEW";
-  }
-  if (status === "APPROVED" || status === "ACCEPTED") {
-    return kind === "contributions" ? "ACCEPTED" : "APPROVED";
-  }
+export const apiStatus = (status: string) => {
+  if (status === "PENDING" || status === "PENDING_REVIEW") return "PENDING";
+  if (status === "APPROVED" || status === "ACCEPTED") return "ACCEPTED";
   return status;
 };
 
-export const decisionMessage = (decision: "approve" | "reject", kind: Kind) =>
-  `${kind === "decks" ? "Flashcard deck" : "Question contribution"} ${decision === "approve" ? (kind === "decks" ? "approved" : "accepted") : "rejected"}.`;
+export const decisionMessage = (decision: "approve" | "reject") =>
+  `Question contribution ${decision === "approve" ? "accepted" : "rejected"}.`;
 
 export const errorDetails = (error: any) => error?.response?.data?.data ?? error?.data ?? {};
 

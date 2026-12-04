@@ -28,16 +28,10 @@ class ManagerReviewIntegrationTest {
     private ContributionReviewService contributionReviewService;
 
     @Autowired
-    private DeckReviewService deckReviewService;
-
-    @Autowired
     private EntityManager em;
 
     @Autowired
     private QuestionContributionRepository contributionRepository;
-
-    @Autowired
-    private DeckRepository deckRepository;
 
     @Autowired
     private QuestionRepository questionRepository;
@@ -218,33 +212,5 @@ class ManagerReviewIntegrationTest {
         assertThrows(ReviewException.class, () ->
             contributionReviewService.approve(manager, savedContrib.getContributionId(), 0L, "Self")
         );
-    }
-
-    @Test
-    void testApproveDeck_setsPublicAndCourseVisibility() {
-        Deck deck = Deck.builder()
-                .user(student)
-                .course(course)
-                .title("Java Deck")
-                .isPublic(false)
-                .reviewStatus("PENDING_REVIEW")
-                .submittedAt(java.time.Instant.now())
-                .version(0L)
-                .build();
-        final Deck savedDeck = deckRepository.save(deck);
-
-        Flashcard card = Flashcard.builder()
-                .deck(savedDeck)
-                .frontText("Front")
-                .backText("Back")
-                .position(1)
-                .build();
-        em.persist(card);
-        em.flush();
-
-        Map<String, Object> result = deckReviewService.approve(manager, savedDeck.getDeckId(), 0L, "Approved");
-        assertEquals("APPROVED", result.get("reviewStatus"));
-        assertEquals(true, result.get("isPublic"));
-        assertEquals(Deck.VISIBILITY_PUBLIC, result.get("visibility"));
     }
 }

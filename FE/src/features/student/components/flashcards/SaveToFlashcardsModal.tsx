@@ -80,7 +80,7 @@ export function SaveToFlashcardsModal({
       .then((all) => {
         if (off) return;
         const editable = all.filter(
-          (d) => d.mode === "FLASHCARD" && isDeckEditable(d.reviewStatus),
+          (d) => d.mode === "FLASHCARD" && isDeckEditable(d.visibility),
         );
         setDecks(editable);
         if (editable.length > 0) setSelected(editable[0].deckId);

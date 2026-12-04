@@ -25,7 +25,6 @@ import {
   isPending,
   statusOf,
   unwrap,
-  type Kind,
   type Row,
 } from "../utils/contentReviewHelpers";
 
@@ -33,16 +32,13 @@ export function useManagerReview() {
   const toast = useToast();
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
-  const [kind, setKind] = useState<Kind>(
-    params.get("kind") === "decks" ? "decks" : "contributions",
-  );
   const [rows, setRows] = useState<Row[]>([]);
   const [detail, setDetail] = useState<Row | null>(null);
   const [questionDraft, setQuestionDraft] = useState<QuestionDraft | null>(null);
   const [pageData, setPageData] = useState<any>({ page: 0, totalPages: 0, totalElements: 0 });
   const [status, setStatus] = useState(() => {
     const value = params.get("status") || "PENDING";
-    return apiStatus(params.get("kind") === "decks" ? "decks" : "contributions", value);
+    return apiStatus(value);
   });
   const [keyword, setKeyword] = useState(params.get("keyword") || "");
   const [courseId, setCourseId] = useState(params.get("courseId") || "");
@@ -65,8 +61,6 @@ export function useManagerReview() {
   const [approveNote, setApproveNote] = useState("");
   const [confirmingApproval, setConfirmingApproval] = useState(false);
   const [rejecting, setRejecting] = useState(false);
-  const [deckCardPage, setDeckCardPage] = useState(0);
-  const [cardsLoading, setCardsLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -85,15 +79,15 @@ export function useManagerReview() {
         const query = new URLSearchParams({
           page: String(nextPage),
           size: "20",
-          status: apiStatus(kind, status),
+          status: apiStatus(status),
           sort: "submittedAt,asc",
         });
         if (keyword.trim()) query.set("keyword", keyword.trim());
         if (courseId) query.set("courseId", courseId);
         if (moduleId) query.set("moduleId", moduleId);
         if (contributorId) query.set("contributorId", contributorId);
-        if (kind === "contributions" && questionType) query.set("questionType", questionType);
-        if (kind === "contributions" && difficulty) query.set("difficulty", difficulty);
+        if (questionType) query.set("questionType", questionType);
+        if (difficulty) query.set("difficulty", difficulty);
         if (submittedFrom) query.set("submittedFrom", new Date(submittedFrom).toISOString());
         if (submittedTo) {
           query.set(
@@ -101,7 +95,7 @@ export function useManagerReview() {
             new Date(new Date(submittedTo).getTime() + 60_000).toISOString(),
           );
         }
-        const url = quiet ? lastQueryUrl.current! : `${collectionPath(kind)}?${query}`;
+        const url = quiet ? lastQueryUrl.current! : `${collectionPath()}?${query}`;
         if (!quiet) lastQueryUrl.current = url;
         const data = unwrap((await apiClient.get(url)).data);
         if (quiet && url !== lastQueryUrl.current) return [];
@@ -117,7 +111,6 @@ export function useManagerReview() {
       }
     },
     [
-      kind,
       status,
       keyword,
       courseId,
@@ -246,16 +239,15 @@ export function useManagerReview() {
 
   const syncUrl = (pageNumber = 0) => {
     const next: Record<string, string> = {
-      kind,
-      status: apiStatus(kind, status),
+      status: apiStatus(status),
       page: String(pageNumber),
     };
     if (keyword.trim()) next.keyword = keyword.trim();
     if (courseId) next.courseId = courseId;
     if (moduleId) next.moduleId = moduleId;
     if (contributorId) next.contributorId = contributorId;
-    if (kind === "contributions" && questionType) next.questionType = questionType;
-    if (kind === "contributions" && difficulty) next.difficulty = difficulty;
+    if (questionType) next.questionType = questionType;
+    if (difficulty) next.difficulty = difficulty;
     if (submittedFrom) next.submittedFrom = new Date(submittedFrom).toISOString();
     if (submittedTo) {
       next.submittedTo = new Date(new Date(submittedTo).getTime() + 60_000).toISOString();
@@ -266,7 +258,7 @@ export function useManagerReview() {
   useEffect(() => {
     syncUrl(0);
     load(0);
-  }, [kind, status]);
+  }, [status]);
 
   useEffect(() => {
     if (!keywordMountedRef.current) {
@@ -282,64 +274,40 @@ export function useManagerReview() {
 
   useAutoRefresh(() => void load(0, true));
 
-  const switchKind = (tab: Kind) => {
-    setKind(tab);
-    setStatus((current) =>
-      current === "ALL" || current === "REJECTED"
-        ? current
-        : current === "APPROVED" || current === "ACCEPTED"
-          ? apiStatus(tab, current)
-          : tab === "decks"
-            ? "PENDING_REVIEW"
-            : "PENDING",
-    );
-    if (tab === "decks") {
-      setQuestionType("");
-      setDifficulty("");
-    }
-  };
-
-  const open = async (row: Row, cardPage = 0) => {
-    if (kind === "decks" && detail?.deckId === idOf(row, kind)) setCardsLoading(true);
-    else setDetailLoading(true);
-    setOpeningId(idOf(row, kind));
-    if (kind !== "decks" || detail?.deckId !== idOf(row, kind)) setDetail(null);
+  const open = async (row: Row) => {
+    setDetailLoading(true);
+    setOpeningId(idOf(row));
+    setDetail(null);
     setQuestionDraft(null);
     setError("");
     try {
-      const query = kind === "decks" ? `?cardPage=${cardPage}&cardSize=50` : "";
-      let data = unwrap((await apiClient.get(`${detailPath(kind, idOf(row, kind))}${query}`)).data);
-      if (kind === "contributions") {
-        const contribId =
-          data.contributorId ??
-          data.contributor?.userId ??
-          data.contributor?.id ??
-          row.contributor?.userId ??
-          row.contributor?.id ??
-          row.contributorId;
-        const knownName =
-          data.owner?.fullName ||
-          data.contributor?.fullName ||
-          data.contributor?.displayName ||
-          data.contributor?.name ||
-          data.contributorName ||
-          students.find((student) => String(student.userId) === String(contribId))?.fullName;
-        const fetchedName =
-          !knownName && data.courseId && contribId
-            ? await findContributorName(data.courseId, contribId).catch(() => undefined)
-            : undefined;
-        data = {
-          ...data,
-          contributorName:
-            knownName ||
-            fetchedName ||
-            (contribId ? `Contributor #${contribId}` : "Unknown contributor"),
-        };
-        setQuestionDraft(contributionQuestionDraft(data));
-      } else {
-        setQuestionDraft(null);
-        setDeckCardPage(data.cards?.page ?? cardPage);
-      }
+      let data = unwrap((await apiClient.get(detailPath(idOf(row)))).data);
+      const contribId =
+        data.contributorId ??
+        data.contributor?.userId ??
+        data.contributor?.id ??
+        row.contributor?.userId ??
+        row.contributor?.id ??
+        row.contributorId;
+      const knownName =
+        data.owner?.fullName ||
+        data.contributor?.fullName ||
+        data.contributor?.displayName ||
+        data.contributor?.name ||
+        data.contributorName ||
+        students.find((student) => String(student.userId) === String(contribId))?.fullName;
+      const fetchedName =
+        !knownName && data.courseId && contribId
+          ? await findContributorName(data.courseId, contribId).catch(() => undefined)
+          : undefined;
+      data = {
+        ...data,
+        contributorName:
+          knownName ||
+          fetchedName ||
+          (contribId ? `Contributor #${contribId}` : "Unknown contributor"),
+      };
+      setQuestionDraft(contributionQuestionDraft(data));
       setDetail(data);
       setRejecting(false);
       setConfirmingApproval(false);
@@ -349,7 +317,6 @@ export function useManagerReview() {
       setError(errorMessage(e) || "Could not load item");
     } finally {
       setDetailLoading(false);
-      setCardsLoading(false);
       setOpeningId(null);
     }
   };
@@ -377,19 +344,19 @@ export function useManagerReview() {
     setBusy(true);
     setError("");
     try {
-      const id = idOf(detail, kind);
+      const id = idOf(detail);
       const payload =
         decision === "approve"
           ? { version: detail.version, note: approveNote.trim() }
           : { version: detail.version, reason: reason.trim() };
-      unwrap((await apiClient.post(actionPath(kind, id, decision), payload)).data);
-      toast.success(decisionMessage(decision, kind));
+      unwrap((await apiClient.post(actionPath(id, decision), payload)).data);
+      toast.success(decisionMessage(decision));
       setRejecting(false);
       setConfirmingApproval(false);
       setReason("");
       setApproveNote("");
-      setNotice(decisionMessage(decision, kind));
-      const currentIndex = rows.findIndex((row) => idOf(row, kind) === id);
+      setNotice(decisionMessage(decision));
+      const currentIndex = rows.findIndex((row) => idOf(row) === id);
       const remainingRows = await load(Number(params.get("page") || 0));
       const nextRow = remainingRows[Math.min(Math.max(currentIndex, 0), remainingRows.length - 1)];
       if (nextRow) void open(nextRow);
@@ -446,17 +413,17 @@ export function useManagerReview() {
     setDifficulty("");
     setSubmittedFrom("");
     setSubmittedTo("");
-    setParams({ kind, status, page: "0" }, { replace: true });
+    setParams({ status, page: "0" }, { replace: true });
     setBusy(true);
     setError("");
     try {
       const query = new URLSearchParams({
         page: "0",
         size: "20",
-        status: apiStatus(kind, status),
+        status: apiStatus(status),
         sort: "submittedAt,asc",
       });
-      const data = unwrap((await apiClient.get(`${collectionPath(kind)}?${query}`)).data);
+      const data = unwrap((await apiClient.get(`${collectionPath()}?${query}`)).data);
       setRows(data.content || []);
       setPageData(data);
       setDetail(null);
@@ -477,7 +444,7 @@ export function useManagerReview() {
   };
 
   const page = Number(pageData.page || 0);
-  const detailStatus = detail && statusOf(detail, kind);
+  const detailStatus = detail && statusOf(detail);
   const detailContributorId =
     detail?.contributor?.userId ??
     detail?.contributor?.id ??
@@ -487,7 +454,7 @@ export function useManagerReview() {
     detail?.userId;
   const isOwnSubmission =
     !!detail && detailContributorId != null && String(detailContributorId) === String(user?.userId);
-  const canReviewDetail = !!detail?.canReview && !isOwnSubmission && isPending(kind, detailStatus);
+  const canReviewDetail = !!detail?.canReview && !isOwnSubmission && isPending(detailStatus);
 
   const courseOptions = [
     { label: "All courses", value: "" },
@@ -544,8 +511,6 @@ export function useManagerReview() {
   };
 
   return {
-    kind,
-    switchKind,
     rows,
     detail,
     questionDraft,
@@ -582,8 +547,6 @@ export function useManagerReview() {
     setConfirmingApproval,
     rejecting,
     setRejecting,
-    deckCardPage,
-    cardsLoading,
     refreshing,
     error,
     setError,
