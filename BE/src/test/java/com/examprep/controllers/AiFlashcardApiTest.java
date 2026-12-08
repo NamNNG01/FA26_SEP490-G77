@@ -154,6 +154,21 @@ public class AiFlashcardApiTest {
 
     @Test
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void managerFlashcardsSettleAgainstTheMonthlyManagerBalance() throws Exception {
+        User manager = committedAccount(User.ROLE_COURSE_MANAGER);
+        long before = usage(manager).path("tokenRemaining").asLong();
+        when(aiClient.complete(any())).thenReturn(AiResponse.builder()
+                .text("{\"cards\":[{\"frontText\":\"Term\",\"backText\":\"Definition\"}]}")
+                .inputTokens(120).outputTokens(30).model("test").build());
+        long id = generate(manager);
+        JsonNode completed = await(manager, id, "COMPLETED");
+        assertEquals("MANAGER", logs.findById(id).orElseThrow().getBillingSource());
+        assertEquals(before - 150, completed.path("usage").path("remainingTokens").asLong());
+        assertEquals(before - 150, usage(manager).path("tokenRemaining").asLong());
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void generationFlowCompletesAndStoresCards() throws Exception {
         User student = committedAccount(User.ROLE_STUDENT);
         when(aiClient.complete(any())).thenReturn(AiResponse.builder()

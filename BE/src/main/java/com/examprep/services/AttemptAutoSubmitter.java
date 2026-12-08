@@ -1,6 +1,8 @@
 package com.examprep.services;
 
 import com.examprep.dto.attempt.Snapshots;
+import com.examprep.dto.attempt.AttemptResponses;
+import com.examprep.exceptions.ResourceConflictException;
 import com.examprep.entities.AttemptAnswer;
 import com.examprep.entities.Exam;
 import com.examprep.entities.ExamAttempt;
@@ -79,7 +81,8 @@ public class AttemptAutoSubmitter {
 
     /** True past {@code deadlineAt + 5s}: from then on the server refuses further saves. */
     public boolean isExpired(ExamAttempt attempt, Instant now) {
-        if (attempt == null) {
+        if (attempt == null || attempt.getDeadlineAt() == null
+                || !now.isAfter(attempt.getDeadlineAt().plusSeconds(EXPIRY_GRACE_SECONDS))) {
             return false;
         }
         String mode = attempt.getMode();
@@ -92,8 +95,7 @@ public class AttemptAutoSubmitter {
         if (exam != null && exam.getDurationMinutes() == null) {
             return false;
         }
-        return attempt.getDeadlineAt() != null
-                && now.isAfter(attempt.getDeadlineAt().plusSeconds(EXPIRY_GRACE_SECONDS));
+        return true;
     }
 
     public boolean codeJudgingInProgress(ExamAttempt attempt, Instant now) {
@@ -139,7 +141,14 @@ public class AttemptAutoSubmitter {
         }
     }
 
-    boolean close(Long attemptId, Long userId, Instant submittedAt, boolean expiredOnly,
+    AttemptResponses.Submitted submit(Long attemptId, Long userId, Instant submittedAt,
+                                      Consumer<List<AttemptAnswer>> applyDrafts) {
+        CloseStep step = close(attemptId, userId, submittedAt, false, applyDrafts);
+        if (step.deferred()) throw new ResourceConflictException("Code judging is already in progress");
+        return step.result();
+    }
+
+    private CloseStep close(Long attemptId, Long userId, Instant submittedAt, boolean expiredOnly,
                   Consumer<List<AttemptAnswer>> applyDrafts) {
         TransactionTemplate tx = new TransactionTemplate(transactionManager);
         CloseStep step = tx.execute(status -> prepareClose(attemptId, userId, submittedAt, expiredOnly,
@@ -156,7 +165,7 @@ public class AttemptAutoSubmitter {
                     ownerToken = step.token();
                 }
             }
-            return !step.deferred();
+            return step;
         } finally {
             if (ownerToken != null && (step == null || !step.done())) {
                 final UUID releaseToken = ownerToken;
@@ -169,7 +178,8 @@ public class AttemptAutoSubmitter {
         }
     }
 
-    private record CloseStep(boolean done, boolean deferred, UUID token, List<CodeAnswerJudge.Plan> plans) {}
+    private record CloseStep(boolean done, boolean deferred, UUID token, List<CodeAnswerJudge.Plan> plans,
+                             AttemptResponses.Submitted result) {}
 
     private void releaseJudgingIfOwned(Long attemptId, UUID ownerToken) {
         ExamAttempt attempt = attempts.lockById(attemptId).orElse(null);
@@ -190,7 +200,7 @@ public class AttemptAutoSubmitter {
         ExamAttempt attempt = attempts.lockById(attemptId).orElse(null);
         if (attempt == null) {
             if (userId == null) {
-                return new CloseStep(true, false, null, List.of());
+                return new CloseStep(true, false, null, List.of(), null);
             }
             throw new ResourceNotFoundException("Attempt not found");
         }
@@ -200,14 +210,15 @@ public class AttemptAutoSubmitter {
         }
         boolean expired = isExpired(attempt, submittedAt);
         if (!"IN_PROGRESS".equals(attempt.getStatus()) || (expiredOnly && !expired)) {
-            return new CloseStep(true, false, null, List.of());
+            return new CloseStep(true, false, null, List.of(),
+                    expiredOnly ? null : submitted(attempt, answers.findByAttemptIdOrdered(attemptId)));
         }
         if (ownerToken == null) {
             if (codeJudgingInProgress(attempt, Instant.now())) {
-                return new CloseStep(false, true, null, List.of());
+                return new CloseStep(false, true, null, List.of(), null);
             }
         } else if (!ownerToken.equals(attempt.getCodeJudgingToken())) {
-            return new CloseStep(false, true, null, List.of());
+            return new CloseStep(false, true, null, List.of(), null);
         }
 
         List<AttemptAnswer> rows = answers.findByAttemptIdOrdered(attemptId);
@@ -226,7 +237,7 @@ public class AttemptAutoSubmitter {
             attempt.setCodeJudgingToken(token);
             attempt.setCodeJudgingUntil(Instant.now().plusSeconds(CODE_JUDGING_LEASE_SECONDS));
             attempts.flush();
-            return new CloseStep(false, false, token, plans);
+            return new CloseStep(false, false, token, plans, null);
         }
         for (CodeAnswerJudge.Plan plan : plans) {
             AttemptAnswer row = rows.stream().filter(answer -> plan.questionId().equals(answer.getQuestion().getQuestionId()))
@@ -234,7 +245,7 @@ public class AttemptAutoSubmitter {
             judge.persist(row, plan, verdicts.get(plan.questionId()), Instant.now());
         }
         gradeAndClose(attempt, rows, submittedAt);
-        return new CloseStep(true, false, null, List.of());
+        return new CloseStep(true, false, null, List.of(), expiredOnly ? null : submitted(attempt, rows));
     }
 
     private BigDecimal maxScore(ExamAttempt attempt, List<AttemptAnswer> rows) {
@@ -282,15 +293,14 @@ public class AttemptAutoSubmitter {
                 continue;
             }
             JsonNode response = paperFactory.readResponse(row.getResponse());
-            Snapshots.DisplayQuestion display =
-                    paperFactory.read(row.getDisplaySnapshot(), Snapshots.DisplayQuestion.class);
-            // A legacy row without a display snapshot still has its question type on the live row.
-            String type = paperFactory.questionType(row, display);
+            boolean empty = AnswerResponseValidator.isEmpty(response);
+            String type = empty ? null : paperFactory.questionType(row,
+                    paperFactory.read(row.getDisplaySnapshot(), Snapshots.DisplayQuestion.class));
 
             // The addend for the running total: the unrounded score of this pass, or null while a
             // rubric answer waits for the AI worker. The row itself stores the 2-digit value.
             BigDecimal rawScore;
-            if (AnswerResponseValidator.isEmpty(response) || "CODE".equals(type)) {
+            if (empty || "CODE".equals(type)) {
                 rawScore = BigDecimal.ZERO;
                 row.setScoreEarned(rawScore);
                 row.setIsCorrect(false);
@@ -333,5 +343,37 @@ public class AttemptAutoSubmitter {
         attempt.setStatus(waitingForAi ? STATUS_SUBMITTED : STATUS_COMPLETED);
         attempt.setCodeJudgingToken(null);
         attempt.setCodeJudgingUntil(null);
+    }
+
+    private AttemptResponses.Submitted submitted(ExamAttempt attempt, List<AttemptAnswer> rows) {
+        Snapshots.ExamSnapshot exam = paperFactory.read(attempt.getExamSnapshot(), Snapshots.ExamSnapshot.class);
+        BigDecimal maxScore = exam != null && exam.maxScore() != null
+                ? exam.maxScore()
+                : (attempt.getExam() != null && attempt.getExam().getMaxScore() != null
+                        ? attempt.getExam().getMaxScore()
+                        : BigDecimal.ZERO);
+        BigDecimal totalWeight = BigDecimal.ZERO;
+        BigDecimal pendingWeight = BigDecimal.ZERO;
+        for (AttemptAnswer row : rows) {
+            BigDecimal weight = row.getWeightSnapshot();
+            if (weight == null || weight.signum() <= 0) {
+                continue;
+            }
+            totalWeight = totalWeight.add(weight);
+            if (row.getScoreEarned() == null) {
+                pendingWeight = pendingWeight.add(weight);
+            }
+        }
+        BigDecimal pendingPoints = AttemptScoring.output(
+                AttemptScoring.pendingPoints(pendingWeight, totalWeight, maxScore));
+        return new AttemptResponses.Submitted(
+                attempt.getAttemptId(),
+                attempt.getStatus(),
+                AttemptScoring.output(attempt.getTotalScore()),
+                pendingPoints,
+                AttemptScoring.output(maxScore),
+                attempt.getAutoSubmitted(),
+                attempt.getSubmittedAt(),
+                attempt.getTakeAs());
     }
 }

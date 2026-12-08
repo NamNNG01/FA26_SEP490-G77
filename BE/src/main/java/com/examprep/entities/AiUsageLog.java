@@ -56,7 +56,7 @@ public class AiUsageLog implements Serializable {
     @Column(name = "status", nullable = false, length = 10)
     private String status;
 
-    @Column(name = "error_message")
+    @Column(name = "error_message", columnDefinition = "text")
     private String errorMessage;
 
     @Column(name = "duration_ms")

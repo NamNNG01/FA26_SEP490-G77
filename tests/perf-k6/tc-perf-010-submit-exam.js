@@ -16,8 +16,10 @@ export const options = {
     },
   },
   thresholds: {
-    http_req_duration: ['p(95)<=3000'],
-    http_req_failed: ['rate<0.01'],
+    'http_req_duration{operation:submit}': ['p(95)<=3000'],
+    'http_req_failed{operation:submit}': ['rate<0.01'],
+    checks: ['rate==1'],
+    'http_reqs{operation:submit}': ['count==100'],
   },
   setupTimeout: '120s',
 };
@@ -62,16 +64,18 @@ export function setup() {
       attempts.push({ token: tokens[off + j], attemptId: id });
     }
   }
+  if (attempts.some(a => !a.token || !a.attemptId) || new Set(attempts.map(a => a.attemptId)).size !== VUS) {
+    throw new Error('Setup requires 100 distinct authenticated attempts on the configured exam.');
+  }
   return { attempts };
 }
 
 export default function (data) {
   const item = data.attempts[__VU - 1];
-  if (!item || !item.attemptId) return;
   const submitRes = http.post(
     `${BASE_URL}/api/v1/student/attempts/${item.attemptId}/submit`,
     null,
-    authHeaders(item.token)
+    { ...authHeaders(item.token), tags: { operation: 'submit' } }
   );
   check(submitRes, { 'submit attempt 200': (r) => r.status === 200 });
 }

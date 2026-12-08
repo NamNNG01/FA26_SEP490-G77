@@ -53,6 +53,9 @@ public interface AttemptAnswerRepository extends JpaRepository<AttemptAnswer, Lo
     @Query("SELECT a.attemptAnswerId FROM AttemptAnswer a WHERE a.gradingStatus = 'GRADING' AND a.gradingLockedAt < :cutoff")
     List<Long> findStuckGrading(@Param("cutoff") Instant cutoff);
 
+    @Query("SELECT a FROM AttemptAnswer a WHERE a.attempt.attemptId = :attemptId AND a.question.questionId IN :ids")
+    List<AttemptAnswer> findDraftRows(@Param("attemptId") Long attemptId, @Param("ids") Collection<Long> ids);
+
     /** SA-02/04/05: every answer of one attempt in insertion (paper) order, one query. */
     @Query("SELECT aa FROM AttemptAnswer aa WHERE aa.attempt.attemptId = :attemptId ORDER BY aa.attemptAnswerId")
     List<AttemptAnswer> findByAttemptIdOrdered(@Param("attemptId") Long attemptId);

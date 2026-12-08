@@ -10,11 +10,14 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.sql.Timestamp;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -38,6 +41,7 @@ public class QuestionReviewRecorder {
     private final UserRepository users;
     private final AnswerOptionRepository options;
     private final ObjectMapper json;
+    private final JdbcTemplate jdbc;
 
     /**
      * A wrong answer opens (or reopens) the row and stores what was answered; a right answer only advances a row
@@ -76,17 +80,13 @@ public class QuestionReviewRecorder {
                 .toList();
         if (questionIds.isEmpty()) return;
 
+        // Serialize creation before reading the student's notebook so two submits cannot insert the same row.
+        if (entries.stream().anyMatch(e -> e.question() != null && !e.correct())) {
+            users.findForUpdate(userId);
+        }
         Map<Long, StudentQuestionReview> byQuestion = reviews
                 .findByStudent_UserIdAndQuestion_QuestionIdIn(userId, questionIds).stream()
                 .collect(Collectors.toMap(r -> r.getQuestion().getQuestionId(), r -> r, (a, b) -> a));
-
-        boolean needsNewWrongRow = entries.stream().anyMatch(e ->
-                e.question() != null && !e.correct() && !byQuestion.containsKey(e.question().getQuestionId()));
-        if (needsNewWrongRow) {
-            users.findForUpdate(userId);
-            reviews.findByStudent_UserIdAndQuestion_QuestionIdIn(userId, questionIds)
-                    .forEach(r -> byQuestion.put(r.getQuestion().getQuestionId(), r));
-        }
 
         Set<String> choiceTypes = Set.of("SINGLE_CHOICE", "MULTIPLE_CHOICE", "TRUE_FALSE", "ORDERING");
         List<Long> choiceQuestionIds = entries.stream()
@@ -98,7 +98,7 @@ public class QuestionReviewRecorder {
                 .toList();
         Map<Long, String> loadedOptionTexts = choiceQuestionIds.isEmpty() ? Map.of() : optionTexts(choiceQuestionIds);
 
-        List<StudentQuestionReview> toSave = new ArrayList<>();
+        Map<Long, StudentQuestionReview> newRows = new LinkedHashMap<>();
         for (ReviewEntry entry : entries) {
             Question question = entry.question();
             if (question == null) continue;
@@ -107,11 +107,26 @@ public class QuestionReviewRecorder {
                     userId, question, entry.correct(), entry.response(), loadedOptionTexts, byQuestion.get(qId), now);
             if (updated != null) {
                 byQuestion.put(qId, updated);
-                toSave.add(updated);
+                if (updated.getReviewId() == null) newRows.put(qId, updated);
             }
         }
-        if (!toSave.isEmpty()) {
-            reviews.saveAll(toSave);
+        // Existing reviews are managed by JPA. IDENTITY inserts through saveAll require a round trip per question.
+        if (!newRows.isEmpty()) {
+            jdbc.batchUpdate("""
+                    INSERT INTO question_review (student_id, question_id, status, bookmark, wrong_count,
+                        last_wrong_choice, correct_streak, first_wrong_at, last_practiced_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """, newRows.values(), 100, (statement, row) -> {
+                statement.setLong(1, userId);
+                statement.setLong(2, row.getQuestion().getQuestionId());
+                statement.setString(3, row.getStatus());
+                statement.setBoolean(4, row.getBookmark());
+                statement.setInt(5, row.getWrongCount());
+                statement.setString(6, row.getLastWrongChoice());
+                statement.setInt(7, row.getCorrectStreak());
+                statement.setTimestamp(8, Timestamp.from(row.getFirstWrongAt()));
+                statement.setTimestamp(9, Timestamp.from(row.getLastPracticedAt()));
+            });
         }
     }
 

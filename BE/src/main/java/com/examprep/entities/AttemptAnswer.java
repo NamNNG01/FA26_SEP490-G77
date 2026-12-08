@@ -3,6 +3,7 @@ package com.examprep.entities;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.type.SqlTypes;
 
 import java.io.Serializable;
@@ -10,6 +11,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 
 @Entity
+@DynamicUpdate
 @Table(name = "attempt_answers")
 @Getter
 @Setter
