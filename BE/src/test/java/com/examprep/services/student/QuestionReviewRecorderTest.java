@@ -9,6 +9,7 @@ import com.examprep.repositories.StudentQuestionReviewRepository;
 import com.examprep.repositories.UserRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -23,7 +24,8 @@ class QuestionReviewRecorderTest {
     private final StudentQuestionReviewRepository reviews = mock(StudentQuestionReviewRepository.class);
     private final UserRepository users = mock(UserRepository.class);
     private final AnswerOptionRepository options = mock(AnswerOptionRepository.class);
-    private final QuestionReviewRecorder recorder = new QuestionReviewRecorder(reviews, users, options, new ObjectMapper());
+    private final QuestionReviewRecorder recorder = new QuestionReviewRecorder(
+            reviews, users, options, new ObjectMapper(), mock(JdbcTemplate.class));
     private final Question choice = Question.builder().questionId(1L).questionType("MULTIPLE_CHOICE").content("q").build();
 
     private StudentQuestionReview row(String status, int wrong, int streak) {

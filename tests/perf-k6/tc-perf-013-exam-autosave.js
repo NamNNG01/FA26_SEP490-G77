@@ -10,8 +10,10 @@ export const options = {
   vus: VUS,
   duration: '20s',
   thresholds: {
-    http_req_duration: ['p(95)<=1000'],
-    http_req_failed: ['rate<0.01'],
+    'http_req_duration{operation:autosave}': ['p(95)<=1000'],
+    'http_req_failed{operation:autosave}': ['rate<0.01'],
+    checks: ['rate==1'],
+    'http_reqs{operation:autosave}': ['count>=100'],
   },
   setupTimeout: '120s',
 };
@@ -53,16 +55,18 @@ export function setup() {
       attempts.push({
         token: tokens[off + j],
         attemptId: d.attemptId || d.id || '',
-        questionId: d.questions?.[0]?.questionId || 2445,
+        questionId: d.questions?.[0]?.questionId,
       });
     }
+  }
+  if (attempts.some(a => !a.token || !a.attemptId || !a.questionId) || new Set(attempts.map(a => a.attemptId)).size !== VUS) {
+    throw new Error('Setup requires 100 distinct authenticated attempts on the configured exam.');
   }
   return { attempts };
 }
 
 export default function (data) {
   const item = data.attempts[__VU - 1];
-  if (!item || !item.attemptId) return;
   const payload = JSON.stringify({
     answers: [
       { questionId: item.questionId, seq: __ITER + 1, response: {} },
@@ -71,8 +75,11 @@ export default function (data) {
   const res = http.put(
     `${BASE_URL}/api/v1/student/attempts/${item.attemptId}/answers`,
     payload,
-    authHeaders(item.token)
+    { ...authHeaders(item.token), tags: { operation: 'autosave' } }
   );
-  check(res, { 'autosave 200': (r) => r.status === 200 });
+  check(res, {
+    'draft persisted': (r) => r.status === 200 && r.json('data.saved.0.questionId') === item.questionId
+      && r.json('data.saved.0.draftSeq') === __ITER + 1,
+  });
   sleep(0.5);
 }

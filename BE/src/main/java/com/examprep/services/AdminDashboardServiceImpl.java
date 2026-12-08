@@ -57,6 +57,7 @@ public class AdminDashboardServiceImpl implements AdminDashboardService {
     /** Display labels of the AI request purposes the platform writes (unknown purposes stay raw). */
     private static final Map<String, String> FEATURE_LABELS = Map.of(
             "FLASHCARD_GENERATE", "Flashcard generation",
+            "EXAM_GEN", "Exam generation",
             "ESSAY_GRADING", "Answer grading",
             "EXPLANATION", "Answer explanation",
             "QUIZ_GENERATION", "Quiz generation",

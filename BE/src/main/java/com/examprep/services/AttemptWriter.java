@@ -11,15 +11,11 @@ import com.examprep.exceptions.ResourceNotFoundException;
 import com.examprep.repositories.AttemptAnswerRepository;
 import com.examprep.repositories.ExamAttemptRepository;
 import com.examprep.util.attempt.AnswerResponseValidator;
-import com.examprep.util.attempt.AttemptScoring;
 import com.fasterxml.jackson.databind.JsonNode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionTemplate;
 
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -45,7 +41,6 @@ public class AttemptWriter {
     private final AttemptPaperFactory paperFactory;
     private final AttemptAutoSubmitter autoSubmitter;
     private final CodeAnswerJudge judge;
-    private final PlatformTransactionManager transactionManager;
 
     /** One normalized draft entry of either request body. */
     private record Entry(Long questionId, Integer seq, JsonNode response) {
@@ -72,10 +67,12 @@ public class AttemptWriter {
             throw new ResourceConflictException("Code judging is already in progress");
         }
 
-        List<AttemptAnswer> rows = answers.findByAttemptIdOrdered(attemptId);
+        List<Entry> entries = entries(body);
+        List<Long> ids = entries.stream().map(Entry::questionId).filter(Objects::nonNull).distinct().toList();
+        List<AttemptAnswer> rows = ids.isEmpty() ? List.of() : answers.findDraftRows(attemptId, ids);
         List<AttemptResponses.Saved> saved = new ArrayList<>();
         List<AttemptResponses.Rejected> rejected = new ArrayList<>();
-        apply(rows, entries(body), saved, rejected);
+        apply(rows, entries, saved, rejected);
         return Optional.of(new AttemptResponses.DraftSaved(
                 List.copyOf(saved), List.copyOf(rejected), attempt.getDeadlineAt()));
     }
@@ -92,20 +89,8 @@ public class AttemptWriter {
      */
     public AttemptResponses.Submitted submit(Long userId, Long attemptId, AttemptRequests.Submit body) {
         List<Entry> entries = submitEntries(body);
-        if (!autoSubmitter.close(attemptId, userId, Instant.now(), false,
-                entries.isEmpty() ? null : rows -> apply(rows, entries, null, null))) {
-            throw new ResourceConflictException("Code judging is already in progress");
-        }
-        TransactionTemplate readTx = new TransactionTemplate(transactionManager);
-        readTx.setReadOnly(true);
-        return readTx.execute(status -> {
-            ExamAttempt attempt = attempts.findById(attemptId)
-                    .orElseThrow(() -> new ResourceNotFoundException("Attempt not found"));
-            if (!Objects.equals(attempt.getUser().getUserId(), userId)) {
-                throw new ForbiddenException("Attempt belongs to another student");
-            }
-            return submitted(attempt, answers.findByAttemptIdOrdered(attemptId));
-        });
+        return autoSubmitter.submit(attemptId, userId, Instant.now(),
+                entries.isEmpty() ? null : rows -> apply(rows, entries, null, null));
     }
 
     private ExamAttempt lockedOwnedAttempt(Long userId, Long attemptId) {
@@ -239,35 +224,4 @@ public class AttemptWriter {
         return entries;
     }
 
-    private AttemptResponses.Submitted submitted(ExamAttempt attempt, List<AttemptAnswer> rows) {
-        Snapshots.ExamSnapshot exam = paperFactory.read(attempt.getExamSnapshot(), Snapshots.ExamSnapshot.class);
-        BigDecimal maxScore = exam != null && exam.maxScore() != null
-                ? exam.maxScore()
-                : (attempt.getExam() != null && attempt.getExam().getMaxScore() != null
-                        ? attempt.getExam().getMaxScore()
-                        : BigDecimal.ZERO);
-        BigDecimal totalWeight = BigDecimal.ZERO;
-        BigDecimal pendingWeight = BigDecimal.ZERO;
-        for (AttemptAnswer row : rows) {
-            BigDecimal weight = row.getWeightSnapshot();
-            if (weight == null || weight.signum() <= 0) {
-                continue;
-            }
-            totalWeight = totalWeight.add(weight);
-            if (row.getScoreEarned() == null) {
-                pendingWeight = pendingWeight.add(weight);
-            }
-        }
-        BigDecimal pendingPoints = AttemptScoring.output(
-                AttemptScoring.pendingPoints(pendingWeight, totalWeight, maxScore));
-        return new AttemptResponses.Submitted(
-                attempt.getAttemptId(),
-                attempt.getStatus(),
-                AttemptScoring.output(attempt.getTotalScore()),
-                pendingPoints,
-                AttemptScoring.output(maxScore),
-                attempt.getAutoSubmitted(),
-                attempt.getSubmittedAt(),
-                attempt.getTakeAs());
-    }
 }

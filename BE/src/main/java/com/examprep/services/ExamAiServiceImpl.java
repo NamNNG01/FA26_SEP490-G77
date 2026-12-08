@@ -16,7 +16,6 @@ import com.examprep.dto.question.TestCaseDto;
 import com.examprep.entities.Course;
 import com.examprep.entities.Module;
 import com.examprep.entities.Question;
-import com.examprep.entities.User;
 import com.examprep.exceptions.BaseException;
 import com.examprep.exceptions.ResourceNotFoundException;
 import com.examprep.repositories.*;
@@ -35,7 +34,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
@@ -117,9 +115,7 @@ public class ExamAiServiceImpl implements ExamAiService {
     private final Validator validator;
     private final AiClient aiClient;
     private final TransactionTemplate readTx;
-    private final TransactionTemplate logTx;
-    @Autowired(required = false) private AiUsageLogRepository aiUsageLogs;
-    @Autowired(required = false) private UserRepository users;
+    private final ManagerAiQuotaService quota;
     @Value("${app.exam-ai.timeout-ms:90000}") private long timeoutMillis;
     @Value("${app.exam-ai.material-timeout-ms:120000}") private long materialTimeoutMillis;
     @Value("${app.exam-ai.daily-limit:20}") private int dailyLimit;
@@ -130,7 +126,7 @@ public class ExamAiServiceImpl implements ExamAiService {
     @Autowired
     public ExamAiServiceImpl(CourseRepository courses, CourseManagerRepository managers, ModuleRepository modules,
             QuestionRepository questions, QuestionValidator questionValidator, ObjectMapper json, Validator validator,
-            AiClient aiClient, PlatformTransactionManager transactionManager) {
+            AiClient aiClient, ManagerAiQuotaService quota, PlatformTransactionManager transactionManager) {
         this.courses = courses;
         this.managers = managers;
         this.modules = modules;
@@ -139,24 +135,14 @@ public class ExamAiServiceImpl implements ExamAiService {
         this.json = json;
         this.validator = validator;
         this.aiClient = aiClient;
+        this.quota = quota;
         if (transactionManager != null) {
             TransactionTemplate template = new TransactionTemplate(transactionManager);
             template.setReadOnly(true);
             this.readTx = template;
-            TransactionTemplate writeTemplate = new TransactionTemplate(transactionManager);
-            writeTemplate.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
-            this.logTx = writeTemplate;
         } else {
             this.readTx = null;
-            this.logTx = null;
         }
-    }
-
-    /** Convenience constructor for unit tests without a Spring transaction manager. */
-    ExamAiServiceImpl(CourseRepository courses, CourseManagerRepository managers, ModuleRepository modules,
-            QuestionRepository questions, QuestionValidator questionValidator, ObjectMapper json, Validator validator,
-            AiClient aiClient) {
-        this(courses, managers, modules, questions, questionValidator, json, validator, aiClient, null);
     }
 
     @Override
@@ -176,7 +162,7 @@ public class ExamAiServiceImpl implements ExamAiService {
         DIFFICULTIES.forEach(d -> remainingDifficulty.put(d, request.difficultyDistribution().getOrDefault(d, 0)));
         Map<String, Integer> remainingTypes = new LinkedHashMap<>();
         request.questionTypes().forEach(t -> remainingTypes.put(t.questionType(), t.count()));
-        record PreparedContext(String courseTitle, Map<String, Object> context, Set<String> seen, List<Long> targetModuleIds) {}
+        record PreparedContext(Course course, Map<String, Object> context, Set<String> seen, List<Long> targetModuleIds) {}
         java.util.function.Supplier<PreparedContext> loader = () -> {
             Course course = courses.findById(request.courseId()).orElseThrow(() -> new ResourceNotFoundException("Course not found."));
             if (!Objects.equals(course.getManager().getUserId(), user.getId()) && !managers.existsByCourseCourseIdAndUserUserId(request.courseId(), user.getId())) throw new BaseException(ResponseCode.FORBIDDEN);
@@ -210,7 +196,7 @@ public class ExamAiServiceImpl implements ExamAiService {
             context.put("existingQuestions", existingQuestions);
             bankQuestions.stream().map(Question::getContent).filter(Objects::nonNull).map(ExamAiServiceImpl::key)
                     .forEach(seen::add);
-            return new PreparedContext(course.getTitle(), context, seen, requestedModuleIds);
+            return new PreparedContext(course, context, seen, requestedModuleIds);
         };
         // DB connection is released before any quota check or blocking AI provider HTTP call runs.
         PreparedContext prepared = readTx == null ? loader.get() : readTx.execute(status -> loader.get());
@@ -223,7 +209,7 @@ public class ExamAiServiceImpl implements ExamAiService {
         takeQuota(user.getId(), request.courseId());
         long timeout = material == null ? timeoutMillis : materialTimeoutMillis;
         long deadline = System.currentTimeMillis() + timeout;
-        JsonNode generated = callAi(user.getId(), request.courseId(), context, remainingTypes, remainingDifficulty, timeout);
+        JsonNode generated = callAi(user.getId(), prepared.course(), context, remainingTypes, remainingDifficulty, timeout);
         collect(generated, accepted, problems, seen, remainingTypes, remainingDifficulty, targetModuleIds);
         warnings.addAll(problems);
         // Models often stop one short or write a slot that fails validation: top up only the missing slots.
@@ -234,7 +220,7 @@ public class ExamAiServiceImpl implements ExamAiService {
             context.put("previousProblems", List.copyOf(problems));
             problems.clear();
             try {
-                collect(callAi(user.getId(), request.courseId(), context, remainingTypes, remainingDifficulty, left), accepted, problems, seen, remainingTypes, remainingDifficulty, targetModuleIds);
+                collect(callAi(user.getId(), prepared.course(), context, remainingTypes, remainingDifficulty, left), accepted, problems, seen, remainingTypes, remainingDifficulty, targetModuleIds);
                 warnings.addAll(problems);
             } catch (BaseException ex) {
                 warnings.add("Retry for the missing questions failed: " + ex.getMessage());
@@ -242,7 +228,7 @@ public class ExamAiServiceImpl implements ExamAiService {
             }
         }
         if (accepted.size() < request.questionCount()) warnings.add("Only " + accepted.size() + "/" + request.questionCount() + " valid questions could be generated.");
-        String fallbackTitle = fileName == null ? "AI Generated Quiz - " + prepared.courseTitle() : "AI Quiz from " + fileName;
+        String fallbackTitle = fileName == null ? "AI Generated Quiz - " + prepared.course().getTitle() : "AI Quiz from " + fileName;
         String title = text(generated.get("title")) ? generated.get("title").asText() : request.title() == null || request.title().isBlank() ? fallbackTitle : request.title();
         String description = text(generated.get("description")) ? generated.get("description").asText() : "AI draft. Review the questions before saving.";
         return new ExamAiDraftResponse(fileName, title, description, request.durationMinutes(), accepted.size(), accepted, material == null ? null : List.of(material.substring(0, Math.min(material.length(), 1000))), warnings);
@@ -288,7 +274,7 @@ public class ExamAiServiceImpl implements ExamAiService {
 
 
 
-    private JsonNode callAi(Long userId, Long courseId, Map<String, Object> context, Map<String, Integer> types, Map<String, Integer> difficulty, long timeout) {
+    private JsonNode callAi(Long userId, Course course, Map<String, Object> context, Map<String, Integer> types, Map<String, Integer> difficulty, long timeout) {
         Map<String, Object> prompt = new LinkedHashMap<>(context);
         prompt.put("questionTypes", positive(types));
         prompt.put("difficultyDistribution", positive(difficulty));
@@ -303,6 +289,11 @@ public class ExamAiServiceImpl implements ExamAiService {
         } catch (JsonProcessingException ex) {
             throw upstream("Could not build the AI request.");
         }
+        long estimatedInput = AiQuotaService.estimate(call.getSystemPrompt().length() + call.getPrompt().length()
+                + json.valueToTree(call.getResponseSchema()).toString().length(), 0);
+        AiUsageLog reservation = quota.reserveExamGeneration(userId, course, plan.size(), estimatedInput,
+                call.getMaxTokens());
+        call.setMaxTokens(Math.toIntExact(reservation.getReservedTokens() - estimatedInput));
         long startMs = System.currentTimeMillis();
         AiResponse aiResponse;
         String text;
@@ -312,71 +303,37 @@ public class ExamAiServiceImpl implements ExamAiService {
             text = aiResponse == null ? "" : Objects.toString(aiResponse.getText(), "");
         } catch (TimeoutException ex) {
             future.cancel(true);
-            recordUsageLog(userId, courseId, plan.size(), null, null, null, (int) (System.currentTimeMillis() - startMs), "FAILED", "AI request timed out");
+            quota.settle(reservation.getLogId(), "FAILED", null, 0, 0, System.currentTimeMillis() - startMs, "AI request timed out");
             throw new BaseException(ResponseCode.AI_TIMEOUT);
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
-            recordUsageLog(userId, courseId, plan.size(), null, null, null, (int) (System.currentTimeMillis() - startMs), "FAILED", "AI generation interrupted");
+            quota.settle(reservation.getLogId(), "FAILED", null, 0, 0, System.currentTimeMillis() - startMs, "AI generation interrupted");
             throw upstream("AI generation was interrupted.");
         } catch (ExecutionException ex) {
             String reason = String.valueOf(ex.getCause() == null ? ex.getMessage() : ex.getCause().getMessage());
             log.warn("Exam AI provider call failed: {}", reason);
-            recordUsageLog(userId, courseId, plan.size(), null, null, null, (int) (System.currentTimeMillis() - startMs), "FAILED", reason);
+            quota.settle(reservation.getLogId(), "FAILED", null, 0, 0, System.currentTimeMillis() - startMs, reason);
             if (reason.contains("HTTP 429")) throw new BaseException(ResponseCode.AI_RATE_LIMITED, "AI provider quota or rate limit exceeded.");
             if (reason.contains("HTTP 503")) throw upstream("AI provider is overloaded right now. Please try again later.");
             throw upstream("AI provider returned an unsuccessful response.");
         }
+        String model = aiResponse == null ? null : aiResponse.getModel();
+        int inputTokens = aiResponse == null ? 0 : Objects.requireNonNullElse(aiResponse.getInputTokens(), 0);
+        int outputTokens = aiResponse == null ? 0 : Objects.requireNonNullElse(aiResponse.getOutputTokens(), 0);
         int open = text.indexOf('{'), close = text.lastIndexOf('}');
-        try {
-            JsonNode result = open < 0 || close < open ? null : json.readTree(text.substring(open, close + 1));
-            if (result == null || !result.isObject() || !result.path("questions").isArray()) {
-                recordUsageLog(userId, courseId, plan.size(), aiResponse != null ? aiResponse.getModel() : null,
-                        aiResponse != null ? aiResponse.getInputTokens() : null, aiResponse != null ? aiResponse.getOutputTokens() : null,
-                        (int) (System.currentTimeMillis() - startMs), "FAILED", "Invalid draft JSON");
-                throw upstream("AI provider returned an invalid draft.");
+        JsonNode result = null;
+        if (open >= 0 && close >= open) {
+            try {
+                result = json.readTree(text.substring(open, close + 1));
+            } catch (JsonProcessingException ignored) {
+                // Settle malformed and incomplete drafts under the same refund policy.
             }
-            recordUsageLog(userId, courseId, plan.size(), aiResponse != null ? aiResponse.getModel() : null,
-                    aiResponse != null ? aiResponse.getInputTokens() : null, aiResponse != null ? aiResponse.getOutputTokens() : null,
-                    (int) (System.currentTimeMillis() - startMs), "SUCCESS", null);
-            return result;
-        } catch (JsonProcessingException ex) {
-            recordUsageLog(userId, courseId, plan.size(), aiResponse != null ? aiResponse.getModel() : null,
-                    aiResponse != null ? aiResponse.getInputTokens() : null, aiResponse != null ? aiResponse.getOutputTokens() : null,
-                    (int) (System.currentTimeMillis() - startMs), "FAILED", "Invalid draft JSON");
-            throw upstream("AI provider returned an invalid draft.");
         }
-    }
-
-    private void recordUsageLog(Long userId, Long courseId, int questionCount, String model,
-            Integer inputTokens, Integer outputTokens, int durationMs, String status, String errorMessage) {
-        if (aiUsageLogs == null || users == null || userId == null) return;
-        try {
-            Runnable saveAction = () -> {
-                Optional<User> u = users.findById(userId);
-                if (u.isEmpty()) return;
-                Course c = courseId != null ? courses.findById(courseId).orElse(null) : null;
-                String err = errorMessage != null && errorMessage.length() > 500 ? errorMessage.substring(0, 500) : errorMessage;
-                aiUsageLogs.save(AiUsageLog.builder()
-                        .user(u.get())
-                        .course(c)
-                        .purpose("EXAM_GEN")
-                        .model(model)
-                        .inputTokens(inputTokens)
-                        .outputTokens(outputTokens)
-                        .durationMs(durationMs)
-                        .status(status)
-                        .errorMessage(err)
-                        .questionCount(questionCount)
-                        .build());
-            };
-            if (logTx != null) {
-                logTx.executeWithoutResult(tx -> saveAction.run());
-            } else {
-                saveAction.run();
-            }
-        } catch (Exception ex) {
-            log.warn("Failed to persist EXAM_GEN AiUsageLog: {}", ex.getMessage());
-        }
+        boolean valid = result != null && result.isObject() && result.path("questions").isArray();
+        quota.settle(reservation.getLogId(), valid ? "SUCCESS" : "FAILED", model, inputTokens, outputTokens,
+                System.currentTimeMillis() - startMs, valid ? null : "Invalid draft JSON");
+        if (!valid) throw upstream("AI provider returned an invalid draft.");
+        return result;
     }
 
     private static List<Long> resolveModuleIds(ExamAiRequest request) {

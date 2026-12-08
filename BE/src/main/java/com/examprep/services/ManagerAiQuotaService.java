@@ -115,34 +115,44 @@ public class ManagerAiQuotaService {
      */
     @Transactional
     public AiUsageLog reserveForExplanationJob(Long userId, List<Question> toQueue) {
+        long estimate = estimateExplanationBatch(toQueue);
+        return reserve(userId, resolveSingleCourse(toQueue), "EXPLANATION", toQueue.size(), estimate, estimate);
+    }
+
+    @Transactional
+    public AiUsageLog reserveExamGeneration(Long userId, Course course, int questionCount,
+                                          long estimatedInput, int maxOutput) {
+        return reserve(userId, course, "EXAM_GEN", questionCount, estimatedInput + 1, estimatedInput + maxOutput);
+    }
+
+    private AiUsageLog reserve(Long userId, Course course, String purpose, int questionCount,
+                               long minimum, long desired) {
         User lockedUser = users.findForUpdate(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found."));
         Snapshot snap = snapshotForUser(lockedUser);
-        long estimate = estimateExplanationBatch(toQueue);
         long remaining = snap.remainingTokens();
-        if (remaining < estimate) {
+        if (remaining < minimum) {
             throw new BaseException(
                     ResponseCode.QUOTA_EXCEEDED,
                     String.format(
                             "Monthly AI token quota exceeded (%d tokens remaining, %d estimated).",
-                            remaining, estimate),
+                            remaining, minimum),
                     Map.of(
                             "remainingTokens", remaining,
-                            "estimatedTokens", estimate,
+                            "estimatedTokens", minimum,
                             "monthlyLimit", snap.effectiveLimit(),
                             "usedTokens", snap.usedTokens(),
                             "reservedTokens", snap.reservedTokens()));
         }
 
-        Course singleCourse = resolveSingleCourse(toQueue);
         return logs.save(AiUsageLog.builder()
                 .user(lockedUser)
-                .course(singleCourse)
-                .purpose("EXPLANATION")
+                .course(course)
+                .purpose(purpose)
                 .billingSource(BILLING_MANAGER)
                 .status("PENDING")
-                .reservedTokens((int) Math.min(Integer.MAX_VALUE, estimate))
-                .questionCount(toQueue.size())
+                .reservedTokens((int) Math.min(Integer.MAX_VALUE, Math.min(remaining, desired)))
+                .questionCount(questionCount)
                 .build());
     }
 

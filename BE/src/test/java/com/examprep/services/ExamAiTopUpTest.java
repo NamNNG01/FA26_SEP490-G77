@@ -6,6 +6,7 @@ import com.examprep.ai.AiResponse;
 import com.examprep.dto.ExamAiDraftResponse;
 import com.examprep.dto.ExamAiRequest;
 import com.examprep.entities.Course;
+import com.examprep.entities.AiUsageLog;
 import com.examprep.entities.User;
 import com.examprep.repositories.*;
 import com.examprep.security.UserPrincipal;
@@ -38,14 +39,19 @@ class ExamAiTopUpTest {
     @Test
     void topsUpWhenModelReturnsOneShort() throws Exception {
         CourseRepository courses = mock(CourseRepository.class);
-        when(courses.findById(1L)).thenReturn(Optional.of(mock(Course.class)));
+        Course course = Course.builder().manager(User.builder().userId(1L).build()).build();
+        when(courses.findById(1L)).thenReturn(Optional.of(course));
+        ManagerAiQuotaService quota = mock(ManagerAiQuotaService.class);
+        when(quota.reserveExamGeneration(eq(1L), eq(course), anyInt(), anyLong(), anyInt()))
+                .thenReturn(AiUsageLog.builder().reservedTokens(40000).logId(11L).build(),
+                        AiUsageLog.builder().reservedTokens(40000).logId(12L).build());
         AiClient ai = mock(AiClient.class);
         when(ai.complete(any())).thenReturn(AiResponse.builder().text(questions(0, 9)).build(),
                 AiResponse.builder().text(questions(9, 1)).build());
         ObjectMapper json = new ObjectMapper();
         ExamAiServiceImpl service = new ExamAiServiceImpl(courses, mock(CourseManagerRepository.class),
                 mock(ModuleRepository.class), mock(QuestionRepository.class), mock(QuestionValidator.class), json,
-                mock(Validator.class), ai);
+                mock(Validator.class), ai, quota, null);
         ReflectionTestUtils.setField(service, "timeoutMillis", 90_000L);
         ReflectionTestUtils.setField(service, "dailyLimit", 20);
 
@@ -57,6 +63,8 @@ class ExamAiTopUpTest {
         assertTrue(draft.warnings().isEmpty(), draft.warnings().toString());
         ArgumentCaptor<AiRequest> calls = ArgumentCaptor.forClass(AiRequest.class);
         verify(ai, times(2)).complete(calls.capture());
+        verify(quota).settle(eq(11L), eq("SUCCESS"), isNull(), eq(0), eq(0), anyLong(), isNull());
+        verify(quota).settle(eq(12L), eq("SUCCESS"), isNull(), eq(0), eq(0), anyLong(), isNull());
         assertEquals(10, json.readTree(calls.getAllValues().get(0).getPrompt()).path("questionPlan").size());
         assertEquals(1, json.readTree(calls.getAllValues().get(1).getPrompt()).path("questionCount").asInt());
     }

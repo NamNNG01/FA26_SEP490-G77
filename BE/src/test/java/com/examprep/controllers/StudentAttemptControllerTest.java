@@ -640,6 +640,10 @@ class StudentAttemptControllerTest {
                 .andExpect(jsonPath("$.data.pendingPoints").value(0.00));
 
         assertEquals(0, answer(attemptId, single.getQuestionId()).getScoreEarned().signum());
+        assertEquals(List.of("Python", "Kotlin", "(blank)"), em.createQuery("""
+                SELECT r.lastWrongChoice FROM StudentQuestionReview r
+                WHERE r.student = :student ORDER BY r.question.questionId
+                """, String.class).setParameter("student", student).getResultList());
         assertFalse(answer(attemptId, single.getQuestionId()).getIsCorrect());
         assertEquals("AUTO", answer(attemptId, essay.getQuestionId()).getGradingStatus());
         assertEquals(0, answer(attemptId, essay.getQuestionId()).getScoreEarned().signum());

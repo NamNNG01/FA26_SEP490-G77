@@ -12,6 +12,7 @@ import com.examprep.entities.Enrollment;
 import com.examprep.entities.User;
 import com.examprep.exceptions.BadRequestException;
 import com.examprep.exceptions.BaseException;
+import com.examprep.exceptions.ResourceNotFoundException;
 import com.examprep.repositories.AiUsageLogRepository;
 import com.examprep.repositories.CourseRepository;
 import com.examprep.repositories.DocumentRepository;
@@ -70,6 +71,7 @@ public class AiFlashcardServiceImpl implements AiFlashcardService {
     private final AiUsageLogRepository logs;
     private final UserRepository users;
     private final AiQuotaService quota;
+    private final ManagerAiQuotaService managerQuota;
     private final MaterialTextReader reader;
     private final FlashcardGenerationWorker worker;
     private final ObjectMapper json;
@@ -140,20 +142,8 @@ public class AiFlashcardServiceImpl implements AiFlashcardService {
         // 7. One short transaction: quota reservation + documents row + job row.
         TransactionTemplate tx = new TransactionTemplate(transactionManager);
         GenerateAccepted accepted = tx.execute(status -> {
-            quota.lock(userId);
-            AiQuotaService.Snapshot snapshot = snapshotWithRunningJobs(userId);
             long estimate = AiQuotaService.estimate(content.length(), cards * outputBudgetPerCard + 500);
-            // Spec 8 (line 1014): an ACTIVE plan bills the PLAN pool only, a plan-less student bills FREE.
-            // snapshot() reports no FREE balance for a subscriber, so allocate() can only pick PLAN there.
-            List<String> source = quota.allocate(snapshot, List.of(estimate));
-            if (source == null) {
-                throw new BaseException(ResponseCode.FLASHCARD_QUOTA_EXCEEDED, "Not enough AI quota", Map.of(
-                        "code", "AI_QUOTA_EXCEEDED",
-                        "estimatedTokens", estimate,
-                        "tokenRemaining", snapshot.available(),
-                        "tokenLimit", snapshot.planName() != null ? snapshot.planLimit() : snapshot.freeLimit()));
-            }
-            String billingSource = source.get(0);
+            String billingSource = billingSource(user, estimate);
             User owner = users.getReferenceById(userId);
             Document document = documents.save(Document.builder()
                     .user(owner)
@@ -181,6 +171,30 @@ public class AiFlashcardServiceImpl implements AiFlashcardService {
         // The reservation is committed: the worker can now claim the job row.
         worker.dispatch(accepted.generationId());
         return accepted;
+    }
+
+    /** Lock the same quota pool as other requests by this caller until the pending job is inserted. */
+    private String billingSource(UserPrincipal user, long estimate) {
+        long remaining;
+        long limit;
+        if (User.ROLE_COURSE_MANAGER.equals(user.getRole())) {
+            User locked = users.findForUpdate(user.getId()).orElseThrow(
+                    () -> new ResourceNotFoundException("User not found."));
+            ManagerAiQuotaService.Snapshot snapshot = managerQuota.snapshotForUser(locked);
+            remaining = snapshot.remainingTokens();
+            if (estimate <= remaining) return ManagerAiQuotaService.BILLING_MANAGER;
+            limit = snapshot.effectiveLimit();
+        } else {
+            quota.lock(user.getId());
+            AiQuotaService.Snapshot snapshot = snapshotWithRunningJobs(user.getId());
+            List<String> source = quota.allocate(snapshot, List.of(estimate));
+            if (source != null) return source.get(0);
+            remaining = snapshot.available();
+            limit = snapshot.planName() != null ? snapshot.planLimit() : snapshot.freeLimit();
+        }
+        throw new BaseException(ResponseCode.FLASHCARD_QUOTA_EXCEEDED, "Not enough AI quota", Map.of(
+                "code", "AI_QUOTA_EXCEEDED", "estimatedTokens", estimate,
+                "tokenRemaining", remaining, "tokenLimit", limit));
     }
 
     /**
@@ -216,7 +230,8 @@ public class AiFlashcardServiceImpl implements AiFlashcardService {
             return new GenerationDetail(generationId, "FAILED", List.of(), null, saved, errorCode(job.getErrorMessage()), null);
         }
         // House status SUCCESS maps to the spec's COMPLETED.
-        long remaining = quota.snapshot(userId).available();
+        long remaining = ManagerAiQuotaService.BILLING_MANAGER.equals(job.getBillingSource())
+                ? managerQuota.snapshot(userId).remainingTokens() : quota.snapshot(userId).available();
         return new GenerationDetail(generationId, "COMPLETED", cards(job.getResult()),
                 new AiFlashcardDtos.GenerationUsage(job.getInputTokens(), job.getOutputTokens(), remaining),
                 saved, null, null);

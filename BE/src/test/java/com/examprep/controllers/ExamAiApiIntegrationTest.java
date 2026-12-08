@@ -62,7 +62,9 @@ class ExamAiApiIntegrationTest {
                 long sleep = delay;
                 try {
                     if (sleep > 0) Thread.sleep(sleep);
-                    byte[] bytes = JSON.writeValueAsBytes(Map.of("candidates", List.of(Map.of("content",
+                    byte[] bytes = JSON.writeValueAsBytes(Map.of("usageMetadata",
+                            Map.of("promptTokenCount", 90, "candidatesTokenCount", 25, "thoughtsTokenCount", 5),
+                            "candidates", List.of(Map.of("content",
                             Map.of("parts", List.of(Map.of("text", content)))))));
                     exchange.getResponseHeaders().set("Content-Type", "application/json");
                     exchange.sendResponseHeaders(responseStatus, bytes.length);
@@ -126,6 +128,21 @@ class ExamAiApiIntegrationTest {
                 .andExpect(status().isNotFound());
         generate(assigned, body()).andExpect(status().isOk());
         generate(admin, body()).andExpect(status().isForbidden());
+    }
+
+    @Test void monthlyQuotaMetersGenerationAndRejectsTheNextCallBeforeContactingProvider() throws Exception {
+        generate(manager, body()).andExpect(status().isOk());
+        AiUsageLog usage = em.createQuery("SELECT l FROM AiUsageLog l WHERE l.user = :manager", AiUsageLog.class)
+                .setParameter("manager", manager).getSingleResult();
+        assertEquals("MANAGER", usage.getBillingSource());
+        assertEquals("EXAM_GEN", usage.getPurpose());
+        assertEquals("SUCCESS", usage.getStatus());
+        assertEquals(90, usage.getInputTokens());
+        assertEquals(30, usage.getOutputTokens());
+        assertEquals(0, usage.getReservedTokens());
+        manager.setManagerMonthlyAiTokenLimit(120L);
+        generate(manager, body()).andExpect(status().isPaymentRequired());
+        assertEquals(1, calls);
     }
 
     @Test void generatesPreviewWithCorrectProviderContractAndNoDatabaseWrites() throws Exception {
