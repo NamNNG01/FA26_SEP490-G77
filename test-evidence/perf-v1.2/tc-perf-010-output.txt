@@ -1,0 +1,278 @@
+﻿
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: tests/perf-k6/tc-perf-010-submit-exam.js
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 100 max VUs, 1m30s max duration (incl. graceful stop):
+              * concurrent_submit: 1 iterations for each of 100 VUs (maxDuration: 1m0s, gracefulStop: 30s)
+
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+Run                 [ 100% ] setup()
+concurrent_submit   [   0% ]
+
+running (1m01.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
+concurrent_submit   [   0% ] 100 VUs  0m00.2s/1m0s  000/100 iters, 1 per VU
+
+running (1m02.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
+concurrent_submit   [   0% ] 100 VUs  0m01.2s/1m0s  000/100 iters, 1 per VU
+
+running (1m03.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
+concurrent_submit   [   0% ] 100 VUs  0m02.2s/1m0s  000/100 iters, 1 per VU
+
+running (1m04.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
+concurrent_submit   [   0% ] 100 VUs  0m03.2s/1m0s  000/100 iters, 1 per VU
+
+running (1m05.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
+concurrent_submit   [   0% ] 100 VUs  0m04.2s/1m0s  000/100 iters, 1 per VU
+
+running (1m06.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
+concurrent_submit   [   0% ] 100 VUs  0m05.2s/1m0s  000/100 iters, 1 per VU
+
+running (1m07.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
+concurrent_submit   [   0% ] 100 VUs  0m06.2s/1m0s  000/100 iters, 1 per VU
+
+running (1m08.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
+concurrent_submit   [   0% ] 100 VUs  0m07.2s/1m0s  000/100 iters, 1 per VU
+
+running (1m09.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
+concurrent_submit   [   0% ] 100 VUs  0m08.2s/1m0s  000/100 iters, 1 per VU
+
+running (1m10.0s), 098/100 VUs, 2 complete and 0 interrupted iterations
+concurrent_submit   [   2% ] 100 VUs  0m09.2s/1m0s  002/100 iters, 1 per VU
+
+running (1m11.0s), 056/100 VUs, 44 complete and 0 interrupted iterations
+concurrent_submit   [  44% ] 100 VUs  0m10.2s/1m0s  044/100 iters, 1 per VU
+
+running (1m12.0s), 001/100 VUs, 99 complete and 0 interrupted iterations
+concurrent_submit   [  99% ] 100 VUs  0m11.2s/1m0s  099/100 iters, 1 per VU
+
+
+  █ THRESHOLDS 
+
+    http_req_duration
+    ✗ 'p(95)<=3000' p(95)=10.54s
+
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 100     1.378933/s
+    checks_succeeded...: 100.00% 100 out of 100
+    checks_failed......: 0.00%   0 out of 100
+
+    ✓ submit attempt 200
+
+    HTTP
+    http_req_duration..............: avg=2.68s  min=218ms med=1.29s  max=11.68s p(90)=10.21s p(95)=10.54s
+      { expected_response:true }...: avg=2.68s  min=218ms med=1.29s  max=11.68s p(90)=10.21s p(95)=10.54s
+    http_req_failed................: 0.00%  0 out of 500
+    http_reqs......................: 500    6.894664/s
+
+    EXECUTION
+    iteration_duration.............: avg=10.19s min=9.14s med=10.21s max=11.68s p(90)=10.76s p(95)=10.85s
+    iterations.....................: 100    1.378933/s
+    vus............................: 1      min=0        max=100
+    vus_max........................: 100    min=100      max=100
+
+    NETWORK
+    data_received..................: 1.0 MB 14 kB/s
+    data_sent......................: 172 kB 2.4 kB/s
+
+
+
+
+running (1m12.5s), 000/100 VUs, 100 complete and 0 interrupted iterations
+concurrent_submit ✓ [ 100% ] 100 VUs  0m11.7s/1m0s  100/100 iters, 1 per VU
+k6.exe : time="2026-12-07T21:52:15+07:00" level=error msg="thresholds on metrics 'http_req_duration' have been crossed"
+At line:4 char:8
++ $out = & "C:\Program Files\k6\k6.exe" run --summary-export="test-evid ...
++        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (time="2026-12-0...e been crossed":String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 

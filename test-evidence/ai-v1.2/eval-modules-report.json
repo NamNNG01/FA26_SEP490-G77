@@ -1,0 +1,51 @@
+{
+  "model": "gemini-2.5-flash",
+  "results": [
+    {
+      "id": "TC-AI-007",
+      "passed": 2,
+      "total": 2,
+      "status": "PASS",
+      "details": [
+        {
+          "lang": "EN",
+          "ok": true,
+          "viDiacritics": true,
+          "len": 459
+        },
+        {
+          "lang": "VI",
+          "ok": true,
+          "viDiacritics": true,
+          "len": 338
+        }
+      ]
+    },
+    {
+      "id": "TC-AI-008",
+      "passed": 3,
+      "total": 3,
+      "status": "PASS",
+      "generatedCount": 3
+    },
+    {
+      "id": "TC-AI-009",
+      "passed": 3,
+      "total": 3,
+      "status": "PASS"
+    },
+    {
+      "id": "TC-AI-010",
+      "passed": 2,
+      "total": 2,
+      "status": "PASS"
+    },
+    {
+      "id": "TC-AI-011",
+      "passed": 1,
+      "total": 1,
+      "recommendedModuleId": 102,
+      "status": "PASS"
+    }
+  ]
+}
