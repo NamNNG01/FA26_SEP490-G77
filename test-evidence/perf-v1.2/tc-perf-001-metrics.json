@@ -1,0 +1,16 @@
+{
+  "landing": {
+    "url": "http://127.0.0.1:3000/",
+    "title": "PrepExam",
+    "dclMs": 795,
+    "loadMs": 795,
+    "fcpMs": 824
+  },
+  "signin": {
+    "url": "http://127.0.0.1:3000/login",
+    "title": "PrepExam",
+    "dclMs": 81,
+    "loadMs": 81,
+    "fcpMs": 108
+  }
+}
