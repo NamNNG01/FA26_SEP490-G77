@@ -1,0 +1,101 @@
+{
+  "version": "1.0",
+  "cases": [
+    {
+      "id": "AI-EXP-01",
+      "language": "en",
+      "question": "Which HTTP status code indicates that a user is authenticated but does not have permission to access the requested resource?",
+      "options": {
+        "A": "401 Unauthorized",
+        "B": "403 Forbidden",
+        "C": "404 Not Found",
+        "D": "409 Conflict"
+      },
+      "correctOption": "B"
+    },
+    {
+      "id": "AI-EXP-02",
+      "language": "en",
+      "question": "In Spring Boot JPA, what happens by default when a RuntimeException is thrown inside a @Transactional method?",
+      "options": {
+        "A": "The transaction commits all changes before throwing",
+        "B": "The transaction is rolled back automatically",
+        "C": "Only checked exceptions trigger a rollback",
+        "D": "Spring retries the method three times"
+      },
+      "correctOption": "B"
+    },
+    {
+      "id": "AI-EXP-03",
+      "language": "en",
+      "question": "Why should refresh tokens be stored in an HttpOnly cookie or rotated on each refresh?",
+      "options": {
+        "A": "To allow client-side JavaScript to read and log the token",
+        "B": "To mitigate XSS token theft and detect replay of stolen refresh tokens",
+        "C": "To bypass CORS preflight checks",
+        "D": "To disable JWT signature verification"
+      },
+      "correctOption": "B"
+    },
+    {
+      "id": "AI-EXP-04",
+      "language": "en",
+      "question": "Which SQL clause is used to filter aggregated groups produced by GROUP BY?",
+      "options": {
+        "A": "WHERE",
+        "B": "ORDER BY",
+        "C": "HAVING",
+        "D": "DISTINCT"
+      },
+      "correctOption": "C"
+    },
+    {
+      "id": "AI-EXP-05",
+      "language": "vi",
+      "question": "Trong React, hook nào dùng để đồng bộ component với hệ thống bên ngoài (như gọi API hoặc đăng ký timer) sau khi render?",
+      "options": {
+        "A": "useState",
+        "B": "useEffect",
+        "C": "useMemo",
+        "D": "useId"
+      },
+      "correctOption": "B"
+    },
+    {
+      "id": "AI-EXP-06",
+      "language": "vi",
+      "question": "Khi kiểm thử giá trị biên (Boundary Value Analysis) cho giới hạn upload tệp tối đa 20 MB, bộ giá trị nào hợp lý nhất?",
+      "options": {
+        "A": "10 MB và 30 MB",
+        "B": "20 MB và 20 MB + 1 byte",
+        "C": "0 MB và 100 MB",
+        "D": "5 MB và 15 MB"
+      },
+      "correctOption": "B"
+    },
+    {
+      "id": "AI-EXP-07",
+      "language": "vi",
+      "question": "Mục đích chính của việc cache lời giải thích AI đã sinh trước đó trong cơ sở dữ liệu là gì?",
+      "options": {
+        "A": "Tăng độ trễ phản hồi cho học viên",
+        "B": "Giảm chi phí token API và trả lời nhanh hơn cho các lần truy cập sau",
+        "C": "Xóa lịch sử làm bài của học viên",
+        "D": "Tắt hoàn toàn cơ chế phân quyền"
+      },
+      "correctOption": "B"
+    },
+    {
+      "id": "AI-EXP-08",
+      "language": "vi",
+      "question": "Trong kiến trúc RESTful API, phương thức HTTP nào đảm bảo tính idempotent khi cập nhật toàn bộ một tài nguyên?",
+      "options": {
+        "A": "POST",
+        "B": "PUT",
+        "C": "CONNECT",
+        "D": "TRACE"
+      },
+      "correctOption": "B"
+    }
+  ]
+}
