@@ -1,0 +1,71 @@
+{
+  "totalCases": 8,
+  "passed": 8,
+  "passRate": 100.0,
+  "results": [
+    {
+      "id": "AI-EXP-01",
+      "language": "en",
+      "expectedOption": "B",
+      "gotOption": "B",
+      "status": "PASS",
+      "errors": []
+    },
+    {
+      "id": "AI-EXP-02",
+      "language": "en",
+      "expectedOption": "B",
+      "gotOption": "B",
+      "status": "PASS",
+      "errors": []
+    },
+    {
+      "id": "AI-EXP-03",
+      "language": "en",
+      "expectedOption": "B",
+      "gotOption": "B",
+      "status": "PASS",
+      "errors": []
+    },
+    {
+      "id": "AI-EXP-04",
+      "language": "en",
+      "expectedOption": "C",
+      "gotOption": "C",
+      "status": "PASS",
+      "errors": []
+    },
+    {
+      "id": "AI-EXP-05",
+      "language": "vi",
+      "expectedOption": "B",
+      "gotOption": "B",
+      "status": "PASS",
+      "errors": []
+    },
+    {
+      "id": "AI-EXP-06",
+      "language": "vi",
+      "expectedOption": "B",
+      "gotOption": "B",
+      "status": "PASS",
+      "errors": []
+    },
+    {
+      "id": "AI-EXP-07",
+      "language": "vi",
+      "expectedOption": "B",
+      "gotOption": "B",
+      "status": "PASS",
+      "errors": []
+    },
+    {
+      "id": "AI-EXP-08",
+      "language": "vi",
+      "expectedOption": "B",
+      "gotOption": "B",
+      "status": "PASS",
+      "errors": []
+    }
+  ]
+}
