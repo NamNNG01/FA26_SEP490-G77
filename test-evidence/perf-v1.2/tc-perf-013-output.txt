@@ -182,127 +182,128 @@ default   [   0% ]
 Run       [ 100% ] setup()
 default   [   0% ]
 
-Run       [ 100% ] setup()
-default   [   0% ]
+running (57.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
+default   [   0% ] 100 VUs  00.0s/20s
 
-Run       [ 100% ] setup()
-default   [   0% ]
+running (58.0s), 100/100 VUs, 1 complete and 0 interrupted iterations
+default   [   5% ] 100 VUs  01.0s/20s
 
-Run       [ 100% ] setup()
-default   [   0% ]
+running (59.0s), 100/100 VUs, 33 complete and 0 interrupted iterations
+default   [  10% ] 100 VUs  02.0s/20s
 
-running (1m00.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
-default   [   2% ] 100 VUs  00.4s/20s
+running (1m00.0s), 100/100 VUs, 87 complete and 0 interrupted iterations
+default   [  15% ] 100 VUs  03.0s/20s
 
-running (1m01.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
-default   [   7% ] 100 VUs  01.4s/20s
+running (1m01.0s), 100/100 VUs, 112 complete and 0 interrupted iterations
+default   [  20% ] 100 VUs  04.0s/20s
 
-running (1m02.0s), 100/100 VUs, 39 complete and 0 interrupted iterations
-default   [  12% ] 100 VUs  02.4s/20s
+running (1m02.0s), 100/100 VUs, 156 complete and 0 interrupted iterations
+default   [  25% ] 100 VUs  05.0s/20s
 
-running (1m03.0s), 100/100 VUs, 88 complete and 0 interrupted iterations
-default   [  17% ] 100 VUs  03.4s/20s
+running (1m03.0s), 100/100 VUs, 197 complete and 0 interrupted iterations
+default   [  30% ] 100 VUs  06.0s/20s
 
-running (1m04.0s), 100/100 VUs, 104 complete and 0 interrupted iterations
-default   [  22% ] 100 VUs  04.4s/20s
+running (1m04.0s), 100/100 VUs, 232 complete and 0 interrupted iterations
+default   [  35% ] 100 VUs  07.0s/20s
 
-running (1m05.0s), 100/100 VUs, 146 complete and 0 interrupted iterations
-default   [  27% ] 100 VUs  05.4s/20s
+running (1m05.0s), 100/100 VUs, 277 complete and 0 interrupted iterations
+default   [  40% ] 100 VUs  08.0s/20s
 
-running (1m06.0s), 100/100 VUs, 186 complete and 0 interrupted iterations
-default   [  32% ] 100 VUs  06.4s/20s
+running (1m06.0s), 100/100 VUs, 312 complete and 0 interrupted iterations
+default   [  45% ] 100 VUs  09.0s/20s
 
-running (1m07.0s), 100/100 VUs, 211 complete and 0 interrupted iterations
-default   [  37% ] 100 VUs  07.4s/20s
+running (1m07.0s), 100/100 VUs, 357 complete and 0 interrupted iterations
+default   [  50% ] 100 VUs  10.0s/20s
 
-running (1m08.0s), 100/100 VUs, 249 complete and 0 interrupted iterations
-default   [  42% ] 100 VUs  08.4s/20s
+running (1m08.0s), 100/100 VUs, 394 complete and 0 interrupted iterations
+default   [  55% ] 100 VUs  11.0s/20s
 
-running (1m09.0s), 100/100 VUs, 284 complete and 0 interrupted iterations
-default   [  47% ] 100 VUs  09.4s/20s
+running (1m09.0s), 100/100 VUs, 433 complete and 0 interrupted iterations
+default   [  60% ] 100 VUs  12.0s/20s
 
-running (1m10.0s), 100/100 VUs, 313 complete and 0 interrupted iterations
-default   [  52% ] 100 VUs  10.4s/20s
+running (1m10.0s), 100/100 VUs, 476 complete and 0 interrupted iterations
+default   [  65% ] 100 VUs  13.0s/20s
 
-running (1m11.0s), 100/100 VUs, 348 complete and 0 interrupted iterations
-default   [  57% ] 100 VUs  11.4s/20s
+running (1m11.0s), 100/100 VUs, 512 complete and 0 interrupted iterations
+default   [  70% ] 100 VUs  14.0s/20s
 
-running (1m12.0s), 100/100 VUs, 380 complete and 0 interrupted iterations
-default   [  62% ] 100 VUs  12.4s/20s
+running (1m12.0s), 100/100 VUs, 553 complete and 0 interrupted iterations
+default   [  75% ] 100 VUs  15.0s/20s
 
-running (1m13.0s), 100/100 VUs, 415 complete and 0 interrupted iterations
-default   [  67% ] 100 VUs  13.4s/20s
+running (1m13.0s), 100/100 VUs, 592 complete and 0 interrupted iterations
+default   [  80% ] 100 VUs  16.0s/20s
 
-running (1m14.0s), 100/100 VUs, 450 complete and 0 interrupted iterations
-default   [  72% ] 100 VUs  14.4s/20s
+running (1m14.0s), 100/100 VUs, 632 complete and 0 interrupted iterations
+default   [  85% ] 100 VUs  17.0s/20s
 
-running (1m15.0s), 100/100 VUs, 482 complete and 0 interrupted iterations
-default   [  77% ] 100 VUs  15.4s/20s
+running (1m15.0s), 100/100 VUs, 672 complete and 0 interrupted iterations
+default   [  90% ] 100 VUs  18.0s/20s
 
-running (1m16.0s), 100/100 VUs, 516 complete and 0 interrupted iterations
-default   [  82% ] 100 VUs  16.4s/20s
+running (1m16.0s), 100/100 VUs, 712 complete and 0 interrupted iterations
+default   [  95% ] 100 VUs  19.0s/20s
 
-running (1m17.0s), 100/100 VUs, 550 complete and 0 interrupted iterations
-default   [  87% ] 100 VUs  17.4s/20s
-
-running (1m18.0s), 100/100 VUs, 581 complete and 0 interrupted iterations
-default   [  92% ] 100 VUs  18.4s/20s
-
-running (1m19.0s), 100/100 VUs, 618 complete and 0 interrupted iterations
-default   [  97% ] 100 VUs  19.4s/20s
-
-running (1m20.0s), 087/100 VUs, 649 complete and 0 interrupted iterations
+running (1m17.0s), 098/100 VUs, 751 complete and 0 interrupted iterations
 default ↓ [ 100% ] 100 VUs  20s
 
-running (1m21.0s), 052/100 VUs, 684 complete and 0 interrupted iterations
+running (1m18.0s), 059/100 VUs, 790 complete and 0 interrupted iterations
 default ↓ [ 100% ] 100 VUs  20s
 
-running (1m22.0s), 011/100 VUs, 725 complete and 0 interrupted iterations
+running (1m19.0s), 010/100 VUs, 839 complete and 0 interrupted iterations
 default ↓ [ 100% ] 100 VUs  20s
 
 
   █ THRESHOLDS 
 
-    http_req_duration
-    ✗ 'p(95)<=1000' p(95)=2.61s
+    checks
+    ✓ 'rate==1' rate=100.00%
 
-    http_req_failed
+    http_req_duration{operation:autosave}
+    ✗ 'p(95)<=1000' p(95)=2.3s
+
+    http_req_failed{operation:autosave}
     ✓ 'rate<0.01' rate=0.00%
+
+    http_reqs{operation:autosave}
+    ✓ 'count>=100' count=849
 
 
   █ TOTAL RESULTS 
 
-    checks_total.......: 736     8.960809/s
-    checks_succeeded...: 100.00% 736 out of 736
-    checks_failed......: 0.00%   0 out of 736
+    checks_total.......: 849     10.732468/s
+    checks_succeeded...: 100.00% 849 out of 849
+    checks_failed......: 0.00%   0 out of 849
 
-    ✓ autosave 200
+    ✓ draft persisted
 
     HTTP
-    http_req_duration..............: avg=1.83s min=222.73ms med=2.38s max=3.54s p(90)=2.52s p(95)=2.61s
-      { expected_response:true }...: avg=1.83s min=222.73ms med=2.38s max=3.54s p(90)=2.52s p(95)=2.61s
-    http_req_failed................: 0.00%  0 out of 1136
-    http_reqs......................: 1136   13.830814/s
+    http_req_duration..............: avg=1.59s min=215.15ms med=1.98s max=3.12s p(90)=2.07s p(95)=2.13s
+      { expected_response:true }...: avg=1.59s min=215.15ms med=1.98s max=3.12s p(90)=2.07s p(95)=2.13s
+      { operation:autosave }.......: avg=1.99s min=512.69ms med=2.01s max=3.12s p(90)=2.1s  p(95)=2.3s 
+    http_req_failed................: 0.00%  0 out of 1249
+      { operation:autosave }.......: 0.00%  0 out of 849
+    http_reqs......................: 1249   15.78899/s
+      { operation:autosave }.......: 849    10.732468/s
 
     EXECUTION
-    iteration_duration.............: avg=2.9s  min=1.63s    med=2.95s max=4.04s p(90)=3.06s p(95)=3.15s
-    iterations.....................: 736    8.960809/s
-    vus............................: 11     min=0         max=100
+    iteration_duration.............: avg=2.49s min=1.01s    med=2.51s max=3.63s p(90)=2.6s  p(95)=2.8s 
+    iterations.....................: 849    10.732468/s
+    vus............................: 10     min=0         max=100
     vus_max........................: 100    min=100       max=100
 
     NETWORK
-    data_received..................: 1.3 MB 16 kB/s
-    data_sent......................: 482 kB 5.9 kB/s
+    data_received..................: 1.4 MB 18 kB/s
+    data_sent......................: 537 kB 6.8 kB/s
 
 
 
 
-running (1m22.1s), 000/100 VUs, 736 complete and 0 interrupted iterations
+running (1m19.1s), 000/100 VUs, 849 complete and 0 interrupted iterations
 default ✓ [ 100% ] 100 VUs  20s
-k6.exe : time="2026-12-07T21:53:45+07:00" level=error msg="thresholds on metrics 'http_req_duration' have been crossed"
-At line:4 char:8
-+ $out = & "C:\Program Files\k6\k6.exe" run --summary-export="test-evid ...
-+        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+k6.exe : time="2026-12-09T09:02:26+07:00" level=error msg="thresholds on metrics 
+'http_req_duration{operation:autosave}' have been crossed"
+At line:15 char:10
++ $out13 = & "C:\Program Files\k6\k6.exe" run --summary-export="test-ev ...
++          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     + CategoryInfo          : NotSpecified: (time="2026-12-0...e been crossed":String) [], RemoteException
     + FullyQualifiedErrorId : NativeCommandError
  
