@@ -43,3 +43,8 @@ BE/docs/seed-admin.sql
 .superpowers/
 
 oracleJdk-27/
+
+# Generated test evidence images and local Excel reports
+test-evidence/ai-v1.2/*.png
+test-evidence/perf-v1.2/*.png
+test-evidence/**/*.xlsx

@@ -188,91 +188,86 @@ concurrent_submit   [   0% ]
 Run                 [ 100% ] setup()
 concurrent_submit   [   0% ]
 
-Run                 [ 100% ] setup()
-concurrent_submit   [   0% ]
+running (0m59.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
+concurrent_submit   [   0% ] 100 VUs  0m00.6s/1m0s  000/100 iters, 1 per VU
 
-Run                 [ 100% ] setup()
-concurrent_submit   [   0% ]
+running (1m00.0s), 099/100 VUs, 1 complete and 0 interrupted iterations
+concurrent_submit   [   1% ] 100 VUs  0m01.6s/1m0s  001/100 iters, 1 per VU
 
-running (1m01.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
-concurrent_submit   [   0% ] 100 VUs  0m00.2s/1m0s  000/100 iters, 1 per VU
+running (1m01.0s), 086/100 VUs, 14 complete and 0 interrupted iterations
+concurrent_submit   [  14% ] 100 VUs  0m02.6s/1m0s  014/100 iters, 1 per VU
 
-running (1m02.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
-concurrent_submit   [   0% ] 100 VUs  0m01.2s/1m0s  000/100 iters, 1 per VU
+running (1m02.0s), 073/100 VUs, 27 complete and 0 interrupted iterations
+concurrent_submit   [  27% ] 100 VUs  0m03.6s/1m0s  027/100 iters, 1 per VU
 
-running (1m03.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
-concurrent_submit   [   0% ] 100 VUs  0m02.2s/1m0s  000/100 iters, 1 per VU
+running (1m03.0s), 060/100 VUs, 40 complete and 0 interrupted iterations
+concurrent_submit   [  40% ] 100 VUs  0m04.6s/1m0s  040/100 iters, 1 per VU
 
-running (1m04.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
-concurrent_submit   [   0% ] 100 VUs  0m03.2s/1m0s  000/100 iters, 1 per VU
+running (1m04.0s), 047/100 VUs, 53 complete and 0 interrupted iterations
+concurrent_submit   [  53% ] 100 VUs  0m05.6s/1m0s  053/100 iters, 1 per VU
 
-running (1m05.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
-concurrent_submit   [   0% ] 100 VUs  0m04.2s/1m0s  000/100 iters, 1 per VU
+running (1m05.0s), 033/100 VUs, 67 complete and 0 interrupted iterations
+concurrent_submit   [  67% ] 100 VUs  0m06.6s/1m0s  067/100 iters, 1 per VU
 
-running (1m06.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
-concurrent_submit   [   0% ] 100 VUs  0m05.2s/1m0s  000/100 iters, 1 per VU
+running (1m06.0s), 019/100 VUs, 81 complete and 0 interrupted iterations
+concurrent_submit   [  81% ] 100 VUs  0m07.6s/1m0s  081/100 iters, 1 per VU
 
-running (1m07.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
-concurrent_submit   [   0% ] 100 VUs  0m06.2s/1m0s  000/100 iters, 1 per VU
-
-running (1m08.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
-concurrent_submit   [   0% ] 100 VUs  0m07.2s/1m0s  000/100 iters, 1 per VU
-
-running (1m09.0s), 100/100 VUs, 0 complete and 0 interrupted iterations
-concurrent_submit   [   0% ] 100 VUs  0m08.2s/1m0s  000/100 iters, 1 per VU
-
-running (1m10.0s), 098/100 VUs, 2 complete and 0 interrupted iterations
-concurrent_submit   [   2% ] 100 VUs  0m09.2s/1m0s  002/100 iters, 1 per VU
-
-running (1m11.0s), 056/100 VUs, 44 complete and 0 interrupted iterations
-concurrent_submit   [  44% ] 100 VUs  0m10.2s/1m0s  044/100 iters, 1 per VU
-
-running (1m12.0s), 001/100 VUs, 99 complete and 0 interrupted iterations
-concurrent_submit   [  99% ] 100 VUs  0m11.2s/1m0s  099/100 iters, 1 per VU
+running (1m07.0s), 005/100 VUs, 95 complete and 0 interrupted iterations
+concurrent_submit   [  95% ] 100 VUs  0m08.6s/1m0s  095/100 iters, 1 per VU
 
 
   █ THRESHOLDS 
 
-    http_req_duration
-    ✗ 'p(95)<=3000' p(95)=10.54s
+    checks
+    ✓ 'rate==1' rate=100.00%
 
-    http_req_failed
+    http_req_duration{operation:submit}
+    ✗ 'p(95)<=3000' p(95)=8.53s
+
+    http_req_failed{operation:submit}
     ✓ 'rate<0.01' rate=0.00%
+
+    http_reqs{operation:submit}
+    ✓ 'count==100' count=100
 
 
   █ TOTAL RESULTS 
 
-    checks_total.......: 100     1.378933/s
+    checks_total.......: 100     1.4786/s
     checks_succeeded...: 100.00% 100 out of 100
     checks_failed......: 0.00%   0 out of 100
 
     ✓ submit attempt 200
 
     HTTP
-    http_req_duration..............: avg=2.68s  min=218ms med=1.29s  max=11.68s p(90)=10.21s p(95)=10.54s
-      { expected_response:true }...: avg=2.68s  min=218ms med=1.29s  max=11.68s p(90)=10.21s p(95)=10.54s
+    http_req_duration..............: avg=1.67s min=218.34ms med=1.22s max=9.24s p(90)=5.14s p(95)=7.16s
+      { expected_response:true }...: avg=1.67s min=218.34ms med=1.22s max=9.24s p(90)=5.14s p(95)=7.16s
+      { operation:submit }.........: avg=5.29s min=1.26s    med=5.14s max=9.24s p(90)=8.2s  p(95)=8.53s
     http_req_failed................: 0.00%  0 out of 500
-    http_reqs......................: 500    6.894664/s
+      { operation:submit }.........: 0.00%  0 out of 100
+    http_reqs......................: 500    7.393/s
+      { operation:submit }.........: 100    1.4786/s
 
     EXECUTION
-    iteration_duration.............: avg=10.19s min=9.14s med=10.21s max=11.68s p(90)=10.76s p(95)=10.85s
-    iterations.....................: 100    1.378933/s
-    vus............................: 1      min=0        max=100
+    iteration_duration.............: avg=5.3s  min=1.26s    med=5.15s max=9.24s p(90)=8.2s  p(95)=8.53s
+    iterations.....................: 100    1.4786/s
+    vus............................: 5      min=0        max=100
     vus_max........................: 100    min=100      max=100
 
     NETWORK
-    data_received..................: 1.0 MB 14 kB/s
-    data_sent......................: 172 kB 2.4 kB/s
+    data_received..................: 1.0 MB 15 kB/s
+    data_sent......................: 172 kB 2.5 kB/s
 
 
 
 
-running (1m12.5s), 000/100 VUs, 100 complete and 0 interrupted iterations
-concurrent_submit ✓ [ 100% ] 100 VUs  0m11.7s/1m0s  100/100 iters, 1 per VU
-k6.exe : time="2026-12-07T21:52:15+07:00" level=error msg="thresholds on metrics 'http_req_duration' have been crossed"
-At line:4 char:8
-+ $out = & "C:\Program Files\k6\k6.exe" run --summary-export="test-evid ...
-+        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+running (1m07.6s), 000/100 VUs, 100 complete and 0 interrupted iterations
+concurrent_submit ✓ [ 100% ] 100 VUs  0m09.3s/1m0s  100/100 iters, 1 per VU
+k6.exe : time="2026-12-09T09:01:06+07:00" level=error msg="thresholds on metrics 'http_req_duration{operation:submit}' 
+have been crossed"
+At line:10 char:10
++ $out10 = & "C:\Program Files\k6\k6.exe" run --summary-export="test-ev ...
++          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     + CategoryInfo          : NotSpecified: (time="2026-12-0...e been crossed":String) [], RemoteException
     + FullyQualifiedErrorId : NativeCommandError
  

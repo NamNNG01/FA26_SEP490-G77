@@ -79,7 +79,7 @@ def build_user_prompt(case: dict) -> str:
     return json.dumps(payload, ensure_ascii=False)
 
 
-def call_gemini(api_key: str, model: str, user_prompt: str, response_schema: dict, max_retries: int = 4) -> dict:
+def call_gemini(api_key: str, model: str, user_prompt: str, response_schema: dict, max_retries: int = 7) -> dict:
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
     body = {
         "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
