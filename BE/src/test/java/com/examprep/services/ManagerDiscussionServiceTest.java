@@ -15,6 +15,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 
@@ -27,6 +29,7 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 class ManagerDiscussionServiceTest {
 
     @Mock
@@ -235,5 +238,70 @@ class ManagerDiscussionServiceTest {
         verify(commentRepository).delete(comment);
         assertEquals(0, discussion.getCommentCount());
         verify(discussionRepository).save(discussion);
+    }
+
+    @Test
+    void bulkApproveReject_muteUnmute_and_reports_workProperly() {
+        when(userRepository.findById(10L)).thenReturn(Optional.of(manager));
+        when(userRepository.findById(20L)).thenReturn(Optional.of(student));
+        when(discussionRepository.findAllById(List.of(1L))).thenReturn(List.of(discussion));
+        when(discussionRepository.saveAll(anyList())).thenAnswer(inv -> inv.getArgument(0));
+
+        assertEquals(1, managerDiscussionService.bulkApproveDiscussions(List.of(1L), 10L));
+        discussion.setApprovalStatus(Discussion.APPROVAL_PENDING);
+        assertEquals(1, managerDiscussionService.bulkRejectDiscussions(List.of(1L), "Off topic", 10L));
+
+        when(discussionRepository.countByApprovalStatus(Discussion.APPROVAL_PENDING)).thenReturn(2L);
+        when(reportRepository.countByStatus("PENDING")).thenReturn(3L);
+        assertEquals(2L, managerDiscussionService.getModerationSummary(10L).getPendingDiscussionsCount());
+
+        managerDiscussionService.muteUser(20L, new DiscussionManagerDtos.MuteUserRequest(7, "Spam"), 10L);
+        assertNotNull(student.getCommunityMutedUntil());
+        managerDiscussionService.unmuteUser(20L, 10L);
+        assertNull(student.getCommunityMutedUntil());
+
+        com.examprep.entities.DiscussionReport rep = com.examprep.entities.DiscussionReport.builder()
+                .reportId(99L).discussion(discussion).reporter(student).reason("SPAM").status("PENDING").build();
+        when(reportRepository.findByStatusFilter(eq("PENDING"), any())).thenReturn(new PageImpl<>(List.of(rep)));
+        assertEquals(1, managerDiscussionService.listReports("PENDING", 0, 10, 10L).getTotalElements());
+
+        when(reportRepository.findById(99L)).thenReturn(Optional.of(rep));
+        when(reportRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        DiscussionManagerDtos.DiscussionReportItemDto resolved = managerDiscussionService.resolveReport(
+                99L, new DiscussionManagerDtos.ResolveReportRequest("DISMISS", "Not spam"), 10L);
+        assertEquals("DISMISSED", resolved.getStatus());
+    }
+
+    @Test
+    @org.junit.jupiter.api.DisplayName("[Normal] resolveReport - HIDE_AND_RESOLVE hides reported comment and discussion")
+    void resolveReport_whenHideAndResolve_shouldHideCommentAndDiscussion() {
+        User admin = User.builder().userId(10L).fullName("Admin").roleName(User.ROLE_ADMIN).build();
+        User student = User.builder().userId(20L).fullName("Student").roleName(User.ROLE_STUDENT).build();
+        Discussion discussion = Discussion.builder().discussionId(1L).user(student).title("T").content("C")
+                .status("ACTIVE").approvalStatus(Discussion.APPROVAL_APPROVED).commentCount(2).build();
+        com.examprep.entities.DiscussionComment comment = com.examprep.entities.DiscussionComment.builder()
+                .commentId(5L).discussion(discussion).user(student).content("Bad").status("ACTIVE").build();
+
+        com.examprep.entities.DiscussionReport commentRep = com.examprep.entities.DiscussionReport.builder()
+                .reportId(101L).targetType(com.examprep.entities.DiscussionReport.TARGET_COMMENT)
+                .discussion(discussion).comment(comment).reporter(student).reason("ABUSE").status("PENDING").build();
+        com.examprep.entities.DiscussionReport postRep = com.examprep.entities.DiscussionReport.builder()
+                .reportId(102L).targetType(com.examprep.entities.DiscussionReport.TARGET_DISCUSSION)
+                .discussion(discussion).reporter(student).reason("SPAM").status("PENDING").build();
+
+        when(userRepository.findById(10L)).thenReturn(Optional.of(admin));
+        when(reportRepository.findById(101L)).thenReturn(Optional.of(commentRep));
+        when(reportRepository.findById(102L)).thenReturn(Optional.of(postRep));
+        when(reportRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        DiscussionManagerDtos.DiscussionReportItemDto r1 = managerDiscussionService.resolveReport(
+                101L, new DiscussionManagerDtos.ResolveReportRequest("HIDE_AND_RESOLVE", "Removed"), 10L);
+        assertEquals("RESOLVED", r1.getStatus());
+        assertEquals(1, discussion.getCommentCount());
+
+        DiscussionManagerDtos.DiscussionReportItemDto r2 = managerDiscussionService.resolveReport(
+                102L, new DiscussionManagerDtos.ResolveReportRequest("HIDE_AND_RESOLVE", "Spam post"), 10L);
+        assertEquals("RESOLVED", r2.getStatus());
+        assertEquals(Discussion.STATUS_HIDDEN, discussion.getStatus());
     }
 }

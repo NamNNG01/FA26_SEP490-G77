@@ -31,14 +31,12 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 /**
- * Plan §7 Review Focus #3: the flashcard sweep is called directly (the ambient scheduler is disabled
- * for tests), mirroring the house grading sweep test. Stale PROCESSING rows are failed with a full
- * refund; a fresh claim is left alone; a stuck PENDING row is re-dispatched into the real worker.
+ * Integration test for FlashcardGenerationWorker sweep logic (uses SpringBootTest + H2).
  */
 @SpringBootTest
 @ActiveProfiles("test")
 @Transactional
-class FlashcardGenerationWorkerSweepTest {
+class FlashcardGenerationWorkerSweepIntegrationTest {
     @Autowired FlashcardGenerationWorker worker;
     @Autowired EntityManager em;
     @Autowired UserRepository users;
@@ -75,7 +73,6 @@ class FlashcardGenerationWorkerSweepTest {
         User freshUser = f.account(User.ROLE_STUDENT);
         Long freshId = staleProcessing(freshUser, 170);
 
-        // Same old createdAt for both: only the in-process claim clock distinguishes them.
         worker.registerClaimForTest(staleId, Instant.now().minus(30, ChronoUnit.MINUTES));
         worker.registerClaimForTest(freshId, Instant.now());
         worker.sweep();
@@ -101,8 +98,6 @@ class FlashcardGenerationWorkerSweepTest {
 
         worker.sweep();
 
-        // The runner claims (PROCESSING) then finishes (SUCCESS) in its own transactions; the mock AI
-        // is instant, so waiting for SUCCESS proves both the re-dispatch and the completed pipeline.
         String status = "PENDING";
         long deadline = System.currentTimeMillis() + 5_000;
         while (System.currentTimeMillis() < deadline) {
@@ -115,9 +110,6 @@ class FlashcardGenerationWorkerSweepTest {
         assertEquals("SUCCESS", status);
     }
 
-    // ------------------------------------------------------------------ helpers
-
-    /** Row older than 2×timeout + the test sweep period, so both sweep arms consider it stale. */
     private Long staleProcessing(User user, int reserved) {
         AiUsageLog job = AiUsageLog.builder()
                 .user(user).purpose("FLASHCARD_GENERATE").status("PROCESSING")
@@ -132,7 +124,6 @@ class FlashcardGenerationWorkerSweepTest {
         return job.getLogId();
     }
 
-    /** Committed job + material, because the re-dispatched worker runs in another transaction. */
     private long committedPendingJob() {
         Long id = new TransactionTemplate(transactionManager).execute(status -> {
             User user = users.save(User.builder()

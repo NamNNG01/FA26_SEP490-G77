@@ -1,9 +1,9 @@
 package com.examprep.services.manager.review;
 
-import com.examprep.dto.question.AnswerOptionDto;
 import com.examprep.entities.*;
 import com.examprep.exceptions.ReviewException;
-import com.examprep.repositories.*;
+import com.examprep.repositories.QuestionContributionRepository;
+import com.examprep.repositories.QuestionRepository;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -13,7 +13,6 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -22,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @SpringBootTest
 @ActiveProfiles("test")
 @Transactional
-class ManagerReviewIntegrationTest {
+class ContributionReviewServiceIntegrationTest {
 
     @Autowired
     private ContributionReviewService contributionReviewService;
@@ -189,7 +188,7 @@ class ManagerReviewIntegrationTest {
         final QuestionContribution savedContrib = contributionRepository.save(contribution);
 
         Exception ex = assertThrows(ReviewException.class, () ->
-            contributionReviewService.reject(manager, savedContrib.getContributionId(), 0L, "Bad")
+                contributionReviewService.reject(manager, savedContrib.getContributionId(), 0L, "Bad")
         );
         assertTrue(ex.getMessage().contains("Reason is required"));
 
@@ -210,7 +209,7 @@ class ManagerReviewIntegrationTest {
         final QuestionContribution savedContrib = contributionRepository.save(contribution);
 
         assertThrows(ReviewException.class, () ->
-            contributionReviewService.approve(manager, savedContrib.getContributionId(), 0L, "Self")
+                contributionReviewService.approve(manager, savedContrib.getContributionId(), 0L, "Self")
         );
     }
 }

@@ -24,15 +24,12 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Regression for the CODE publish gap (2026-11-11): activating a question validated a payload
- * built from the {@code questions} row alone, so {@code codeConfig} and {@code testCases} — which
- * live in {@code code_question_configs} / {@code code_test_cases} — were always null and every
- * CODE publish through the status endpoints returned 400.
+ * Integration test for CODE question publish validation (uses SpringBootTest + H2).
  */
 @SpringBootTest
 @ActiveProfiles("test")
 @Transactional
-class QuestionPublishCodeTest {
+class QuestionPublishCodeIntegrationTest {
 
     @Autowired
     private EntityManager em;

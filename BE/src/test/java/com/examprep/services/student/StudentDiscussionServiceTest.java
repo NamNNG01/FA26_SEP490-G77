@@ -15,6 +15,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 
@@ -28,6 +30,7 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 class StudentDiscussionServiceTest {
 
     @Mock
@@ -220,5 +223,75 @@ class StudentDiscussionServiceTest {
         assertNotNull(dto);
         assertEquals("PENDING", dto.getApprovalStatus());
         assertEquals("https://image.url/photo.png", dto.getImageUrl());
+    }
+
+    @Test
+    void createComment_report_and_bookmark_workProperly() {
+        discussion1.setApprovalStatus(Discussion.APPROVAL_APPROVED);
+        when(discussionRepository.findById(1L)).thenReturn(Optional.of(discussion1));
+        when(enrollmentRepository.existsByUser_UserIdAndStatus(200L, "ACTIVE")).thenReturn(true);
+        when(userRepository.findById(200L)).thenReturn(Optional.of(author));
+        when(commentRepository.save(any(DiscussionComment.class))).thenAnswer(inv -> {
+            DiscussionComment c = inv.getArgument(0);
+            c.setCommentId(55L);
+            return c;
+        });
+
+        com.examprep.dto.student.CreateCommentRequestDto cReq =
+                com.examprep.dto.student.CreateCommentRequestDto.builder()
+                        .content("Helpful answer").isAnonymous(false).build();
+        DiscussionDetailDto.CommentDto commentDto = discussionService.createComment(1L, cReq, 200L);
+        assertEquals(55L, commentDto.getCommentId());
+
+        when(reportRepository.existsByReporter_UserIdAndDiscussion_DiscussionIdAndCommentIsNullAndStatus(
+                200L, 1L, DiscussionReport.STATUS_PENDING)).thenReturn(false);
+        discussionService.reportDiscussion(1L, new com.examprep.dto.student.CreateReportRequestDto("Spam post"), 200L);
+        verify(reportRepository).save(any(DiscussionReport.class));
+
+        when(bookmarkRepository.findByDiscussion_DiscussionIdAndUser_UserId(1L, 200L)).thenReturn(Optional.empty());
+        Map<String, Object> bm = discussionService.toggleBookmark(1L, 200L);
+        assertTrue((Boolean) bm.get("isBookmarked"));
+
+        when(upvoteRepository.findByDiscussion_DiscussionIdAndUser_UserId(1L, 200L)).thenReturn(Optional.empty());
+        Map<String, Object> uv = discussionService.toggleUpvote(1L, 200L);
+        assertTrue((Boolean) uv.get("isUpvoted"));
+    }
+
+    @Test
+    @org.junit.jupiter.api.DisplayName("[Normal] reportComment & listBookmarkedDiscussions - reports comment and lists bookmarked discussions")
+    void reportCommentAndListBookmarks_whenValid_shouldSaveReportAndReturnPage() {
+        DiscussionComment comment = DiscussionComment.builder().commentId(55L).discussion(discussion1)
+                .user(author).content("Bad comment").build();
+        discussion1.setApprovalStatus(Discussion.APPROVAL_APPROVED);
+        when(discussionRepository.findById(1L)).thenReturn(Optional.of(discussion1));
+        when(commentRepository.findById(55L)).thenReturn(Optional.of(comment));
+        when(enrollmentRepository.existsByUser_UserIdAndStatus(200L, "ACTIVE")).thenReturn(true);
+        when(userRepository.findById(200L)).thenReturn(Optional.of(author));
+        when(reportRepository.existsByReporter_UserIdAndComment_CommentIdAndStatus(
+                200L, 55L, DiscussionReport.STATUS_PENDING)).thenReturn(false);
+
+        discussionService.reportComment(1L, 55L, new com.examprep.dto.student.CreateReportRequestDto("Off-topic"), 200L);
+        verify(reportRepository).save(any(DiscussionReport.class));
+
+        when(discussionRepository.findBookmarkedByUser(eq(200L), any(org.springframework.data.domain.Pageable.class)))
+                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of()));
+        assertTrue(discussionService.listBookmarkedDiscussions(0, 10, 200L).getContent().isEmpty());
+    }
+
+    @Test
+    @org.junit.jupiter.api.DisplayName("[Normal] resubmitDiscussion - resets rejected discussion back to PENDING")
+    void resubmitDiscussion_whenRejectedByAuthor_shouldResetToPending() {
+        discussion1.setApprovalStatus(Discussion.APPROVAL_REJECTED);
+        discussion1.setRejectionReason("Needs detail");
+        when(discussionRepository.findById(1L)).thenReturn(Optional.of(discussion1));
+        when(discussionRepository.save(any(Discussion.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        com.examprep.dto.student.ResubmitDiscussionRequestDto req =
+                com.examprep.dto.student.ResubmitDiscussionRequestDto.builder()
+                        .title("Updated Title").content("Updated detailed content").tag("QUESTION").build();
+        DiscussionItemDto dto = discussionService.resubmitDiscussion(1L, req, 200L);
+        assertEquals("Updated Title", dto.getTitle());
+        assertEquals(Discussion.APPROVAL_PENDING, discussion1.getApprovalStatus());
+        assertNull(discussion1.getRejectionReason());
     }
 }
