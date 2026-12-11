@@ -35,7 +35,7 @@ import com.examprep.util.attempt.AnswerResponseValidator;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.EntityManager;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -69,7 +69,6 @@ import java.util.Set;
  * </ul>
  */
 @Service
-@RequiredArgsConstructor
 public class StudentAttemptServiceImpl implements StudentAttemptService {
 
     private static final String STATUS_IN_PROGRESS = "IN_PROGRESS";
@@ -99,6 +98,64 @@ public class StudentAttemptServiceImpl implements StudentAttemptService {
     private final CodeAnswerJudge codeJudge;
     private final PlatformTransactionManager transactionManager;
     private final EntityManager entityManager;
+    private final AttemptPaperCache paperCache;
+
+    public StudentAttemptServiceImpl(
+            ExamRepository exams,
+            UserRepository users,
+            EnrollmentRepository enrollments,
+            ExamAttemptRepository attempts,
+            AttemptAnswerRepository answers,
+            AttemptStartKeyRepository startKeys,
+            QuestionRepository questions,
+            QuizGenerationJobRepository quizJobs,
+            AttemptPaperFactory paperFactory,
+            AttemptAutoSubmitter autoSubmitter,
+            AttemptWriter writer,
+            ObjectMapper objectMapper,
+            CodeAnswerJudge codeJudge,
+            PlatformTransactionManager transactionManager,
+            EntityManager entityManager) {
+        this(exams, users, enrollments, attempts, answers, startKeys, questions, quizJobs,
+                paperFactory, autoSubmitter, writer, objectMapper, codeJudge,
+                transactionManager, entityManager, null);
+    }
+
+    @Autowired
+    public StudentAttemptServiceImpl(
+            ExamRepository exams,
+            UserRepository users,
+            EnrollmentRepository enrollments,
+            ExamAttemptRepository attempts,
+            AttemptAnswerRepository answers,
+            AttemptStartKeyRepository startKeys,
+            QuestionRepository questions,
+            QuizGenerationJobRepository quizJobs,
+            AttemptPaperFactory paperFactory,
+            AttemptAutoSubmitter autoSubmitter,
+            AttemptWriter writer,
+            ObjectMapper objectMapper,
+            CodeAnswerJudge codeJudge,
+            PlatformTransactionManager transactionManager,
+            EntityManager entityManager,
+            AttemptPaperCache paperCache) {
+        this.exams = exams;
+        this.users = users;
+        this.enrollments = enrollments;
+        this.attempts = attempts;
+        this.answers = answers;
+        this.startKeys = startKeys;
+        this.questions = questions;
+        this.quizJobs = quizJobs;
+        this.paperFactory = paperFactory;
+        this.autoSubmitter = autoSubmitter;
+        this.writer = writer;
+        this.objectMapper = objectMapper;
+        this.codeJudge = codeJudge;
+        this.transactionManager = transactionManager;
+        this.entityManager = entityManager;
+        this.paperCache = paperCache;
+    }
 
     // ---------------------------------------------------------------------------------
     // SA-01
@@ -215,6 +272,19 @@ public class StudentAttemptServiceImpl implements StudentAttemptService {
         attempts.flush();
 
         List<AttemptAnswer> rows = new ArrayList<>();
+        Map<Long, AttemptPaperCache.CachedQuestion> cachedQuestions =
+                paperCache != null && paperCache.isEnabled() ? new HashMap<>(paper.items().size() * 2) : null;
+        List<Long> codeQuestionIds = new ArrayList<>();
+        if (cachedQuestions != null) {
+            for (AttemptPaperFactory.Item item : paper.items()) {
+                if ("CODE".equals(item.question().getQuestionType())) {
+                    codeQuestionIds.add(item.question().getQuestionId());
+                }
+            }
+        }
+        Map<Long, com.examprep.entities.CodeQuestionConfig> codeConfigs = codeQuestionIds.isEmpty()
+                ? Map.of() : codeJudge.configs(codeQuestionIds);
+
         int order = 1;
         for (AttemptPaperFactory.Item item : paper.items()) {
             Question question = item.question();
@@ -222,6 +292,13 @@ public class StudentAttemptServiceImpl implements StudentAttemptService {
             Snapshots.KeySnapshot keySnapshot = paperFactory.key(question, questionOptions);
             Snapshots.DisplayQuestion display = paperFactory.display(
                     question, keySnapshot, questionOptions, order++, shuffler, paperFactory.groupFor(question, groups));
+            if (cachedQuestions != null) {
+                String qType = question.getQuestionType();
+                String defaultLang = "CODE".equals(qType)
+                        ? codeJudge.language(codeConfigs.get(question.getQuestionId())) : null;
+                cachedQuestions.put(question.getQuestionId(), new AttemptPaperCache.CachedQuestion(
+                        question.getQuestionId(), qType, display, defaultLang));
+            }
             rows.add(AttemptAnswer.builder()
                     .attempt(attempt)
                     .question(question)
@@ -243,6 +320,11 @@ public class StudentAttemptServiceImpl implements StudentAttemptService {
                     .createdAt(now)
                     .expiresAt(now.plus(24, ChronoUnit.HOURS))
                     .build());
+        }
+
+        if (cachedQuestions != null && !cachedQuestions.isEmpty()) {
+            paperCache.putAfterCommit(attempt.getAttemptId(),
+                    new AttemptPaperCache.PaperMeta(Map.copyOf(cachedQuestions)));
         }
 
         return new StartResult(sessionView(attempt, rows, false), null);
@@ -464,6 +546,9 @@ public class StudentAttemptServiceImpl implements StudentAttemptService {
         startKeys.deleteAll(startKeys.findByAttempt_AttemptId(attemptId));
         startKeys.flush();
         attempts.delete(attempt);
+        if (paperCache != null) {
+            paperCache.evict(attemptId);
+        }
         return new AttemptResponses.Cancelled(attemptId, examId);
     }
 
@@ -487,6 +572,9 @@ public class StudentAttemptServiceImpl implements StudentAttemptService {
         startKeys.deleteAll(startKeys.findByAttempt_AttemptId(attemptId));
         startKeys.flush();
         attempts.delete(attempt);
+        if (paperCache != null) {
+            paperCache.evict(attemptId);
+        }
     }
 
     // ---------------------------------------------------------------------------------

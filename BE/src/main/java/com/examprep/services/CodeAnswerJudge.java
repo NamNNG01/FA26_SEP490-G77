@@ -75,10 +75,14 @@ public class CodeAnswerJudge {
     }
 
     public String language(CodeQuestionConfig config) {
-        if (config == null) {
+        return languageFromAllowedJson(config == null ? null : config.getAllowedLanguages());
+    }
+
+    String languageFromAllowedJson(String allowedLanguagesJson) {
+        if (allowedLanguagesJson == null) {
             return PistonClient.JAVA;
         }
-        JsonNode allowed = paperFactory.readResponse(config.getAllowedLanguages());
+        JsonNode allowed = paperFactory.readResponse(allowedLanguagesJson);
         if (allowed != null && allowed.isArray()) {
             for (JsonNode entry : allowed) {
                 if (PistonClient.supports(entry.textValue())) {

@@ -2,6 +2,7 @@ package com.examprep.repositories;
 
 import com.examprep.dto.RecentUser;
 import com.examprep.entities.User;
+import com.examprep.security.CachedAuthUser;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -16,6 +17,10 @@ import java.util.Optional;
 
 @Repository
 public interface UserRepository extends JpaRepository<User, Long> {
+    @Query("SELECT new com.examprep.security.CachedAuthUser(u.userId, u.email, u.roleName, u.status, u.passwordChangedAt) "
+            + "FROM User u WHERE u.userId = :id")
+    Optional<CachedAuthUser> findAuthUserById(@Param("id") Long id);
+
     Optional<User> findByEmail(String email);
 
     @Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)

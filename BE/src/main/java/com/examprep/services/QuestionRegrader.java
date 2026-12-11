@@ -63,6 +63,7 @@ public class QuestionRegrader {
     private final ExamAttemptRepository attempts;
     private final EntityManager entityManager;
     private final AttemptPaperFactory paperFactory;
+    private final AttemptPaperCache paperCache;
 
     /**
      * True when this resolution re-scores answers of a question of this type. Any resolution whose edit bumped
@@ -201,6 +202,7 @@ public class QuestionRegrader {
                         }
                     }
                 }
+                paperCache.evict(attemptId);
             }
         }
 
