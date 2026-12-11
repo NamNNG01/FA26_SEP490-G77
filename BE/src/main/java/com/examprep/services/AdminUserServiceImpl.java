@@ -18,8 +18,10 @@ import com.examprep.repositories.EnrollmentRepository;
 import com.examprep.repositories.ExamAttemptRepository;
 import com.examprep.repositories.RefreshTokenRepository;
 import com.examprep.repositories.UserRepository;
+import com.examprep.security.AuthUserCache;
 import com.examprep.security.UserPrincipal;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -58,6 +60,18 @@ public class AdminUserServiceImpl implements AdminUserService {
     private final PasswordResetMailService mail;
     private final AiQuotaService quota;
     private final ManagerAiQuotaService managerAiQuota;
+    private AuthUserCache authUserCache;
+
+    @Autowired(required = false)
+    void setAuthUserCache(AuthUserCache authUserCache) {
+        this.authUserCache = authUserCache;
+    }
+
+    private void evictAuthCache(Long userId) {
+        if (authUserCache != null) {
+            authUserCache.evict(userId);
+        }
+    }
 
     @Override
     public AdminUserPageResponse list(String search, String role, String status, int page, int size) {
@@ -144,6 +158,7 @@ public class AdminUserServiceImpl implements AdminUserService {
                 || !java.util.Objects.equals(previousRole, request.role()))
             refreshTokens.revokeAllByUserId(id, Instant.now());
 
+        evictAuthCache(id);
         return AdminUserResponse.from(user);
     }
 
@@ -161,6 +176,7 @@ public class AdminUserServiceImpl implements AdminUserService {
         if (User.STATUS_INACTIVE.equalsIgnoreCase(request.status()))
             refreshTokens.revokeAllByUserId(id, Instant.now());
 
+        evictAuthCache(id);
         return AdminUserResponse.from(user);
     }
 

@@ -57,13 +57,26 @@ public class QuestionReviewRecorder {
             users.findForUpdate(userId);
             row = reviews.findByStudent_UserIdAndQuestion_QuestionId(userId, question.getQuestionId()).orElse(null);
         }
-        StudentQuestionReview updated = applyOutcome(userId, question, correct, response, null, row, now);
+        StudentQuestionReview updated = applyOutcome(userId, question, null, correct, response, null, row, now);
         if (updated != null) {
             reviews.save(updated);
         }
     }
 
-    public record ReviewEntry(Question question, boolean correct, String response) {}
+    public record ReviewEntry(
+            Question question,
+            boolean correct,
+            String response,
+            String questionType,
+            Map<Long, String> optionTexts) {
+        public ReviewEntry(Question question, boolean correct, String response) {
+            this(question, correct, response, null, null);
+        }
+
+        String effectiveType() {
+            return questionType != null ? questionType : (question == null ? null : question.getQuestionType());
+        }
+    }
 
     /**
      * Batch version of {@link #record} for exam submission: loads existing reviews, user lock (if any new wrong row),
@@ -89,14 +102,25 @@ public class QuestionReviewRecorder {
                 .collect(Collectors.toMap(r -> r.getQuestion().getQuestionId(), r -> r, (a, b) -> a));
 
         Set<String> choiceTypes = Set.of("SINGLE_CHOICE", "MULTIPLE_CHOICE", "TRUE_FALSE", "ORDERING");
-        List<Long> choiceQuestionIds = entries.stream()
-                .filter(e -> e.question() != null && !e.correct()
-                        && e.response() != null && !e.response().isBlank()
-                        && choiceTypes.contains(e.question().getQuestionType()))
-                .map(e -> e.question().getQuestionId())
-                .distinct()
-                .toList();
-        Map<Long, String> loadedOptionTexts = choiceQuestionIds.isEmpty() ? Map.of() : optionTexts(choiceQuestionIds);
+        Map<Long, String> preloadedOptionTexts = new java.util.HashMap<>();
+        List<Long> missingChoiceQuestionIds = new ArrayList<>();
+        for (ReviewEntry entry : entries) {
+            if (entry.question() == null || entry.correct()
+                    || entry.response() == null || entry.response().isBlank()) {
+                continue;
+            }
+            if (!choiceTypes.contains(entry.effectiveType())) {
+                continue;
+            }
+            if (entry.optionTexts() != null) {
+                preloadedOptionTexts.putAll(entry.optionTexts());
+            } else {
+                missingChoiceQuestionIds.add(entry.question().getQuestionId());
+            }
+        }
+        if (!missingChoiceQuestionIds.isEmpty()) {
+            preloadedOptionTexts.putAll(optionTexts(missingChoiceQuestionIds.stream().distinct().toList()));
+        }
 
         Map<Long, StudentQuestionReview> newRows = new LinkedHashMap<>();
         for (ReviewEntry entry : entries) {
@@ -104,7 +128,8 @@ public class QuestionReviewRecorder {
             if (question == null) continue;
             Long qId = question.getQuestionId();
             StudentQuestionReview updated = applyOutcome(
-                    userId, question, entry.correct(), entry.response(), loadedOptionTexts, byQuestion.get(qId), now);
+                    userId, question, entry.effectiveType(), entry.correct(), entry.response(),
+                    preloadedOptionTexts, byQuestion.get(qId), now);
             if (updated != null) {
                 byQuestion.put(qId, updated);
                 if (updated.getReviewId() == null) newRows.put(qId, updated);
@@ -130,7 +155,8 @@ public class QuestionReviewRecorder {
         }
     }
 
-    private StudentQuestionReview applyOutcome(Long userId, Question question, boolean correct, String response,
+    private StudentQuestionReview applyOutcome(Long userId, Question question, String questionType,
+                                               boolean correct, String response,
                                                Map<Long, String> preloadedOptionTexts, StudentQuestionReview row,
                                                Instant now) {
         if (correct) {
@@ -149,8 +175,9 @@ public class QuestionReviewRecorder {
         row.setStatus(WRONG);
         row.setWrongCount(row.getWrongCount() + 1);
         row.setCorrectStreak(0);
+        String effectiveType = questionType != null ? questionType : question.getQuestionType();
         row.setLastWrongChoice(preloadedOptionTexts != null
-                ? (response == null || response.isBlank() ? "(blank)" : describe(question, response, preloadedOptionTexts))
+                ? (response == null || response.isBlank() ? "(blank)" : describeByType(effectiveType, response, preloadedOptionTexts))
                 : describe(question, response));
         row.setLastPracticedAt(now);
         return row;
@@ -172,8 +199,14 @@ public class QuestionReviewRecorder {
 
     /** As {@link #describe(Question, String)}, with option texts already loaded by {@link #optionTexts}. */
     public String describe(Question question, String response, Map<Long, String> optionTexts) {
+        return describeByType(question == null ? "" : question.getQuestionType(), response, optionTexts);
+    }
+
+    /** Formats a stored answer string without requiring a hydrated {@link Question} entity. */
+    public String describeByType(String questionType, String response, Map<Long, String> optionTexts) {
+        if (response == null || response.isBlank()) return "(blank)";
         JsonNode r = read(response);
-        String text = r == null ? "" : switch (question.getQuestionType() == null ? "" : question.getQuestionType()) {
+        String text = r == null ? "" : switch (questionType == null ? "" : questionType) {
             case "SINGLE_CHOICE", "MULTIPLE_CHOICE", "TRUE_FALSE" -> texts(r.path("selectedOptionIds"), optionTexts, ", ");
             case "ORDERING" -> texts(r.path("orderedOptionIds"), optionTexts, " → ");
             case "FILL_BLANK" -> blanks(r.path("blanks"));

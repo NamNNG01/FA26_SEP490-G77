@@ -38,6 +38,9 @@ public class ShortTtlCache<K, V> {
                 return rechecked.value();
             }
             V fresh = loader.get();
+            if (fresh == null) {
+                return null;
+            }
             if (store.size() >= maxEntries) {
                 store.entrySet().removeIf(e -> e.getValue().expiresAtMillis() <= innerNow);
                 if (store.size() >= maxEntries) {
@@ -47,5 +50,26 @@ public class ShortTtlCache<K, V> {
             store.put(key, new Entry<>(fresh, innerNow + ttlMillis));
             return fresh;
         }
+    }
+
+    public V getIfPresent(K key) {
+        if (ttlMillis <= 0 || key == null) {
+            return null;
+        }
+        Entry<V> cached = store.get(key);
+        if (cached != null && cached.expiresAtMillis() > System.currentTimeMillis()) {
+            return cached.value();
+        }
+        return null;
+    }
+
+    public void evict(K key) {
+        if (key != null) {
+            store.remove(key);
+        }
+    }
+
+    public void clear() {
+        store.clear();
     }
 }

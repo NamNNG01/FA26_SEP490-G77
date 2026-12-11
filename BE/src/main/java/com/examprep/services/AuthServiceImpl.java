@@ -11,6 +11,7 @@ import com.examprep.entities.RefreshToken;
 import com.examprep.repositories.RefreshTokenRepository;
 import com.examprep.entities.User;
 import com.examprep.repositories.UserRepository;
+import com.examprep.security.AuthUserCache;
 import com.examprep.security.GoogleTokenVerifier;
 import com.examprep.security.GoogleUserInfo;
 import com.examprep.security.JwtTokenProvider;
@@ -18,6 +19,7 @@ import com.examprep.security.UserPrincipal;
 import com.examprep.util.validation.ValidPasswordValidator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -46,6 +48,18 @@ public class AuthServiceImpl implements AuthService {
     private final JwtTokenProvider tokenProvider;
     private final PasswordResetMailService mailService;
     private final GoogleTokenVerifier googleTokenVerifier;
+    private AuthUserCache authUserCache;
+
+    @Autowired(required = false)
+    void setAuthUserCache(AuthUserCache authUserCache) {
+        this.authUserCache = authUserCache;
+    }
+
+    private void evictAuthCache(Long userId) {
+        if (authUserCache != null) {
+            authUserCache.evict(userId);
+        }
+    }
 
     @Value("${app.frontend.base-url:https://almostgone.vn}")
     private String frontendBaseUrl;
@@ -222,6 +236,7 @@ public class AuthServiceImpl implements AuthService {
                 user.setPasswordHash(null);
                 user.setPasswordChangedAt(now);
                 refreshTokenRepository.revokeAllByUserId(user.getUserId(), now);
+                evictAuthCache(user.getUserId());
             }
             if (user.getAvatarUrl() == null || user.getAvatarUrl().isBlank()) {
                 user.setAvatarUrl(safeAvatarUrl(googleUser.avatarUrl()));
@@ -325,6 +340,7 @@ public class AuthServiceImpl implements AuthService {
         userRepository.findById(currentUser.getId()).ifPresent(user -> {
             user.setPasswordChangedAt(now);
             userRepository.save(user);
+            evictAuthCache(user.getUserId());
         });
     }
 
@@ -435,6 +451,7 @@ public class AuthServiceImpl implements AuthService {
         userRepository.save(user);
         refreshTokenRepository.revokeAllByUserId(user.getUserId(), now);
         passwordResetTokenRepository.invalidateAllActiveByUserId(user.getUserId(), now);
+        evictAuthCache(user.getUserId());
 
         log.info("Password reset successfully for user ID: {}", user.getUserId());
     }
@@ -468,6 +485,7 @@ public class AuthServiceImpl implements AuthService {
         userRepository.save(user);
         refreshTokenRepository.revokeAllByUserId(user.getUserId(), now);
         passwordResetTokenRepository.invalidateAllActiveByUserId(user.getUserId(), now);
+        evictAuthCache(user.getUserId());
 
         log.info("Password changed successfully for user ID: {}", user.getUserId());
     }

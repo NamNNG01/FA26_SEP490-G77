@@ -35,6 +35,10 @@ logging:
 app:
   read-cache:
     ttl-ms: 0
+  auth-cache:
+    ttl-ms: 0
+  attempt-paper-cache:
+    ttl-ms: 0
   jwt:
     secret: test-only-jwt-secret-not-for-production-use-0123456789
   ai:

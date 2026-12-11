@@ -10,6 +10,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
@@ -26,6 +27,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtTokenProvider tokenProvider;
     private final UserRepository userRepository;
+    private AuthUserCache authUserCache;
+
+    @Autowired(required = false)
+    void setAuthUserCache(AuthUserCache authUserCache) {
+        this.authUserCache = authUserCache;
+    }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -40,10 +47,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 if (role == null || role.isBlank()) {
                     throw new JwtException("Token is missing required role claim");
                 }
-                User liveUser = resolveValidUser(userId, claims);
+                CachedAuthUser liveUser = resolveValidUser(userId, claims);
                 if (liveUser != null) {
                     UserPrincipal userPrincipal = UserPrincipal.create(
-                            liveUser.getUserId(), liveUser.getEmail(), liveUser.getRoleName());
+                            liveUser.userId(), liveUser.email(), liveUser.roleName());
                     UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
                             userPrincipal, null, userPrincipal.getAuthorities());
                     authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
@@ -60,9 +67,17 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
     }
 
-    private User resolveValidUser(Long userId, Claims claims) {
-        User user = userRepository.findById(userId).orElse(null);
-        if (user == null || !User.STATUS_ACTIVE.equalsIgnoreCase(user.getStatus())) {
+    private CachedAuthUser resolveValidUser(Long userId, Claims claims) {
+        CachedAuthUser user;
+        if (authUserCache != null) {
+            user = authUserCache.get(userId);
+        } else {
+            User entity = userRepository.findById(userId).orElse(null);
+            user = entity == null ? null : new CachedAuthUser(
+                    entity.getUserId(), entity.getEmail(), entity.getRoleName(),
+                    entity.getStatus(), entity.getPasswordChangedAt());
+        }
+        if (user == null || !User.STATUS_ACTIVE.equalsIgnoreCase(user.status())) {
             return null;
         }
         Long iatMs = claims.get("iat_ms", Long.class);
@@ -72,7 +87,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         if (iatMs == null) {
             return null;
         }
-        if (user.getPasswordChangedAt() != null && iatMs < user.getPasswordChangedAt().toEpochMilli()) {
+        if (user.passwordChangedAt() != null && iatMs < user.passwordChangedAt().toEpochMilli()) {
             return null;
         }
         return user;
