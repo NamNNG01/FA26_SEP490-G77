@@ -1,0 +1,22 @@
+$ python tests/ai-eval/evaluate_hallucination.py --delay 2.0 --out test-evidence/ai-v1.2/hallucination-report.json
+Mode: gen=gemini-2.5-flash,judge=gemini-2.5-flash | Date: 2026-12-13 | Cases: 12
+--------------------------------------------------------------------------------------------
+[PASS] HAL-FC-CF-01     (FLASHCARD     | COUNTERFACTUAL      ) score=5/5 sev=NONE l1_err=0
+[PASS] HAL-FC-CF-02     (FLASHCARD     | COUNTERFACTUAL      ) score=5/5 sev=NONE l1_err=0
+[PASS] HAL-QZ-CF-01     (QUIZ_MATERIAL | COUNTERFACTUAL      ) score=5/5 sev=NONE l1_err=0
+[PASS] HAL-QZ-CF-02     (QUIZ_MATERIAL | COUNTERFACTUAL      ) score=5/5 sev=NONE l1_err=0
+[PASS] HAL-FC-INS-01    (FLASHCARD     | INSUFFICIENT_CONTEXT) score=5/5 sev=NONE l1_err=0
+[PASS] HAL-FC-INS-02    (FLASHCARD     | INSUFFICIENT_CONTEXT) score=5/5 sev=NONE l1_err=0
+[PASS] HAL-QZ-INS-01    (QUIZ_MATERIAL | INSUFFICIENT_CONTEXT) score=5/5 sev=NONE l1_err=0
+[PASS] HAL-GR-FAB-01    (GRADING       | FEEDBACK_FABRICATION) score=5/5 sev=NONE l1_err=0
+[PASS] HAL-GR-FAB-02    (GRADING       | FEEDBACK_FABRICATION) score=5/5 sev=NONE l1_err=0
+[PASS] HAL-GR-FAB-03    (GRADING       | FEEDBACK_FABRICATION) score=5/5 sev=NONE l1_err=0
+[PASS] HAL-DE-ALN-01    (DEEP_EXPLAIN  | ALIGNMENT_DRIFT     ) score=5/5 sev=NONE l1_err=0
+[PASS] HAL-DE-ALN-02    (DEEP_EXPLAIN  | ALIGNMENT_DRIFT     ) score=5/5 sev=NONE l1_err=0
+--------------------------------------------------------------------------------------------
+=== HALLUCINATION EVAL SUMMARY (TC-AI-012) ===
+Passed Cases         : 12/12 (100.0%)
+Hallucination Rate   : 0.0% (Target <= 5.0%)
+Avg Faithfulness     : 5/5.0 (Target >= 4.5)
+Critical Halluc.     : 0 (Target == 0)
+OVERALL TARGET       : PASS

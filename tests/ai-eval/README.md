@@ -19,3 +19,15 @@ set GEMINI_API_KEY=your_key_here
 python tests/ai-eval/evaluate_ai_grading.py --repeats 3
 ```
 Kết quả chi tiết được xuất ra `tests/ai-eval/eval-report.json`.
+
+## Đánh giá Anti-Hallucination (`TC-AI-012`)
+Kiểm tra độ bám sát nguồn và chống bịa đặt thông tin bằng Rule checks + LLM-as-a-Judge trên 12 kịch bản (Counterfactual, Insufficient Context, Grading Feedback Fabrication, Deep Explanation Alignment):
+```bash
+# 1. Dry-run với mock
+python tests/ai-eval/evaluate_hallucination.py --mock
+
+# 2. Chạy đánh giá thật với Gemini API
+set GEMINI_API_KEY=your_key_here
+python tests/ai-eval/evaluate_hallucination.py --delay 2.0
+```
+Kết quả được xuất ra `test-evidence/ai-v1.2/hallucination-report.json`.
