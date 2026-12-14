@@ -57,7 +57,7 @@ class QuestionGroupTypeEnforcementIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        admin = persistUser("type-admin@gmail.com", User.ROLE_ADMIN);
+        admin = persistUser("type-manager@gmail.com", User.ROLE_COURSE_MANAGER);
 
         Category category = Category.builder()
                 .name("Type enforcement")
@@ -198,6 +198,7 @@ class QuestionGroupTypeEnforcementIntegrationTest {
 
     private Question persistQuestion(String questionType, QuestionGroup group, String content) {
         Question question = Question.builder()
+                .course(course)
                 .module(module)
                 .group(group)
                 .questionType(questionType)

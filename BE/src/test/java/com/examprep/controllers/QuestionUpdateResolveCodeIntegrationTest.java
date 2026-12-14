@@ -371,6 +371,7 @@ class QuestionUpdateResolveCodeIntegrationTest {
                 .questionType("CODE")
                 .difficulty("MEDIUM")
                 .content(content)
+                .aiExplanation("Read the inputs from stdin and print their sum.")
                 .status(status)
                 .approvalStatus("APPROVED")
                 .scoringVersion(1)

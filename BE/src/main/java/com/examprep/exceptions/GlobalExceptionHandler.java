@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.HashMap;
@@ -212,6 +213,14 @@ public class GlobalExceptionHandler {
             }
         }
         return handleGenericException(ex);
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<ApiResponse<Object>> handleResponseStatusException(ResponseStatusException ex) {
+        String message = ex.getReason() != null && !ex.getReason().isBlank() ? ex.getReason() : ex.getMessage();
+        log.warn("Response Status Exception [{}]: {}", ex.getStatusCode(), message);
+        return ResponseEntity.status(ex.getStatusCode())
+                .body(ApiResponse.builder().success(false).message(message).build());
     }
 
     @ExceptionHandler(Exception.class)

@@ -939,4 +939,52 @@ class QuestionServiceTest {
         assertThrows(com.examprep.exceptions.QuestionValidationException.class,
                 () -> serviceWithRealValidator().createQuestionsBatch(1L, null, List.of(req), manager));
     }
+
+    @Test
+    @DisplayName("[Normal] updateQuestion - clears module when moduleId is explicit null and preserves when omitted")
+    void updateQuestion_moduleIdNullVsOmitted_shouldClearOnlyWhenPresent() throws Exception {
+        com.examprep.entities.Module mod = com.examprep.entities.Module.builder()
+                .moduleId(5L).course(course).title("Mod 1").build();
+        Question q = Question.builder()
+                .questionId(10L).course(course).module(mod).questionType("SINGLE_CHOICE")
+                .content("Original Q").difficulty("EASY").status("INACTIVE")
+                .lockVersion(1L).scoringVersion(1).build();
+        AnswerOption opt1 = AnswerOption.builder().optionId(101L).question(q).optionText("A").isCorrect(true).orderIndex(0).build();
+        AnswerOption opt2 = AnswerOption.builder().optionId(102L).question(q).optionText("B").isCorrect(false).orderIndex(1).build();
+
+        when(questionRepository.findActiveById(10L)).thenReturn(Optional.of(q));
+        when(accessPolicy.canModify(manager, q)).thenReturn(true);
+        when(answerOptionRepository.findByQuestion_QuestionId(10L)).thenReturn(List.of(opt1, opt2));
+        when(questionValidator.sanitize(anyString())).thenAnswer(inv -> inv.getArgument(0));
+        when(questionRepository.findDuplicateQuestionIds(eq(1L), anyString(), eq(10L), any())).thenReturn(List.of());
+        when(questionRepository.save(any(Question.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        // 1) Omitting moduleId keeps the existing module
+        QuestionUpdateRequest omitted = QuestionUpdateRequest.builder()
+                .lockVersion(1L)
+                .content("Keep module Q")
+                .build();
+        assertFalse(omitted.isModuleIdPresent());
+        service.updateQuestion(10L, omitted, manager);
+        assertSame(mod, q.getModule());
+
+        // 2) JSON explicit "moduleId": null clears the module back to General
+        QuestionUpdateRequest jsonNull = new com.fasterxml.jackson.databind.ObjectMapper()
+                .readValue("{\"moduleId\":null,\"lockVersion\":1,\"content\":\"Move to general\"}",
+                        QuestionUpdateRequest.class);
+        assertTrue(jsonNull.isModuleIdPresent());
+        service.updateQuestion(10L, jsonNull, manager);
+        assertNull(q.getModule());
+
+        // 3) Re-attach module, then verify builder .moduleId(null) also clears it
+        q.setModule(mod);
+        QuestionUpdateRequest builderNull = QuestionUpdateRequest.builder()
+                .moduleId(null)
+                .lockVersion(1L)
+                .content("Move to general via builder")
+                .build();
+        assertTrue(builderNull.isModuleIdPresent());
+        service.updateQuestion(10L, builderNull, manager);
+        assertNull(q.getModule());
+    }
 }

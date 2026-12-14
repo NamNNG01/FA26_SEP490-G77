@@ -1,4 +1,5 @@
 import { apiClient } from "./axios";
+import { assertApiResponse } from "./api";
 import type { ApiResponse } from "@/types/api";
 import type { UserResponse } from "@/types/auth";
 import type { CourseDetailResponse } from "./course.service";
@@ -37,7 +38,7 @@ async function upload<T>(url: string, file: File): Promise<T> {
     headers: { "Content-Type": undefined },
     timeout: 60000,
   });
-  return res.data.data;
+  return assertApiResponse(res.data).data;
 }
 
 export const uploadService = {

@@ -175,7 +175,7 @@ class StudentContestServiceTest {
                 .status("PUBLISHED")
                 .startTime(Instant.now().plusSeconds(600))
                 .build();
-        when(contestRepository.findById(1L)).thenReturn(Optional.of(contest));
+        when(contestRepository.findLive(1L)).thenReturn(Optional.of(contest));
 
         // Act
         BaseException ex = assertThrows(BaseException.class, () -> contestService.startContest(1L, 10L));
@@ -341,7 +341,8 @@ class StudentContestServiceTest {
                 .displaySnapshot("{\"questionId\":5,\"questionType\":\"SINGLE_CHOICE\",\"content\":\"What is 1+1?\",\"options\":[]}")
                 .build();
 
-        when(contestRepository.findById(1L)).thenReturn(Optional.of(c));
+        when(contestRepository.findLive(1L)).thenReturn(Optional.of(c));
+        when(userRepository.findForUpdate(10L)).thenReturn(Optional.of(User.builder().userId(10L).build()));
         when(participantRepository.findByContest_ContestIdAndUser_UserId(1L, 10L)).thenReturn(Optional.of(cp));
         when(examAttemptRepository.lockById(77L)).thenReturn(Optional.of(active));
         when(answerRepository.findByAttemptIdOrdered(77L)).thenReturn(List.of(ans));
@@ -380,9 +381,9 @@ class StudentContestServiceTest {
                 .questionId(5L).questionType("SINGLE_CHOICE").content("Q5").scoringVersion(1).build();
         ExamAttempt savedAttempt = ExamAttempt.builder().attemptId(88L).exam(exam).status("IN_PROGRESS").build();
 
-        when(contestRepository.findById(3L)).thenReturn(Optional.of(ongoing));
+        when(contestRepository.findLive(3L)).thenReturn(Optional.of(ongoing));
         when(participantRepository.findByContest_ContestIdAndUser_UserId(3L, 10L)).thenReturn(Optional.of(cp));
-        when(userRepository.findById(10L)).thenReturn(Optional.of(User.builder().userId(10L).build()));
+        when(userRepository.findForUpdate(10L)).thenReturn(Optional.of(User.builder().userId(10L).build()));
         when(examAttemptRepository.save(any(ExamAttempt.class))).thenAnswer(inv -> {
             ExamAttempt a = inv.getArgument(0);
             a.setAttemptId(88L);

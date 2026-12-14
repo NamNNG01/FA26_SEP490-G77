@@ -210,7 +210,7 @@ public class StudentContestServiceImpl implements StudentContestService {
 
     @Override
     public ContestStartResponseDto startContest(Long contestId, Long userId) {
-        Contest c = contestRepository.findById(contestId)
+        Contest c = contestRepository.findLive(contestId)
                 .orElseThrow(() -> new ResourceNotFoundException("Contest not found"));
         if ("DRAFT".equals(c.getStatus())) {
             throw new ResourceNotFoundException("Contest not found");
@@ -227,7 +227,9 @@ public class StudentContestServiceImpl implements StudentContestService {
             throw new BaseException(ResponseCode.FORBIDDEN, "Contest ended");
         }
 
-        User user = null;
+        // Serialize concurrent "Start" requests from the same user before checking/inserting participant & attempt.
+        User user = userRepository.findForUpdate(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
         ContestParticipant participant = participantRepository.findByContest_ContestIdAndUser_UserId(contestId, userId)
                 .orElse(null);
         if (participant == null) {
@@ -238,7 +240,6 @@ public class StudentContestServiceImpl implements StudentContestService {
                     throw new BaseException(ResponseCode.CONFLICT, "Contest full");
                 }
             }
-            user = userRepository.findById(userId).orElseThrow(() -> new ResourceNotFoundException("User not found"));
             participant = participantRepository.save(ContestParticipant.builder()
                     .contest(c).user(user).rewardClaimed(false).joinedAt(now).build());
         } else if (participant.getAttemptId() != null) {
@@ -278,9 +279,6 @@ public class StudentContestServiceImpl implements StudentContestService {
         Instant durationDeadline = now.plusSeconds((long) c.getDurationMinutes() * 60);
         Instant deadlineAt = (c.getEndTime() != null && durationDeadline.isAfter(c.getEndTime())) ? c.getEndTime() : durationDeadline;
 
-        if (user == null) {
-            user = userRepository.findById(userId).orElseThrow(() -> new ResourceNotFoundException("User not found"));
-        }
         ExamAttempt attempt = ExamAttempt.builder()
                 .user(user)
                 .exam(c.getExam())

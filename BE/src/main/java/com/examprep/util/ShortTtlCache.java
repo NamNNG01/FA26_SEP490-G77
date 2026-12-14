@@ -11,18 +11,23 @@ public class ShortTtlCache<K, V> {
 
     private record Entry<V>(V value, long expiresAtMillis) { }
 
+    private static final int LOCK_STRIPES = 256;
+
     private final ConcurrentHashMap<K, Entry<V>> store = new ConcurrentHashMap<>();
-    private final ConcurrentHashMap<K, Object> keyLocks = new ConcurrentHashMap<>();
+    private final Object[] lockStripes = new Object[LOCK_STRIPES];
     private final long ttlMillis;
     private final int maxEntries;
 
     public ShortTtlCache(long ttlMillis, int maxEntries) {
         this.ttlMillis = ttlMillis;
         this.maxEntries = Math.max(16, maxEntries);
+        for (int i = 0; i < LOCK_STRIPES; i++) {
+            lockStripes[i] = new Object();
+        }
     }
 
     public V getOrCompute(K key, Supplier<V> loader) {
-        if (ttlMillis <= 0) {
+        if (ttlMillis <= 0 || key == null) {
             return loader.get();
         }
         long now = System.currentTimeMillis();
@@ -30,7 +35,7 @@ public class ShortTtlCache<K, V> {
         if (cached != null && cached.expiresAtMillis() > now) {
             return cached.value();
         }
-        Object lock = keyLocks.computeIfAbsent(key, k -> new Object());
+        Object lock = lockStripes[(key.hashCode() & 0x7fffffff) % LOCK_STRIPES];
         synchronized (lock) {
             long innerNow = System.currentTimeMillis();
             Entry<V> rechecked = store.get(key);

@@ -1,5 +1,6 @@
 import type { ApiResponse } from "@/types/api";
 import { apiClient } from "./axios";
+import { assertApiResponse } from "./api";
 
 export type FlashcardImportFormat = "docx" | "xlsx";
 
@@ -83,7 +84,7 @@ export const flashcardImportService = {
         timeout: 60000,
       },
     );
-    return response.data.data;
+    return assertApiResponse(response.data).data;
   },
 
   async save(payload: FlashcardBulkRequest): Promise<FlashcardBulkResult> {
@@ -91,6 +92,6 @@ export const flashcardImportService = {
       "/flashcards/bulk",
       payload,
     );
-    return response.data.data;
+    return assertApiResponse(response.data).data;
   },
 };

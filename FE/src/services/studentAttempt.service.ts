@@ -1,4 +1,4 @@
-import { api } from "./api";
+import { api, assertApiResponse } from "./api";
 import { apiClient } from "./axios";
 import type { ApiResponse } from "@/types/api";
 import type { PageResponse } from "./course.service";
@@ -302,7 +302,7 @@ export const studentAttemptService = {
         undefined,
         { headers: { "Idempotency-Key": idempotencyKey } },
       );
-      return res.data.data;
+      return assertApiResponse(res.data).data;
     } catch (err) {
       const e = err as AxiosLikeError;
       const active =
