@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { SearchableSelect } from "@/components/ui/SearchableSelect";
+import { MultiSelect } from "@/components/ui/MultiSelect";
 import { Icon } from "@/assets/icons";
 import { useToast } from "@/components/ui/ToastHost";
 import {
@@ -20,7 +21,6 @@ interface AiExamConfigFormProps {
   onCourseChange: (v: string) => void;
   selectedModuleIds: number[];
   onSetSelectedModuleIds: (ids: number[]) => void;
-  onToggleModuleId: (mid: number) => void;
   title: string;
   onTitleChange: (v: string) => void;
   durationMinutes: number;
@@ -66,7 +66,6 @@ export function AiExamConfigForm({
   onCourseChange,
   selectedModuleIds,
   onSetSelectedModuleIds,
-  onToggleModuleId,
   title,
   onTitleChange,
   durationMinutes,
@@ -139,64 +138,28 @@ export function AiExamConfigForm({
         </div>
 
         <div>
-          <div className="flex items-center justify-between mb-1">
-            <label className="text-sm font-medium text-content-secondary">
-              Modules (optional, multi-select)
-            </label>
-            {modules.length > 0 && (
-              <div className="flex items-center gap-2 text-xs">
-                <button
-                  type="button"
-                  className="text-brand-ink hover:underline"
-                  onClick={() => onSetSelectedModuleIds(modules.map((m) => m.moduleId))}
-                >
-                  Select all
-                </button>
-                {selectedModuleIds.length > 0 && (
-                  <button
-                    type="button"
-                    className="text-content-subtle hover:underline"
-                    onClick={() => onSetSelectedModuleIds([])}
-                  >
-                    Clear
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-          {!courseId ? (
-            <div className="px-3 py-2 text-xs text-content-subtle rounded-[10px] border border-line bg-surface-muted">
-              Select a course first
-            </div>
-          ) : modules.length === 0 ? (
-            <div className="px-3 py-2 text-xs text-content-subtle rounded-[10px] border border-line bg-surface-muted">
-              No modules in this course (questions will use course scope)
-            </div>
-          ) : (
-            <div className="max-h-32 overflow-y-auto rounded-[10px] border border-line bg-surface p-2 space-y-1">
-              {modules.map((m) => {
-                const checked = selectedModuleIds.includes(m.moduleId);
-                return (
-                  <label
-                    key={m.moduleId}
-                    className="flex items-center gap-2 px-2 py-1 rounded hover:bg-accent cursor-pointer text-xs text-content"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() => onToggleModuleId(m.moduleId)}
-                      className="rounded border-line text-brand-ink focus:ring-brand-ink"
-                    />
-                    <span className="truncate">{m.title}</span>
-                  </label>
-                );
-              })}
-            </div>
-          )}
+          <MultiSelect
+            label="Modules (optional, multi-select)"
+            options={modules.map((m) => ({ label: m.title, value: String(m.moduleId) }))}
+            value={selectedModuleIds.map(String)}
+            onChange={(ids) => onSetSelectedModuleIds(ids.map(Number))}
+            placeholder={
+              !courseId
+                ? "Select a course first"
+                : modules.length === 0
+                  ? "No modules in this course"
+                  : "All modules"
+            }
+            disabled={!courseId || modules.length === 0}
+            searchable
+            searchPlaceholder="Search modules…"
+          />
           <p className="text-2xs text-content-subtle mt-1">
-            {selectedModuleIds.length === 0
-              ? "Leave empty to generate across the whole course; you can assign each question's module in the draft."
-              : `${selectedModuleIds.length} module(s) selected for AI generation.`}
+            {courseId && modules.length === 0
+              ? "Questions will use course scope."
+              : selectedModuleIds.length === 0
+                ? "Leave empty to generate across the whole course; you can assign each question's module in the draft."
+                : `${selectedModuleIds.length} module(s) selected for AI generation.`}
           </p>
         </div>
 
@@ -344,9 +307,7 @@ export function AiExamConfigForm({
             }
           }}
         />
-        {fieldErrors.context && (
-          <p className="text-2xs text-danger mt-1">{fieldErrors.context}</p>
-        )}
+        {fieldErrors.context && <p className="text-2xs text-danger mt-1">{fieldErrors.context}</p>}
         <p className="text-2xs text-content-subtle mt-1">
           Describe the topics, audience, or constraints for the generated exam. {context.length}
           /2000
@@ -356,9 +317,7 @@ export function AiExamConfigForm({
       <div className="p-4 bg-surface-muted/60 rounded-[10px] border border-line space-y-3">
         <div className="flex items-center justify-between">
           <h4 className="text-sm font-semibold text-content">Difficulty Distribution</h4>
-          <span
-            className={`text-xs font-semibold ${isDiffMatch ? "text-success" : "text-danger"}`}
-          >
+          <span className={`text-xs font-semibold ${isDiffMatch ? "text-success" : "text-danger"}`}>
             Total questions: {totalDiff}
           </span>
         </div>
@@ -389,9 +348,7 @@ export function AiExamConfigForm({
       <div className="p-4 bg-surface-muted/60 rounded-[10px] border border-line space-y-3">
         <div className="flex items-center justify-between">
           <h4 className="text-sm font-semibold text-content">Question Types Breakdown</h4>
-          <span
-            className={`text-xs font-semibold ${isTypeMatch ? "text-success" : "text-danger"}`}
-          >
+          <span className={`text-xs font-semibold ${isTypeMatch ? "text-success" : "text-danger"}`}>
             Total questions: {totalTypes}
           </span>
         </div>

@@ -37,7 +37,6 @@ export function ExamAiGenerateTab({ formKind, onCreated, onCancel }: ExamAiGener
           onCourseChange={ai.handleCourseChange}
           selectedModuleIds={ai.selectedModuleIds}
           onSetSelectedModuleIds={ai.setSelectedModuleIds}
-          onToggleModuleId={ai.toggleModuleId}
           title={ai.title}
           onTitleChange={ai.setTitle}
           durationMinutes={ai.durationMinutes}

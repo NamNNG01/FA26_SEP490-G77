@@ -92,7 +92,7 @@ export function useExamAiGenerate(
 
   useEffect(() => {
     courseService
-      .getCourses()
+      .getCourses({ size: 100 })
       .then((res) => {
         setCourses(res.content || []);
         if (res.content?.length > 0 && !courseId) {

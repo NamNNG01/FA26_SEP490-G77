@@ -182,7 +182,7 @@ export function useExamForm({ formKind: propFormKind, mode: propMode }: UseExamF
 
   useEffect(() => {
     courseService
-      .getCourses()
+      .getCourses({ size: 100 })
       .then((res) => setCourses(res.content || []))
       .catch((err) => {
         toast.error(getApiErrorMessage(err, "Failed to load courses."), {
