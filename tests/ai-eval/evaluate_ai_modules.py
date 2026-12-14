@@ -532,7 +532,7 @@ def eval_tc_ai_011_recommendation(api_key: str, model: str, delay: float) -> dic
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--model", default=os.environ.get("GEMINI_MODEL", "gemini-3.1-flash-lite"))
+    parser.add_argument("--model", default=os.environ.get("GEMINI_MODEL", "gemini-3.5-flash"))
     parser.add_argument("--delay", type=float, default=1.5)
     parser.add_argument("--out", default="test-evidence/ai-v1.2/ai-modules-raw.json")
     args = parser.parse_args()

@@ -326,8 +326,8 @@ def run_layer1_checks(case: dict, ai_output: dict) -> list[str]:
 def main():
     parser = argparse.ArgumentParser(description="TC-AI-012: Anti-Hallucination & Faithfulness Evaluation")
     parser.add_argument("--dataset", default=os.path.join(os.path.dirname(__file__), "hallucination-dataset.json"))
-    parser.add_argument("--gen-model", default=os.environ.get("GEMINI_MODEL", "gemini-3.1-flash-lite"))
-    parser.add_argument("--judge-model", default=os.environ.get("GEMINI_JUDGE_MODEL", "gemini-3.1-flash-lite"))
+    parser.add_argument("--gen-model", default=os.environ.get("GEMINI_MODEL", "gemini-3.5-flash"))
+    parser.add_argument("--judge-model", default=os.environ.get("GEMINI_JUDGE_MODEL", "gemini-3.5-flash"))
     parser.add_argument("--delay", type=float, default=2.0, help="Delay in seconds between API calls")
     parser.add_argument("--mock", action="store_true", help="Dry-run without calling Gemini API")
     parser.add_argument("--generate-only", action="store_true", help="Run generation + Layer 1 checks only and save raw outputs for independent judge")
