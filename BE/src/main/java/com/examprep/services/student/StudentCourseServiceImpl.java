@@ -18,8 +18,10 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -42,13 +44,20 @@ public class StudentCourseServiceImpl implements StudentCourseService {
     private final UserCardProgressRepository userCardProgressRepository;
     private final CategoryService categoryService;
     private final CourseProgressSummaryRepository progressSummaryRepository;
+    private final PlatformTransactionManager transactionManager;
 
     @Value("${app.read-cache.ttl-ms:5000}")
     private long cacheTtlMs = 5000L;
     private volatile ShortTtlCache<String, Page<CourseCardDto>> courseListCache;
 
+    private TransactionTemplate readTx() {
+        TransactionTemplate t = new TransactionTemplate(transactionManager);
+        t.setReadOnly(true);
+        return t;
+    }
+
     @Override
-    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    @Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
     public Page<CourseCardDto> listCourses(Long categoryId, String keyword, String sort, int page, int size, Long userId) {
         Pageable pageable = createPageable(page, size, sort, "createdAt");
         String search = sanitizeSearch(keyword);
@@ -57,7 +66,7 @@ public class StudentCourseServiceImpl implements StudentCourseService {
         }
         String key = categoryId + "|" + search + "|" + sort + "|" + page + "|" + size + "|" + userId;
         return courseListCache.getOrCompute(key,
-                () -> courseRepository.findPublishedCourses(categoryId, search, userId, pageable));
+                () -> readTx().execute(status -> courseRepository.findPublishedCourses(categoryId, search, userId, pageable)));
     }
 
     @Override

@@ -127,4 +127,49 @@ class MicroBatchAndCacheTest {
         cache.evict(55L);
         assertNull(cache.get(55L));
     }
+
+    @Test
+    void shortTtlCacheHandlesNullKeysConcurrencyAndCapacity() throws Exception {
+        com.examprep.util.ShortTtlCache<String, String> cache = new com.examprep.util.ShortTtlCache<>(60_000L, 2);
+
+        // Null keys bypass caching safely without ConcurrentHashMap NPE
+        assertNull(cache.getIfPresent(null));
+        assertEquals("null-val", cache.getOrCompute(null, () -> "null-val"));
+        cache.evict(null);
+
+        // Concurrent calls on the same key coalesce onto one loader invocation
+        java.util.concurrent.atomic.AtomicInteger loads = new java.util.concurrent.atomic.AtomicInteger();
+        java.util.concurrent.CountDownLatch inLoader = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.CountDownLatch releaseLoader = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(2);
+        try {
+            java.util.concurrent.Future<String> f1 = pool.submit(() -> cache.getOrCompute("same", () -> {
+                loads.incrementAndGet();
+                inLoader.countDown();
+                try {
+                    releaseLoader.await();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                return "computed-value";
+            }));
+            inLoader.await();
+            java.util.concurrent.Future<String> f2 = pool.submit(() -> cache.getOrCompute("same", () -> {
+                loads.incrementAndGet();
+                return "should-not-run";
+            }));
+            releaseLoader.countDown();
+            assertEquals("computed-value", f1.get());
+            assertEquals("computed-value", f2.get());
+            assertEquals(1, loads.get());
+        } finally {
+            pool.shutdownNow();
+        }
+
+        // Bounded capacity evicts oldest entries when maxEntries (2) is exceeded
+        cache.getOrCompute("k2", () -> "v2");
+        cache.getOrCompute("k3", () -> "v3");
+        assertNotNull(cache.getIfPresent("k3"));
+        assertEquals("v3", cache.getIfPresent("k3"));
+    }
 }

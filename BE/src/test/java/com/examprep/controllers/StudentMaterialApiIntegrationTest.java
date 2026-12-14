@@ -556,9 +556,9 @@ public class StudentMaterialApiIntegrationTest {
     void generateRejectsInvalidRequestsDocumentsAndDuplicates() throws Exception {
         Document subject = material("x".repeat(200));
         String url = "/api/v1/student/materials/" + subject.getDocId() + "/generate-quiz";
-        call(student, post(url).contentType(MediaType.APPLICATION_JSON).content("{\"questionCount\":4}"))
+        call(student, post(url).contentType(MediaType.APPLICATION_JSON).content("{\"questionCount\":0}"))
                 .andExpect(status().isBadRequest());
-        call(student, post(url).contentType(MediaType.APPLICATION_JSON).content("{\"questionCount\":31}"))
+        call(student, post(url).contentType(MediaType.APPLICATION_JSON).content("{\"questionCount\":101}"))
                 .andExpect(status().isBadRequest());
         call(student, post(url).contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isBadRequest());

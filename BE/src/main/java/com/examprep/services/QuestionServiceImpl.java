@@ -438,6 +438,8 @@ public class QuestionServiceImpl implements QuestionService {
             }
 
             q.setModule(module);
+        } else if (req.isModuleIdPresent()) {
+            q.setModule(null);
         }
         if (req.getLockVersion() != null && !req.getLockVersion().equals(q.getLockVersion())) {
             throw new ResourceConflictException("Resource was modified by another user (lock version mismatch)");

@@ -12,17 +12,15 @@ import com.examprep.util.importer.ExcelQuestionParser;
 import com.examprep.util.importer.PdfTextExtractor;
 import com.examprep.util.importer.TemplateBlockParser;
 import com.examprep.util.importer.TemplateQuestionMapper;
-import com.examprep.repositories.CourseManagerRepository;
+import com.examprep.repositories.CourseRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.server.ResponseStatusException;
 
 import jakarta.annotation.PreDestroy;
 import java.io.ByteArrayInputStream;
@@ -45,7 +43,7 @@ public class QuestionImportServiceImpl implements QuestionImportService {
     private static final int MAX_RATE_REQUESTS = 10;
     private static final long RATE_WINDOW_MS = 60_000L;
 
-    private final CourseManagerRepository courseManagerRepository;
+    private final CourseRepository courseRepository;
     private final PdfTextExtractor pdfTextExtractor;
     private final DocxTextExtractor docxTextExtractor;
     private final ExcelQuestionParser excelQuestionParser;
@@ -75,7 +73,7 @@ public class QuestionImportServiceImpl implements QuestionImportService {
         if (user == null) {
             throw new ForbiddenException("Unauthorized");
         }
-        if (courseId == null || !courseManagerRepository.existsByCourse_CourseIdAndUser_UserId(courseId, user.getUserId())) {
+        if (courseId == null || !courseRepository.existsManagedCourse(courseId, user.getUserId())) {
             throw new ForbiddenException("You do not have access to this course");
         }
         checkRateLimit(user.getUserId());
@@ -217,13 +215,13 @@ public class QuestionImportServiceImpl implements QuestionImportService {
         try {
             future = executor.submit(task);
         } catch (RejectedExecutionException ex) {
-            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Import queue is busy, please try again shortly");
+            throw new BaseException(ResponseCode.TOO_MANY_REQUESTS, "Import queue is busy, please try again shortly");
         }
         try {
             return future.get(timeoutSeconds, TimeUnit.SECONDS);
         } catch (TimeoutException e) {
             future.cancel(true);
-            throw new ResponseStatusException(HttpStatus.GATEWAY_TIMEOUT, "Import processing timed out");
+            throw new BaseException(ResponseCode.AI_TIMEOUT, "Import processing timed out");
         } catch (ExecutionException e) {
             Throwable cause = e.getCause();
             if (cause instanceof Exception) {

@@ -1,4 +1,4 @@
-import { api } from "./api";
+import { api, assertApiResponse } from "./api";
 import { apiClient } from "./axios";
 import type { ApiResponse } from "@/types/api";
 import type { PageResponse } from "./course.service";
@@ -157,7 +157,7 @@ export const materialService = {
       headers: { "Content-Type": "multipart/form-data" },
       timeout: 120000,
     });
-    return res.data.data;
+    return assertApiResponse(res.data).data;
   },
 
   /** MQ-02 */
@@ -250,7 +250,7 @@ export const materialService = {
     );
     const seconds = Number(res.headers["retry-after"]);
     return {
-      job: res.data.data,
+      job: assertApiResponse(res.data).data,
       retryAfterMs: Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : null,
     };
   },

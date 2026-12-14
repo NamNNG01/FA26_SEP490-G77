@@ -87,13 +87,17 @@ public interface QuestionPracticeProgressRepository extends JpaRepository<Questi
             + "WHERE p.user.userId = :userId AND p.module.moduleId = :moduleId "
             + "AND p.masteryStatus = 'LEARNING' "
             + "AND q.deletedAt IS NULL AND q.status = 'ACTIVE' AND q.approvalStatus = 'APPROVED' "
-            + "AND q.sourceDocumentId IS NULL AND q.module.moduleId = :moduleId "
+            + "AND q.sourceDocumentId IS NULL "
+            + "AND NOT (COALESCE(q.source, '') = 'AI' AND COALESCE(q.creatorRole, '') = 'STUDENT') "
+            + "AND q.module.moduleId = :moduleId "
             + "ORDER BY p.wrongAttempts DESC, p.lastAnsweredAt ASC",
             countQuery = "SELECT COUNT(p) FROM QuestionPracticeProgress p JOIN p.question q "
                     + "WHERE p.user.userId = :userId AND p.module.moduleId = :moduleId "
                     + "AND p.masteryStatus = 'LEARNING' "
                     + "AND q.deletedAt IS NULL AND q.status = 'ACTIVE' AND q.approvalStatus = 'APPROVED' "
-                    + "AND q.sourceDocumentId IS NULL AND q.module.moduleId = :moduleId")
+                    + "AND q.sourceDocumentId IS NULL "
+                    + "AND NOT (COALESCE(q.source, '') = 'AI' AND COALESCE(q.creatorRole, '') = 'STUDENT') "
+                    + "AND q.module.moduleId = :moduleId")
     Page<QuestionPracticeProgress> findReviewQuestions(@Param("userId") Long userId,
                                                        @Param("moduleId") Long moduleId,
                                                        Pageable pageable);
@@ -103,7 +107,9 @@ public interface QuestionPracticeProgressRepository extends JpaRepository<Questi
             + "WHERE p.user.userId = :userId AND p.module.moduleId = :moduleId "
             + "AND p.masteryStatus = 'LEARNING' "
             + "AND q.deletedAt IS NULL AND q.status = 'ACTIVE' AND q.approvalStatus = 'APPROVED' "
-            + "AND q.sourceDocumentId IS NULL AND q.module.moduleId = :moduleId "
+            + "AND q.sourceDocumentId IS NULL "
+            + "AND NOT (COALESCE(q.source, '') = 'AI' AND COALESCE(q.creatorRole, '') = 'STUDENT') "
+            + "AND q.module.moduleId = :moduleId "
             + "ORDER BY p.wrongAttempts DESC, p.lastAnsweredAt ASC")
     List<Long> findReviewQuestionIds(@Param("userId") Long userId, @Param("moduleId") Long moduleId);
 
@@ -116,13 +122,17 @@ public interface QuestionPracticeProgressRepository extends JpaRepository<Questi
             + "WHERE p.user.userId = :userId AND p.course.courseId = :courseId AND p.module IS NULL "
             + "AND p.masteryStatus = 'LEARNING' "
             + "AND q.deletedAt IS NULL AND q.status = 'ACTIVE' AND q.approvalStatus = 'APPROVED' "
-            + "AND q.sourceDocumentId IS NULL AND q.course.courseId = :courseId AND q.module IS NULL "
+            + "AND q.sourceDocumentId IS NULL "
+            + "AND NOT (COALESCE(q.source, '') = 'AI' AND COALESCE(q.creatorRole, '') = 'STUDENT') "
+            + "AND q.course.courseId = :courseId AND q.module IS NULL "
             + "ORDER BY p.wrongAttempts DESC, p.lastAnsweredAt ASC",
             countQuery = "SELECT COUNT(p) FROM QuestionPracticeProgress p JOIN p.question q "
                     + "WHERE p.user.userId = :userId AND p.course.courseId = :courseId AND p.module IS NULL "
                     + "AND p.masteryStatus = 'LEARNING' "
                     + "AND q.deletedAt IS NULL AND q.status = 'ACTIVE' AND q.approvalStatus = 'APPROVED' "
-                    + "AND q.sourceDocumentId IS NULL AND q.course.courseId = :courseId AND q.module IS NULL")
+                    + "AND q.sourceDocumentId IS NULL "
+                    + "AND NOT (COALESCE(q.source, '') = 'AI' AND COALESCE(q.creatorRole, '') = 'STUDENT') "
+                    + "AND q.course.courseId = :courseId AND q.module IS NULL")
     Page<QuestionPracticeProgress> findGeneralReviewQuestions(@Param("userId") Long userId,
                                                              @Param("courseId") Long courseId,
                                                              Pageable pageable);
@@ -132,7 +142,9 @@ public interface QuestionPracticeProgressRepository extends JpaRepository<Questi
             + "WHERE p.user.userId = :userId AND p.course.courseId = :courseId AND p.module IS NULL "
             + "AND p.masteryStatus = 'LEARNING' "
             + "AND q.deletedAt IS NULL AND q.status = 'ACTIVE' AND q.approvalStatus = 'APPROVED' "
-            + "AND q.sourceDocumentId IS NULL AND q.course.courseId = :courseId AND q.module IS NULL "
+            + "AND q.sourceDocumentId IS NULL "
+            + "AND NOT (COALESCE(q.source, '') = 'AI' AND COALESCE(q.creatorRole, '') = 'STUDENT') "
+            + "AND q.course.courseId = :courseId AND q.module IS NULL "
             + "ORDER BY p.wrongAttempts DESC, p.lastAnsweredAt ASC")
     List<Long> findReviewQuestionIdsGeneral(@Param("userId") Long userId, @Param("courseId") Long courseId);
 

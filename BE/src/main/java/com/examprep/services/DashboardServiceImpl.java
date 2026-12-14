@@ -9,8 +9,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -27,6 +29,7 @@ public class DashboardServiceImpl implements DashboardService {
     private final ExamAttemptRepository examAttemptRepository;
     private final ExamRepository examRepository;
     private final UserRepository userRepository;
+    private final PlatformTransactionManager transactionManager;
 
     @Value("${app.read-cache.ttl-ms:5000}")
     private long cacheTtlMs = 5000L;
@@ -39,10 +42,16 @@ public class DashboardServiceImpl implements DashboardService {
         return studentCache;
     }
 
+    private TransactionTemplate readTx() {
+        TransactionTemplate t = new TransactionTemplate(transactionManager);
+        t.setReadOnly(true);
+        return t;
+    }
+
     @Override
-    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    @Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
     public StudentDashboardResponse getStudentDashboard(Long userId) {
-        return cache().getOrCompute(userId, () -> loadStudentDashboard(userId));
+        return cache().getOrCompute(userId, () -> readTx().execute(status -> loadStudentDashboard(userId)));
     }
 
     private StudentDashboardResponse loadStudentDashboard(Long userId) {

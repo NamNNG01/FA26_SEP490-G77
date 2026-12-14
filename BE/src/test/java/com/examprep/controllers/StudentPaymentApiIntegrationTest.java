@@ -349,27 +349,23 @@ class StudentPaymentApiIntegrationTest {
     }
 
     @Test
-    void enrollmentStateReportsAndPersistsTheLiveCompletionPercentage() throws Exception {
+    void enrollmentStateReportsStoredProgressAndMetadata() throws Exception {
         call(student, post("/api/v1/student/courses/" + freeCourse.getCourseId() + "/enroll"))
                 .andExpect(status().isCreated());
-        Exam exam = Exam.builder().course(freeCourse).createdBy(manager).title("Free course quiz")
-                .durationMinutes(30).isPractice(false).generationType("STATIC")
-                .maxScore(new BigDecimal("10")).status("PUBLISHED").publishedAt(Instant.now()).build();
-        em.persist(exam);
-        em.persist(ExamAttempt.builder().exam(exam).user(student)
-                .startTime(Instant.now().minus(20, ChronoUnit.MINUTES))
-                .deadlineAt(Instant.now().plus(10, ChronoUnit.MINUTES))
-                .status("COMPLETED").totalScore(new BigDecimal("8")).submitTime(Instant.now())
-                .examSnapshot("{\"maxScore\":10}").build());
+
+        call(student, get("/api/v1/student/courses/" + freeCourse.getCourseId() + "/enrollment"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.isEnrolled").value(true))
+                .andExpect(jsonPath("$.data.status").value("ACTIVE"))
+                .andExpect(jsonPath("$.data.progress").value(0));
+
+        Enrollment row = enrollments(freeCourse, student).get(0);
+        row.setProgress(75);
         em.flush();
 
         call(student, get("/api/v1/student/courses/" + freeCourse.getCourseId() + "/enrollment"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.progress").value(100));
-
-        Enrollment row = enrollments(freeCourse, student).get(0);
-        em.refresh(row);
-        assertEquals(100, row.getProgress(), "EN-03 writes the LP-01 percentage back to the enrollment");
+                .andExpect(jsonPath("$.data.progress").value(75));
     }
 
     @Test

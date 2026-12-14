@@ -1,4 +1,5 @@
 import { apiClient } from "./axios";
+import { assertApiResponse } from "./api";
 import type { ApiResponse } from "@/types/api";
 import { serverErrorMessage } from "@/utils/apiError";
 
@@ -264,7 +265,7 @@ export const studentAiService = {
       body,
       { timeout: AI_TIMEOUT_MS },
     );
-    return res.data.data;
+    return assertApiResponse(res.data).data;
   },
 
   /** AI-02. `retryAfterMs` comes from the Retry-After header (set only while PROCESSING). */
@@ -276,7 +277,7 @@ export const studentAiService = {
     );
     const seconds = Number(res.headers["retry-after"]);
     return {
-      status: res.data.data,
+      status: assertApiResponse(res.data).data,
       retryAfterMs: Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : null,
     };
   },
@@ -288,14 +289,14 @@ export const studentAiService = {
         timeout: AI_TIMEOUT_MS,
       },
     );
-    return res.data.data;
+    return assertApiResponse(res.data).data;
   },
 
   async getInsights(courseId: number): Promise<Insights> {
     const res = await apiClient.get<ApiResponse<Insights>>(
       `/student/ai/insights?courseId=${courseId}`,
     );
-    return res.data.data;
+    return assertApiResponse(res.data).data;
   },
 
   async getWeaknessReport(courseId: number, period: WeaknessPeriod): Promise<WeaknessReport> {
@@ -304,6 +305,6 @@ export const studentAiService = {
       { courseId, period },
       { timeout: AI_TIMEOUT_MS },
     );
-    return res.data.data;
+    return assertApiResponse(res.data).data;
   },
 };

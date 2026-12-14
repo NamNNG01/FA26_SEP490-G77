@@ -371,4 +371,41 @@ class QuestionImportApiTest {
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.code")
                         .value("VALIDATION_FAILED"));
     }
+
+    @Test
+    void testPrimaryCourseManagerWithoutJoinRowCanImportPreview() throws Exception {
+        User primaryOnlyManager = User.builder()
+                .email(UUID.randomUUID() + "@test.com")
+                .fullName("Primary Only Manager")
+                .passwordHash("test")
+                .roleName("COURSE_MANAGER")
+                .build();
+        em.persist(primaryOnlyManager);
+
+        Course primaryOnlyCourse = Course.builder()
+                .manager(primaryOnlyManager)
+                .category(course.getCategory())
+                .categoryId(course.getCategoryId())
+                .title("Primary Manager Course")
+                .slug(UUID.randomUUID().toString())
+                .price(BigDecimal.ZERO)
+                .isPublished(true)
+                .build();
+        em.persist(primaryOnlyCourse);
+        em.flush();
+
+        UserPrincipal principal = UserPrincipal.create(
+                primaryOnlyManager.getUserId(), primaryOnlyManager.getEmail(), primaryOnlyManager.getRoleName());
+        ClassPathResource pdfResource = new ClassPathResource("templates/import/apepp-question-template-v2.pdf");
+        MockMultipartFile pdfFile = new MockMultipartFile(
+                "file", "template.pdf", "application/pdf", pdfResource.getInputStream().readAllBytes());
+
+        mockMvc.perform(multipart("/api/v1/manager/questions/import-preview")
+                        .file(pdfFile)
+                        .param("courseId", primaryOnlyCourse.getCourseId().toString())
+                        .with(user(principal)))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.success")
+                        .value(true));
+    }
 }
