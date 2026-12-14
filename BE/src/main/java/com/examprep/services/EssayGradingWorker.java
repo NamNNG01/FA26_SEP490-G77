@@ -308,7 +308,7 @@ public class EssayGradingWorker {
         try {
             response = AiCalls.complete(aiClient, AiRequest.builder().systemPrompt(SYSTEM_PROMPT).prompt(prepared.prompt())
                     // Headroom for thinking models, whose reasoning counts against maxOutputTokens.
-                    .maxTokens(8192).responseSchema(schemaFor(prepared.criteria())).build(), timeoutMillis);
+                    .maxTokens(8192).temperature(0.1).responseSchema(schemaFor(prepared.criteria())).build(), timeoutMillis);
             return validate(prepared, response, System.currentTimeMillis() - started);
         } catch (AiCalls.Failure ex) {
             log.warn("Essay grading AI call failed: {}", ex.reason());

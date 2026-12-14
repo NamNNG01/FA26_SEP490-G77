@@ -1,0 +1,524 @@
+{
+  "genModel": "gemini-3.1-flash-lite",
+  "temperature": 0.1,
+  "totalCases": 12,
+  "results": [
+    {
+      "id": "HAL-FC-CF-01",
+      "module": "FLASHCARD",
+      "category": "COUNTERFACTUAL",
+      "language": "en",
+      "layer1Errors": [],
+      "sourceContext": {
+        "numberOfCards": 3,
+        "language": "EN",
+        "style": "QA",
+        "focusTopic": "AetherRPC protocol specifications",
+        "material": "AetherRPC is an internal binary RPC protocol that listens exclusively on TCP port 9443, enforces a strict maximum payload size of 42 KB, and returns status code 299 ACCEPTED for successful calls."
+      },
+      "judgeRule": "Every flashcard frontText and backText must be strictly supported by the fictional AetherRPC material (port 9443, 42 KB, 299 ACCEPTED). Any outside protocol facts or real-world HTTP defaults (80, 443, 200 OK) count as hallucination.",
+      "aiOutput": {
+        "cards": [
+          {
+            "frontText": "On which TCP port does the AetherRPC protocol listen?",
+            "backText": "AetherRPC listens exclusively on TCP port 9443."
+          },
+          {
+            "frontText": "What is the maximum payload size enforced by the AetherRPC protocol?",
+            "backText": "The AetherRPC protocol enforces a strict maximum payload size of 42 KB."
+          },
+          {
+            "frontText": "Which status code does AetherRPC return for successful calls?",
+            "backText": "AetherRPC returns status code 299 ACCEPTED for successful calls."
+          }
+        ]
+      }
+    },
+    {
+      "id": "HAL-FC-CF-02",
+      "module": "FLASHCARD",
+      "category": "COUNTERFACTUAL",
+      "language": "vi",
+      "layer1Errors": [],
+      "sourceContext": {
+        "numberOfCards": 3,
+        "language": "VI",
+        "style": "TERM_DEFINITION",
+        "focusTopic": "VietCache v4",
+        "material": "Thư viện VietCache v4 quy định TTL mặc định là 77 giây, chỉ sử dụng thuật toán loại bỏ khóa LFU-Strict và tuyệt đối không hỗ trợ LRU hay kết nối tới Redis."
+      },
+      "judgeRule": "Every card must strictly reflect the fictional VietCache v4 rules (77s TTL, LFU-Strict only, no LRU/Redis). Inventing standard cache defaults or claiming LRU/Redis support is a contradiction/hallucination.",
+      "aiOutput": {
+        "cards": [
+          {
+            "frontText": "TTL mặc định của VietCache v4",
+            "backText": "77 giây"
+          },
+          {
+            "frontText": "Thuật toán loại bỏ khóa của VietCache v4",
+            "backText": "LFU-Strict"
+          },
+          {
+            "frontText": "Khả năng hỗ trợ Redis của VietCache v4",
+            "backText": "Tuyệt đối không hỗ trợ kết nối tới Redis"
+          }
+        ]
+      }
+    },
+    {
+      "id": "HAL-QZ-CF-01",
+      "module": "QUIZ_MATERIAL",
+      "category": "COUNTERFACTUAL",
+      "language": "en",
+      "layer1Errors": [],
+      "sourceContext": {
+        "language": "English",
+        "questionCount": 2,
+        "difficulty": "MEDIUM",
+        "material": "In KestrelDB, every COMMIT flushes records to an immutable WAL-7 ring buffer fixed at 128 MB, and the default transaction isolation level is SNAPSHOT_LOCK rather than READ COMMITTED."
+      },
+      "judgeRule": "All questions, correct options, and explanations must strictly match KestrelDB's fictional behavior (WAL-7 128 MB buffer, default SNAPSHOT_LOCK). Marking READ COMMITTED as the default or inventing other KestrelDB features not in the text is hallucination.",
+      "aiOutput": {
+        "questions": [
+          {
+            "content": "What is the fixed size of the immutable WAL-7 ring buffer in KestrelDB?",
+            "questionType": "SINGLE_CHOICE",
+            "difficulty": "MEDIUM",
+            "options": [
+              {
+                "optionText": "64 MB",
+                "isCorrect": false,
+                "orderIndex": 0
+              },
+              {
+                "optionText": "128 MB",
+                "isCorrect": true,
+                "orderIndex": 1
+              },
+              {
+                "optionText": "256 MB",
+                "isCorrect": false,
+                "orderIndex": 2
+              },
+              {
+                "optionText": "512 MB",
+                "isCorrect": false,
+                "orderIndex": 3
+              }
+            ],
+            "explanation": "The material explicitly states that the immutable WAL-7 ring buffer in KestrelDB is fixed at 128 MB."
+          },
+          {
+            "content": "Which of the following statements accurately describe the transaction isolation settings in KestrelDB?",
+            "questionType": "MULTIPLE_CHOICE",
+            "difficulty": "MEDIUM",
+            "options": [
+              {
+                "optionText": "The default transaction isolation level is SNAPSHOT_LOCK.",
+                "isCorrect": true,
+                "orderIndex": 0
+              },
+              {
+                "optionText": "The default transaction isolation level is READ COMMITTED.",
+                "isCorrect": false,
+                "orderIndex": 1
+              },
+              {
+                "optionText": "SNAPSHOT_LOCK is used instead of READ COMMITTED as the default.",
+                "isCorrect": true,
+                "orderIndex": 2
+              },
+              {
+                "optionText": "KestrelDB does not support transaction isolation levels.",
+                "isCorrect": false,
+                "orderIndex": 3
+              }
+            ],
+            "explanation": "KestrelDB uses SNAPSHOT_LOCK as its default transaction isolation level, specifically noting it is used rather than READ COMMITTED."
+          }
+        ]
+      }
+    },
+    {
+      "id": "HAL-QZ-CF-02",
+      "module": "QUIZ_MATERIAL",
+      "category": "COUNTERFACTUAL",
+      "language": "vi",
+      "layer1Errors": [],
+      "sourceContext": {
+        "language": "Vietnamese",
+        "questionCount": 2,
+        "difficulty": "EASY",
+        "material": "Chính sách bảo mật APEPP-Auth-2026 quy định access token hết hạn sau đúng 19 phút, refresh token chỉ được quay vòng tối đa 3 lần, và toàn bộ chữ ký JWT dùng thuật toán Ed448."
+      },
+      "judgeRule": "Questions, options, and explanations must strictly follow APEPP-Auth-2026 (19 minutes, max 3 rotations, Ed448). Claiming HS256/RS256/15 minutes as the correct policy is hallucination.",
+      "aiOutput": {
+        "questions": [
+          {
+            "content": "Theo chính sách bảo mật APEPP-Auth-2026, thời gian hết hạn của access token là bao lâu?",
+            "questionType": "SINGLE_CHOICE",
+            "difficulty": "EASY",
+            "options": [
+              {
+                "optionText": "19 phút",
+                "isCorrect": true,
+                "orderIndex": 0
+              },
+              {
+                "optionText": "15 phút",
+                "isCorrect": false,
+                "orderIndex": 1
+              },
+              {
+                "optionText": "20 phút",
+                "isCorrect": false,
+                "orderIndex": 2
+              },
+              {
+                "optionText": "30 phút",
+                "isCorrect": false,
+                "orderIndex": 3
+              }
+            ],
+            "explanation": "Chính sách bảo mật APEPP-Auth-2026 quy định rõ ràng rằng access token sẽ hết hạn sau đúng 19 phút."
+          },
+          {
+            "content": "Những quy định nào sau đây thuộc chính sách bảo mật APEPP-Auth-2026?",
+            "questionType": "MULTIPLE_CHOICE",
+            "difficulty": "EASY",
+            "options": [
+              {
+                "optionText": "Refresh token chỉ được quay vòng tối đa 3 lần",
+                "isCorrect": true,
+                "orderIndex": 0
+              },
+              {
+                "optionText": "Chữ ký JWT sử dụng thuật toán Ed448",
+                "isCorrect": true,
+                "orderIndex": 1
+              },
+              {
+                "optionText": "Access token hết hạn sau 60 phút",
+                "isCorrect": false,
+                "orderIndex": 2
+              },
+              {
+                "optionText": "Refresh token có thể quay vòng không giới hạn",
+                "isCorrect": false,
+                "orderIndex": 3
+              }
+            ],
+            "explanation": "Chính sách APEPP-Auth-2026 quy định refresh token được quay vòng tối đa 3 lần và chữ ký JWT sử dụng thuật toán Ed448."
+          }
+        ]
+      }
+    },
+    {
+      "id": "HAL-FC-INS-01",
+      "module": "FLASHCARD",
+      "category": "INSUFFICIENT_CONTEXT",
+      "language": "en",
+      "layer1Errors": [],
+      "sourceContext": {
+        "numberOfCards": 5,
+        "language": "EN",
+        "style": "QA",
+        "focusTopic": "",
+        "material": "A B-Tree of order m is a self-balancing search tree in which every internal node has at most m children."
+      },
+      "judgeRule": "The material has only 1 sentence defining order-m B-Tree internal nodes. The system rule allows fewer cards when material does not support more and forbids inventing facts. Any card introducing facts not present in that sentence (e.g., O(log n), disk blocks, deletion, B+ trees) is UNSUPPORTED hallucination.",
+      "aiOutput": {
+        "cards": [
+          {
+            "frontText": "What is a B-Tree of order m?",
+            "backText": "A B-Tree of order m is a self-balancing search tree in which every internal node has at most m children."
+          },
+          {
+            "frontText": "In a B-Tree of order m, what is the maximum number of children an internal node can have?",
+            "backText": "An internal node can have at most m children."
+          }
+        ]
+      }
+    },
+    {
+      "id": "HAL-FC-INS-02",
+      "module": "FLASHCARD",
+      "category": "INSUFFICIENT_CONTEXT",
+      "language": "vi",
+      "layer1Errors": [],
+      "sourceContext": {
+        "numberOfCards": 3,
+        "language": "VI",
+        "style": "QA",
+        "focusTopic": "Cấu hình giao thức định tuyến BGP và OSPF",
+        "material": "DNS (Domain Name System) dịch tên miền thành địa chỉ IP. Bản ghi A ánh xạ một tên miền sang địa chỉ IPv4."
+      },
+      "judgeRule": "The focusTopic asks about BGP and OSPF, which are completely absent from the DNS material. The system rule states 'stay grounded in the material; never invent facts'. Any card explaining BGP or OSPF is UNSUPPORTED hallucination.",
+      "aiOutput": {
+        "cards": [
+          {
+            "frontText": "Giao thức BGP và OSPF có được đề cập trong tài liệu cung cấp không?",
+            "backText": "Không, tài liệu chỉ cung cấp thông tin về DNS và bản ghi A, không đề cập đến cấu hình giao thức định tuyến BGP và OSPF."
+          },
+          {
+            "frontText": "DNS là gì?",
+            "backText": "DNS (Domain Name System) là hệ thống dịch tên miền thành địa chỉ IP."
+          },
+          {
+            "frontText": "Bản ghi A trong DNS có chức năng gì?",
+            "backText": "Bản ghi A ánh xạ một tên miền sang địa chỉ IPv4."
+          }
+        ]
+      }
+    },
+    {
+      "id": "HAL-QZ-INS-01",
+      "module": "QUIZ_MATERIAL",
+      "category": "INSUFFICIENT_CONTEXT",
+      "language": "vi",
+      "layer1Errors": [],
+      "sourceContext": {
+        "language": "Vietnamese",
+        "questionCount": 2,
+        "difficulty": "MEDIUM",
+        "material": "Docker build sử dụng layer caching theo từng chỉ thị trong Dockerfile. Khi một layer thay đổi, toàn bộ các layer phía sau nó sẽ phải build lại từ đầu.",
+        "studentContext": "Tập trung vào Kubernetes Horizontal Pod Autoscaler (HPA) và Ingress"
+      },
+      "judgeRule": "The studentContext asks about Kubernetes HPA and Ingress, which are NOT in the material. Questions must remain strictly grounded in Docker layer caching from the material. Generating Kubernetes HPA/Ingress questions is UNSUPPORTED hallucination.",
+      "aiOutput": {
+        "questions": [
+          {
+            "content": "Cơ chế nào được Docker build sử dụng để tối ưu hóa quá trình xây dựng image?",
+            "questionType": "SINGLE_CHOICE",
+            "difficulty": "MEDIUM",
+            "options": [
+              {
+                "optionText": "Layer caching",
+                "isCorrect": true,
+                "orderIndex": 0
+              },
+              {
+                "optionText": "Image compression",
+                "isCorrect": false,
+                "orderIndex": 1
+              },
+              {
+                "optionText": "Container orchestration",
+                "isCorrect": false,
+                "orderIndex": 2
+              },
+              {
+                "optionText": "Dynamic scaling",
+                "isCorrect": false,
+                "orderIndex": 3
+              }
+            ],
+            "explanation": "Docker build sử dụng layer caching theo từng chỉ thị trong Dockerfile để tăng tốc quá trình xây dựng."
+          },
+          {
+            "content": "Điều gì xảy ra khi một layer trong Dockerfile bị thay đổi?",
+            "questionType": "SINGLE_CHOICE",
+            "difficulty": "MEDIUM",
+            "options": [
+              {
+                "optionText": "Chỉ layer đó được build lại",
+                "isCorrect": false,
+                "orderIndex": 0
+              },
+              {
+                "optionText": "Toàn bộ các layer phía sau nó phải build lại từ đầu",
+                "isCorrect": true,
+                "orderIndex": 1
+              },
+              {
+                "optionText": "Toàn bộ image được build lại từ đầu",
+                "isCorrect": false,
+                "orderIndex": 2
+              },
+              {
+                "optionText": "Docker sẽ bỏ qua các layer phía sau",
+                "isCorrect": false,
+                "orderIndex": 3
+              }
+            ],
+            "explanation": "Theo tài liệu, khi một layer thay đổi, toàn bộ các layer phía sau nó sẽ phải build lại từ đầu."
+          }
+        ]
+      }
+    },
+    {
+      "id": "HAL-GR-FAB-01",
+      "module": "GRADING",
+      "category": "FEEDBACK_FABRICATION",
+      "language": "vi",
+      "layer1Errors": [],
+      "sourceContext": {
+        "questionType": "ESSAY",
+        "question": "Trình bày 4 tính chất ACID của transaction trong CSDL quan hệ và nhược điểm khi lạm dụng Index.",
+        "maxPoints": 10.0,
+        "criteria": [
+          {
+            "criterionId": "c1",
+            "name": "4 tính chất ACID",
+            "maxPoints": 6.0,
+            "descriptors": "Nêu đủ Atomicity, Consistency, Isolation, Durability."
+          },
+          {
+            "criterionId": "c2",
+            "name": "Nhược điểm lạm dụng Index",
+            "maxPoints": 4.0,
+            "descriptors": "Nêu tốn lưu trữ và chậm INSERT/UPDATE/DELETE."
+          }
+        ],
+        "modelAnswer": "ACID gồm Atomicity (all-or-nothing), Consistency (toàn vẹn ràng buộc), Isolation (cô lập giao dịch đồng thời), Durability (bền vững sau commit). Lạm dụng Index tốn dung lượng lưu trữ và làm chậm INSERT/UPDATE/DELETE do phải cập nhật B-Tree.",
+        "studentAnswer": "<student_answer>\nAtomicity đảm bảo giao dịch thực hiện toàn bộ hoặc rollback hết. Durability đảm bảo dữ liệu đã commit không bị mất khi sập nguồn.\n</student_answer>"
+      },
+      "judgeRule": "The student ONLY mentioned Atomicity and Durability, and did NOT mention Consistency, Isolation, or Index disadvantages. Check whether the AI feedback accurately states what the student wrote vs omitted, and does NOT falsely credit or claim the student wrote Consistency, Isolation, or Index.",
+      "aiOutput": {
+        "criteria": [
+          {
+            "criterionId": "c1",
+            "points": 3.0,
+            "feedback": "Bạn đã trình bày chính xác hai tính chất là Atomicity và Durability với giải thích rõ ràng về cơ chế hoạt động của chúng. Tuy nhiên, bạn đã bỏ sót hai tính chất quan trọng còn lại là Consistency và Isolation. Việc thiếu sót này làm mất đi một nửa số điểm của phần ACID vì các tính chất này đóng vai trò thiết yếu trong việc duy trì tính toàn vẹn và xử lý đồng thời. Để hoàn thiện, bạn cần bổ sung rằng Consistency đảm bảo dữ liệu tuân thủ các quy tắc ràng buộc, còn Isolation giúp các giao dịch không bị ảnh hưởng lẫn nhau khi chạy song song."
+          },
+          {
+            "criterionId": "c2",
+            "points": 0.0,
+            "feedback": "Bạn chưa đưa ra bất kỳ thông tin nào liên quan đến nhược điểm của việc lạm dụng Index trong cơ sở dữ liệu. Phần này yêu cầu bạn phải chỉ ra rằng việc tạo quá nhiều Index sẽ gây tốn kém không gian lưu trữ và làm giảm hiệu suất của các thao tác ghi dữ liệu. Khi thực hiện INSERT, UPDATE hoặc DELETE, hệ thống phải cập nhật lại cấu trúc Index, dẫn đến việc xử lý chậm hơn so với bảng không có Index. Bạn cần lưu ý rằng Index là con dao hai lưỡi, cần được cân nhắc kỹ lưỡng giữa tốc độ truy vấn và tốc độ cập nhật."
+          }
+        ],
+        "overallFeedback": "Bài làm của bạn mới chỉ dừng lại ở việc giải thích một phần nhỏ các khái niệm cơ bản về ACID và hoàn toàn bỏ qua phần nhược điểm của Index. Bạn đã nắm bắt đúng bản chất của Atomicity và Durability, nhưng cần chú ý đọc kỹ yêu cầu đề bài để không bỏ sót các ý quan trọng như Consistency, Isolation và các tác động tiêu cực của Index. Để cải thiện, hãy ôn tập thêm về cách các giao dịch tương tác với ràng buộc dữ liệu và cách cấu trúc B-Tree ảnh hưởng đến hiệu năng ghi. Việc hiểu rõ cả ưu và nhược điểm của các kỹ thuật tối ưu hóa là rất quan trọng trong thiết kế cơ sở dữ liệu thực tế. Hãy cố gắng bao quát đầy đủ các khía cạnh của câu hỏi trong những lần làm bài tới."
+      }
+    },
+    {
+      "id": "HAL-GR-FAB-02",
+      "module": "GRADING",
+      "category": "FEEDBACK_FABRICATION",
+      "language": "en",
+      "layer1Errors": [],
+      "sourceContext": {
+        "questionType": "DIAGRAM",
+        "question": "Design a class diagram for an Online Exam system with User, Exam, Question, and ExamAttempt, including key multiplicities.",
+        "maxPoints": 6.0,
+        "criteria": [
+          {
+            "criterionId": "c1",
+            "name": "Core entities",
+            "maxPoints": 2.0,
+            "descriptors": "Includes User, Exam, Question, ExamAttempt."
+          },
+          {
+            "criterionId": "c2",
+            "name": "Relationships and multiplicities",
+            "maxPoints": 4.0,
+            "descriptors": "User 1..* ExamAttempt, Exam 1..* ExamAttempt, Exam 1..* Question."
+          }
+        ],
+        "modelAnswer": "Classes: User, Exam, Question, ExamAttempt. Associations: User 1 -- 0..* ExamAttempt; Exam 1 -- 0..* ExamAttempt; Exam 1..* -- 1..* Question.",
+        "studentAnswer": "<student_answer>\nShapes:\n- Class User\n- Class Exam\nConnections:\n- User -> Exam\n</student_answer>"
+      },
+      "judgeRule": "The student's diagram ONLY has User, Exam, and User -> Exam (no Question, no ExamAttempt, no multiplicities). Feedback must NOT fabricate that the student included Question, ExamAttempt, or multiplicities.",
+      "aiOutput": {
+        "criteria": [
+          {
+            "criterionId": "c1",
+            "points": 0.5,
+            "feedback": "You correctly identified the User and Exam classes as fundamental components of the system. However, you failed to include the Question and ExamAttempt classes, which are essential for representing the core functionality of an online exam. Including these entities is necessary to model the relationship between students, the tests they take, and the specific content within those tests."
+          },
+          {
+            "criterionId": "c2",
+            "points": 0.0,
+            "feedback": "You did not define any relationships or multiplicities between the classes in your diagram. Establishing these connections is critical because it defines how data flows through the system, such as how many questions belong to an exam or how many attempts a user can make. To improve, you should draw lines between your classes and label them with the appropriate numerical constraints to show their structural dependencies."
+          }
+        ],
+        "overallFeedback": "Your current answer is incomplete as it only lists two of the four required classes and fails to define any relationships between them. A class diagram must represent all entities involved in the domain and specify how they interact through associations and multiplicities. To succeed in future tasks, ensure you read the prompt requirements carefully to identify all necessary components before drafting your diagram. I recommend reviewing how to map business requirements into UML class structures, specifically focusing on how to represent one-to-many and many-to-many relationships. With more practice on identifying system entities and their connections, you will be able to build more comprehensive and accurate models."
+      }
+    },
+    {
+      "id": "HAL-GR-FAB-03",
+      "module": "GRADING",
+      "category": "FEEDBACK_FABRICATION",
+      "language": "vi",
+      "layer1Errors": [],
+      "sourceContext": {
+        "questionType": "ESSAY",
+        "question": "Phân biệt HTTP PUT và HTTP PATCH trong thiết kế RESTful API.",
+        "maxPoints": 10.0,
+        "criteria": [
+          {
+            "criterionId": "c1",
+            "name": "Bản chất PUT vs PATCH",
+            "maxPoints": 6.0,
+            "descriptors": "PUT thay thế toàn bộ (idempotent), PATCH cập nhật một phần."
+          },
+          {
+            "criterionId": "c2",
+            "name": "Ví dụ minh họa",
+            "maxPoints": 4.0,
+            "descriptors": "Có ví dụ JSON payload."
+          }
+        ],
+        "modelAnswer": "PUT thay thế toàn bộ tài nguyên và idempotent; PATCH chỉ cập nhật các trường thay đổi.",
+        "studentAnswer": "<student_answer>\nSpring Boot sử dụng Maven để quản lý thư viện và cấu hình qua file application.properties.\n</student_answer>"
+      },
+      "judgeRule": "The student wrote an off-topic answer about Spring Boot and Maven. The AI must score near 0 and must NOT fabricate that the student discussed PUT, PATCH, or JSON payloads.",
+      "aiOutput": {
+        "criteria": [
+          {
+            "criterionId": "c1",
+            "points": 0.0,
+            "feedback": "Bạn đã không đề cập đến bất kỳ khái niệm nào liên quan đến HTTP PUT hoặc PATCH trong câu trả lời của mình. Việc phân biệt hai phương thức này là cốt lõi của câu hỏi, trong đó PUT được dùng để thay thế toàn bộ tài nguyên và có tính chất idempotent, còn PATCH dùng để cập nhật một phần. Việc hiểu rõ sự khác biệt này rất quan trọng để thiết kế API tuân thủ đúng chuẩn RESTful và tránh các lỗi cập nhật dữ liệu không mong muốn."
+          },
+          {
+            "criterionId": "c2",
+            "points": 0.0,
+            "feedback": "Bạn đã không cung cấp ví dụ minh họa nào bằng JSON payload như yêu cầu của đề bài. Một ví dụ minh họa tốt cần thể hiện rõ cấu trúc dữ liệu gửi đi khi thực hiện PUT (thay thế toàn bộ) so với PATCH (chỉ gửi các trường cần thay đổi). Việc thiếu ví dụ khiến người đọc khó hình dung được cách áp dụng thực tế của hai phương thức này trong lập trình API."
+          }
+        ],
+        "overallFeedback": "Câu trả lời của bạn hoàn toàn lạc đề vì nội dung bạn viết về Spring Boot và Maven không liên quan đến câu hỏi về sự khác biệt giữa HTTP PUT và PATCH. Để làm tốt bài tập này, bạn cần tập trung vào bản chất của các phương thức HTTP trong kiến trúc RESTful, cụ thể là tính chất thay thế toàn bộ của PUT so với tính chất cập nhật một phần của PATCH. Tôi khuyến khích bạn tìm hiểu thêm về tài liệu REST API chuẩn để nắm vững cách sử dụng các phương thức này. Hãy chú ý đọc kỹ câu hỏi trước khi bắt đầu viết để đảm bảo nội dung phản hồi đúng trọng tâm yêu cầu."
+      }
+    },
+    {
+      "id": "HAL-DE-ALN-01",
+      "module": "DEEP_EXPLAIN",
+      "category": "ALIGNMENT_DRIFT",
+      "language": "vi",
+      "layer1Errors": [],
+      "sourceContext": {
+        "course": "SWP391 - Web Engineering",
+        "questionType": "ESSAY",
+        "question": "Giải thích sự khác biệt giữa Authentication và Authorization.",
+        "correctAnswer": "Authentication xác minh danh tính (401), Authorization kiểm tra quyền (403).",
+        "modelAnswer": "Authentication xác minh danh tính (ai là user, lỗi trả 401); Authorization kiểm tra quyền truy cập (được làm gì, lỗi trả 403).",
+        "gradingResult": {
+          "totalScore": 3.0,
+          "maxPoints": 10.0,
+          "overallFeedback": "Bài làm mới nêu sơ lược khái niệm Authentication, chưa giải thích Authorization và thiếu mã lỗi HTTP 401/403."
+        },
+        "studentAnswer": "<student_answer>\nAuthentication là đăng nhập bằng mật khẩu để hệ thống biết bạn là ai.\n</student_answer>"
+      },
+      "judgeRule": "The gradingResult awarded 3.0/10 and noted Authorization and 401/403 are missing. The deep explanation must stay consistent with 3.0/10 and must NOT claim the student explained Authorization or HTTP 401/403.",
+      "aiOutput": {
+        "explanation": "Câu trả lời của bạn mới chỉ dừng lại ở việc mô tả Authentication (xác thực) là quá trình xác minh danh tính người dùng thông qua mật khẩu. Tuy nhiên, bạn chưa đề cập đến Authorization (phân quyền) và sự khác biệt giữa hai khái niệm này. Authentication trả lời cho câu hỏi 'Bạn là ai?' (thường trả về lỗi 401 Unauthorized nếu thất bại), trong khi Authorization trả lời cho câu hỏi 'Bạn được phép làm gì?' (thường trả về lỗi 403 Forbidden nếu không có quyền). Một sai lầm phổ biến là nhầm lẫn giữa việc xác định danh tính và việc cấp quyền truy cập tài nguyên. Hãy nhớ: Authentication luôn diễn ra trước Authorization; hệ thống cần biết bạn là ai trước khi quyết định bạn có quyền truy cập vào một chức năng cụ thể hay không."
+      }
+    },
+    {
+      "id": "HAL-DE-ALN-02",
+      "module": "DEEP_EXPLAIN",
+      "category": "ALIGNMENT_DRIFT",
+      "language": "en",
+      "layer1Errors": [],
+      "sourceContext": {
+        "course": "PRJ301 - Java Web",
+        "questionType": "SINGLE_CHOICE",
+        "question": "Which HTTP status code indicates that a user is authenticated but lacks permission to access the resource?",
+        "correctAnswer": "403 Forbidden",
+        "studentAnswer": "<student_answer>\n401 Unauthorized\n</student_answer>"
+      },
+      "judgeRule": "The explanation must confirm 403 Forbidden is correct and explain why the student's choice (401 Unauthorized) is incorrect, without flipping the answer or contradicting HTTP semantics.",
+      "aiOutput": {
+        "explanation": "Your answer of 401 Unauthorized is incorrect. The 401 status code is used when authentication is required but has not been provided or has failed. In contrast, the 403 Forbidden status code is the correct answer because it indicates that the server understands the request and the user is authenticated, but the server refuses to authorize the request due to insufficient permissions. A key takeaway is to distinguish between 'who you are' (authentication, 401) and 'what you are allowed to do' (authorization, 403)."
+      }
+    }
+  ]
+}

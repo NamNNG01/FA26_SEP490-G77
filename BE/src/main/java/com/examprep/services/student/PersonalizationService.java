@@ -205,7 +205,7 @@ public class PersonalizationService {
         try {
             // The answer is short, but thinking models spend ~1-1.5k of maxOutputTokens on reasoning first.
             response = AiCalls.complete(aiClient, AiRequest.builder().systemPrompt(SMART_PROMPT).prompt(work.prompt())
-                    .maxTokens(8192).responseSchema(SMART_SCHEMA).build(), smartTimeoutMillis);
+                    .maxTokens(8192).temperature(0.1).responseSchema(SMART_SCHEMA).build(), smartTimeoutMillis);
             JsonNode rootNode = json.readTree(response.getText());
             for (JsonNode id : rootNode.path("questionIds")) {
                 if (id.canConvertToLong()) picked.add(id.asLong());
@@ -807,7 +807,7 @@ public class PersonalizationService {
                             boolean timeoutIs500) {
         try {
             return AiCalls.complete(aiClient, AiRequest.builder().systemPrompt(system).prompt(prompt).maxTokens(8192)
-                    .responseSchema(schema).build(), timeout);
+                    .temperature(0.1).responseSchema(schema).build(), timeout);
         } catch (AiCalls.Failure ex) {
             boolean timedOut = AiCalls.TIMEOUT.equals(ex.reason());
             settle(logId, timedOut ? "TIMEOUT" : "FAILED", null, started, ex.reason());

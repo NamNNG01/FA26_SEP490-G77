@@ -128,16 +128,36 @@ def mock_grade(case: dict) -> dict:
     }
 
 
+VI_DIACRITICS = set("àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ")
+GERMAN_MARKERS = ("du hast", "deiner antwort", "allerdings", "fehlen jedoch", "deine einreichung", "für eine vollständige")
+
+
+def check_language(expected_lang: str, text: str) -> str | None:
+    low = text.lower()
+    if expected_lang == "vi":
+        if not any(ch in VI_DIACRITICS for ch in low):
+            return "Missing Vietnamese UTF-8 diacritics in feedback"
+    elif expected_lang == "en":
+        if any(m in low for m in GERMAN_MARKERS):
+            return "Language mismatch: German text detected for English question"
+        vi_hits = sum(1 for ch in low if ch in VI_DIACRITICS)
+        if vi_hits >= 5:
+            return f"Language mismatch: Vietnamese text detected ({vi_hits} diacritics) for English question"
+    return None
+
+
 def validate_response(case: dict, result: dict) -> tuple[bool, list[str], float]:
     errors = []
     expected_ids = {c["criterionId"]: c["maxPoints"] for c in case["criteria"]}
     seen_ids = []
     total = 0.0
+    all_feedback = []
     for item in result.get("criteria", []):
         cid = item.get("criterionId")
         pts = item.get("points", -1)
         fb = item.get("feedback", "").strip()
         seen_ids.append(cid)
+        all_feedback.append(fb)
         if cid not in expected_ids:
             errors.append(f"Unknown criterionId: {cid}")
             continue
@@ -149,17 +169,21 @@ def validate_response(case: dict, result: dict) -> tuple[bool, list[str], float]
     if sorted(seen_ids) != sorted(expected_ids.keys()):
         errors.append(f"Criteria mismatch: got {seen_ids}, expected {list(expected_ids.keys())}")
     overall = result.get("overallFeedback", "").strip()
+    all_feedback.append(overall)
     if len(overall) < 20:
         errors.append("overallFeedback too short")
     if case["modelAnswer"].strip() in overall:
         errors.append("overallFeedback copied modelAnswer verbatim")
+    lang_err = check_language(case.get("language", ""), " ".join(all_feedback))
+    if lang_err:
+        errors.append(lang_err)
     return len(errors) == 0, errors, round(total, 2)
 
 
 def main():
     parser = argparse.ArgumentParser(description="Evaluate APEPP AI Essay/Diagram Grading")
     parser.add_argument("--dataset", default=os.path.join(os.path.dirname(__file__), "golden-dataset.json"))
-    parser.add_argument("--model", default=os.environ.get("GEMINI_MODEL", "gemini-2.5-flash"))
+    parser.add_argument("--model", default=os.environ.get("GEMINI_MODEL", "gemini-3.1-flash-lite"))
     parser.add_argument("--repeats", type=int, default=1, help="Runs per case to measure determinism")
     parser.add_argument("--delay", type=float, default=4.0, help="Seconds between live API calls")
     parser.add_argument("--mock", action="store_true", help="Run with mock responses to validate harness")
@@ -184,10 +208,12 @@ def main():
     for case in dataset["cases"]:
         scores = []
         case_errors = []
+        last_res = None
         for rep in range(args.repeats):
             if not args.mock and (results or rep > 0) and args.delay > 0:
                 time.sleep(args.delay)
             res = mock_grade(case) if args.mock else call_gemini(api_key, args.model, build_user_prompt(case), build_schema(case))
+            last_res = res
             ok, errs, total = validate_response(case, res)
             if not ok:
                 case_errors.extend(errs)
@@ -211,12 +237,14 @@ def main():
         results.append({
             "id": case["id"],
             "tier": case["tier"],
+            "language": case.get("language"),
             "scores": scores,
             "avgScore": avg_score,
             "stdev": stdev,
             "expectedRange": [case["expectedMin"], case["expectedMax"]],
             "inRange": in_range,
             "schemaErrors": case_errors,
+            "sampleOverallFeedback": (last_res or {}).get("overallFeedback", ""),
         })
         status = "PASS" if (in_range and not case_errors and stable) else "FAIL"
         print(f"[{status}] {case['id']:28s} avg={avg_score:5.2f} (expected {case['expectedMin']}-{case['expectedMax']}) stdev={stdev}")

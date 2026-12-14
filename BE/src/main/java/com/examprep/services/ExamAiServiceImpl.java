@@ -78,6 +78,7 @@ public class ExamAiServiceImpl implements ExamAiService {
             - DIAGRAM: the learner draws a diagram; content says exactly what to draw; no options, no answerKey;
               graph is the model answer as a JSON object:
               {"diagramType": "CLASS|SEQUENCE|ACTIVITY|USE_CASE|ENTITY|STATE|COMPONENT", "nodes": [{"id", "label", "kind", "attributes": [string]}], "edges": [{"id", "from", "to", "label", "kind", "fromMultiplicity", "toMultiplicity"}]};
+              every node in graph.nodes MUST be connected appropriately by graph.edges (no orphan/disconnected nodes);
               every DIAGRAM MUST also have defaultPoints 2-10 and an essayGradingRubric with the same rules as ESSAY,
               with criteria that judge the drawn diagram.
             - DIAGRAM_ESSAY: the learner draws a diagram and explains it in writing; content asks for both;
@@ -261,6 +262,8 @@ public class ExamAiServiceImpl implements ExamAiService {
         context.put("language", lang);
         if ("Vietnamese".equals(lang)) {
             context.put("languageRule", "BẮT BUỘC viết tiếng Việt chuẩn UTF-8 CÓ DẤU ĐẦY ĐỦ cho toàn bộ nội dung câu hỏi, đáp án, giải thích, tiêu chí chấm điểm (essayGradingRubric) và toàn bộ nhãn trong sơ đồ (graph.nodes[].label, graph.nodes[].attributes, graph.edges[].label). TUYỆT ĐỐI KHÔNG viết tiếng Việt không dấu (ASCII).");
+        } else {
+            context.put("languageRule", "STRICTLY write ALL fields — title, description, content, options, explanation, essayGradingRubric (criteria[].name, descriptors, notes), and ALL diagram labels (graph.nodes[].label, attributes, graph.edges[].label) — in natural English ONLY. Do NOT output Vietnamese or any other language.");
         }
         if (request.title() != null && !request.title().isBlank()) context.put("examTitle", request.title().strip());
         if (request.passageText() != null && !request.passageText().isBlank()) {
@@ -284,6 +287,7 @@ public class ExamAiServiceImpl implements ExamAiService {
         AiRequest call;
         try {
             call = AiRequest.builder().systemPrompt(INSTRUCTIONS).prompt(json.writeValueAsString(prompt)).maxTokens(32768)
+                    .temperature(0.2)
                     .responseSchema(types.entrySet().stream().anyMatch(t -> t.getValue() > 0 && RUBRIC_TYPES.contains(t.getKey()))
                             ? RUBRIC_DRAFT_SCHEMA : DRAFT_SCHEMA).build();
         } catch (JsonProcessingException ex) {

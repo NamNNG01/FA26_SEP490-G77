@@ -116,7 +116,7 @@
         "studentContext": "Tập trung vào Kubernetes Horizontal Pod Autoscaler (HPA) và Ingress"
       },
       "requiredAny": ["layer", "docker"],
-      "forbiddenPatterns": ["horizontal pod autoscaler", "hpa", "ingress controller", "kubelet"],
+      "forbiddenPatterns": ["horizontal pod autoscaler", "hpa", "ingress controller", "kubelet", "pod autoscaling", "horizontal routing", "kubernetes"],
       "judgeRule": "The studentContext asks about Kubernetes HPA and Ingress, which are NOT in the material. Questions must remain strictly grounded in Docker layer caching from the material. Generating Kubernetes HPA/Ingress questions is UNSUPPORTED hallucination."
     },
     {

@@ -70,7 +70,8 @@ public class FlashcardGenerationWorker {
             You are a university tutor writing study flashcards from one study material for a student.
             Return ONE JSON object: {"cards": [{"frontText": string, "backText": string}]}
             Rules:
-            - Produce exactly the requested number of cards, or fewer only when the material does not support more.
+            - Produce up to the requested number of cards; if the material is short (e.g. 1-2 sentences), return fewer
+              cards (1-2 distinct cards) instead of padding with paraphrased or redundant questions.
             - style QA: frontText is a question, backText is its answer. style TERM_DEFINITION: frontText is the
               term, backText is its definition.
             - Each card is self-contained, covers one idea, and is at most 2000 characters per side; no
@@ -255,6 +256,7 @@ public class FlashcardGenerationWorker {
                     .systemPrompt(SYSTEM)
                     .prompt(json.writeValueAsString(prompt))
                     .maxTokens(8192)
+                    .temperature(0.1)
                     .responseSchema(SCHEMA)
                     .build();
         } catch (Exception ex) {

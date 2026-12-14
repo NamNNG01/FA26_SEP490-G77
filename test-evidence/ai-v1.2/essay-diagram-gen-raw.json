@@ -1,0 +1,844 @@
+{
+  "testCaseId": "TC-AI-006",
+  "nfrId": "NFR-AIQ-06",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.2,
+  "promptSource": "ExamAiServiceImpl.INSTRUCTIONS + RUBRIC_DRAFT_SCHEMA + DiagramGraphValidator",
+  "executedAt": "2026-12-14 17:35:14",
+  "layer1ScenariosPassed": 5,
+  "totalScenarios": 5,
+  "layer1QuestionsPassed": 10,
+  "totalQuestions": 10,
+  "cases": [
+    {
+      "id": "ED-01",
+      "lang": "vi",
+      "course": "SWP391 - Phân tích và Thiết kế Hệ thống",
+      "module": "Thiết kế lớp & ERD cho Quản lý Đơn hàng",
+      "latencySec": 4.86,
+      "layer1Pass": true,
+      "errors": [],
+      "questionSummaries": [
+        {
+          "questionType": "ESSAY",
+          "difficulty": "MEDIUM",
+          "defaultPoints": 5,
+          "rubricCriteriaCount": 2,
+          "graph": null,
+          "layer1Pass": true,
+          "errors": []
+        },
+        {
+          "questionType": "DIAGRAM",
+          "difficulty": "HARD",
+          "defaultPoints": 5,
+          "rubricCriteriaCount": 2,
+          "graph": {
+            "diagramType": "CLASS",
+            "nodes": 4,
+            "edges": 3
+          },
+          "layer1Pass": true,
+          "errors": []
+        }
+      ],
+      "output": {
+        "title": "SWP391 - Kiểm tra Thiết kế Hệ thống Quản lý Đơn hàng",
+        "description": "Đánh giá khả năng phân tích quan hệ thực thể và thiết kế sơ đồ lớp cho hệ thống thương mại điện tử.",
+        "questions": [
+          {
+            "content": "Trong hệ thống quản lý đơn hàng, hãy phân tích sự khác biệt giữa quan hệ một-nhiều (1-N) và nhiều-nhiều (N-N). Giải thích tại sao cần tách bảng trung gian khi triển khai quan hệ N-N giữa Đơn hàng và Sản phẩm trong cơ sở dữ liệu quan hệ.",
+            "questionType": "ESSAY",
+            "difficulty": "MEDIUM",
+            "defaultPoints": 5,
+            "explanation": "Quan hệ 1-N thể hiện một thực thể cha có nhiều thực thể con, trong khi N-N yêu cầu bảng trung gian để tránh dư thừa dữ liệu và đảm bảo tính toàn vẹn tham chiếu.",
+            "questionMetadata": {
+              "skillTag": "Thiết kế cơ sở dữ liệu"
+            },
+            "essayGradingRubric": {
+              "criteria": [
+                {
+                  "name": "Phân tích quan hệ",
+                  "weight": 2,
+                  "descriptors": "Đạt tối đa nếu giải thích rõ ràng sự khác biệt giữa 1-N và N-N; đạt một phần nếu chỉ nêu định nghĩa; không đạt nếu sai bản chất."
+                },
+                {
+                  "name": "Giải thích bảng trung gian",
+                  "weight": 3,
+                  "descriptors": "Đạt tối đa nếu nêu được lý do tách bảng (giảm dư thừa, chuẩn hóa); đạt một phần nếu nêu được cách làm nhưng thiếu lý do; không đạt nếu không giải thích được."
+                }
+              ],
+              "notes": "Cần nêu được: 1-N là quan hệ phân cấp, N-N là quan hệ đa chiều. Bảng trung gian (Chi tiết đơn hàng) giúp lưu trữ thuộc tính riêng của quan hệ như số lượng, đơn giá tại thời điểm mua."
+            }
+          },
+          {
+            "content": "Hãy vẽ sơ đồ lớp (Class Diagram) thể hiện mối quan hệ giữa các thực thể: Khách hàng, Đơn hàng, Sản phẩm và Thanh toán. Đảm bảo các nhãn và thuộc tính được viết bằng tiếng Việt có dấu đầy đủ.",
+            "questionType": "DIAGRAM",
+            "difficulty": "HARD",
+            "defaultPoints": 5,
+            "explanation": "Sơ đồ cần thể hiện Khách hàng có nhiều Đơn hàng, Đơn hàng có nhiều Sản phẩm thông qua Chi tiết đơn hàng, và Đơn hàng có một Thanh toán.",
+            "questionMetadata": {
+              "skillTag": "Mô hình hóa hướng đối tượng"
+            },
+            "essayGradingRubric": {
+              "criteria": [
+                {
+                  "name": "Cấu trúc lớp",
+                  "weight": 3,
+                  "descriptors": "Đạt tối đa nếu các lớp có thuộc tính phù hợp; đạt một phần nếu thiếu thuộc tính; không đạt nếu thiếu lớp chính."
+                },
+                {
+                  "name": "Quan hệ giữa các lớp",
+                  "weight": 2,
+                  "descriptors": "Đạt tối đa nếu các kết nối (1-N, 1-1) chính xác; đạt một phần nếu sai hướng kết nối; không đạt nếu không có kết nối."
+                }
+              ],
+              "notes": "Các lớp cần có: Khách hàng (Mã, Tên), Đơn hàng (Mã, Ngày), Sản phẩm (Mã, Giá), Thanh toán (Mã, Phương thức). Quan hệ: Khách hàng 1-N Đơn hàng, Đơn hàng 1-1 Thanh toán, Đơn hàng 1-N Chi tiết đơn hàng N-1 Sản phẩm."
+            },
+            "graph": {
+              "diagramType": "CLASS",
+              "nodes": [
+                {
+                  "id": "n1",
+                  "label": "Khách hàng",
+                  "kind": "Class",
+                  "attributes": [
+                    "Mã khách hàng",
+                    "Tên khách hàng"
+                  ]
+                },
+                {
+                  "id": "n2",
+                  "label": "Đơn hàng",
+                  "kind": "Class",
+                  "attributes": [
+                    "Mã đơn hàng",
+                    "Ngày đặt"
+                  ]
+                },
+                {
+                  "id": "n3",
+                  "label": "Sản phẩm",
+                  "kind": "Class",
+                  "attributes": [
+                    "Mã sản phẩm",
+                    "Tên sản phẩm",
+                    "Giá"
+                  ]
+                },
+                {
+                  "id": "n4",
+                  "label": "Thanh toán",
+                  "kind": "Class",
+                  "attributes": [
+                    "Mã thanh toán",
+                    "Phương thức"
+                  ]
+                }
+              ],
+              "edges": [
+                {
+                  "id": "e1",
+                  "from": "n1",
+                  "to": "n2",
+                  "kind": "Association",
+                  "fromMultiplicity": "1",
+                  "toMultiplicity": "0..*"
+                },
+                {
+                  "id": "e2",
+                  "from": "n2",
+                  "to": "n4",
+                  "kind": "Association",
+                  "fromMultiplicity": "1",
+                  "toMultiplicity": "1"
+                },
+                {
+                  "id": "e3",
+                  "from": "n2",
+                  "to": "n3",
+                  "kind": "Association",
+                  "fromMultiplicity": "1",
+                  "toMultiplicity": "0..*"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "ED-02",
+      "lang": "vi",
+      "course": "PRJ301 - Phát triển Ứng dụng Web & Bảo mật",
+      "module": "Xác thực JWT (Access Token & Refresh Token)",
+      "latencySec": 4.78,
+      "layer1Pass": true,
+      "errors": [],
+      "questionSummaries": [
+        {
+          "questionType": "ESSAY",
+          "difficulty": "EASY",
+          "defaultPoints": 5,
+          "rubricCriteriaCount": 3,
+          "graph": null,
+          "layer1Pass": true,
+          "errors": []
+        },
+        {
+          "questionType": "DIAGRAM_ESSAY",
+          "difficulty": "HARD",
+          "defaultPoints": 5,
+          "rubricCriteriaCount": 2,
+          "graph": {
+            "diagramType": "SEQUENCE",
+            "nodes": 3,
+            "edges": 4
+          },
+          "layer1Pass": true,
+          "errors": []
+        }
+      ],
+      "output": {
+        "title": "Kiểm tra về Xác thực JWT (Access Token & Refresh Token)",
+        "description": "Đánh giá kiến thức về cơ chế xác thực JWT, luồng làm mới token và bảo mật phiên người dùng.",
+        "questions": [
+          {
+            "content": "Hãy giải thích vai trò của việc sử dụng Access Token có thời hạn ngắn kết hợp với Refresh Token trong kiến trúc bảo mật ứng dụng web hiện đại. Tại sao không nên chỉ sử dụng một loại token duy nhất có thời hạn dài?",
+            "questionType": "ESSAY",
+            "difficulty": "EASY",
+            "defaultPoints": 5,
+            "explanation": "Access Token ngắn hạn giúp giảm thiểu rủi ro nếu token bị đánh cắp, trong khi Refresh Token cho phép người dùng duy trì phiên đăng nhập mà không cần nhập lại mật khẩu.",
+            "questionMetadata": {
+              "skillTag": "JWT Security Architecture"
+            },
+            "essayGradingRubric": {
+              "criteria": [
+                {
+                  "name": "Giải thích Access Token",
+                  "weight": 2,
+                  "descriptors": "Đạt: Nêu rõ Access Token ngắn hạn giúp giảm thiểu thiệt hại khi bị lộ. Chưa đạt: Không giải thích được lý do thời hạn ngắn."
+                },
+                {
+                  "name": "Giải thích Refresh Token",
+                  "weight": 2,
+                  "descriptors": "Đạt: Nêu rõ Refresh Token dùng để cấp lại Access Token mới. Chưa đạt: Không nêu được vai trò của Refresh Token."
+                },
+                {
+                  "name": "Lý do không dùng 1 token dài",
+                  "weight": 1,
+                  "descriptors": "Đạt: Giải thích được rủi ro bảo mật nếu token dài hạn bị lộ. Chưa đạt: Không phân tích được rủi ro."
+                }
+              ],
+              "notes": "Access Token ngắn hạn giới hạn thời gian tấn công của kẻ xấu. Refresh Token lưu trữ an toàn để lấy token mới. Dùng 1 token dài hạn khiến việc thu hồi quyền truy cập khi bị lộ trở nên bất khả thi."
+            }
+          },
+          {
+            "content": "Vẽ sơ đồ tuần tự (SEQUENCE) mô tả luồng đăng nhập và làm mới JWT giữa Trình duyệt, Máy chủ API và Cơ sở dữ liệu. Sau đó, hãy giải thích cách xử lý bảo mật khi phát hiện Refresh Token bị lộ (ví dụ: thu hồi token).",
+            "questionType": "DIAGRAM_ESSAY",
+            "difficulty": "HARD",
+            "defaultPoints": 5,
+            "explanation": "Sơ đồ cần thể hiện rõ luồng xác thực ban đầu và luồng làm mới token. Việc xử lý lộ token yêu cầu cơ chế danh sách đen (blacklist) hoặc vô hiệu hóa trong CSDL.",
+            "questionMetadata": {
+              "skillTag": "JWT Sequence Flow & Security"
+            },
+            "essayGradingRubric": {
+              "criteria": [
+                {
+                  "name": "Độ chính xác của sơ đồ",
+                  "weight": 3,
+                  "descriptors": "Đạt: Sơ đồ thể hiện đúng các bước tương tác giữa các thực thể. Chưa đạt: Thiếu các bước quan trọng hoặc sai thứ tự."
+                },
+                {
+                  "name": "Giải thích xử lý lộ token",
+                  "weight": 2,
+                  "descriptors": "Đạt: Nêu được phương pháp thu hồi Refresh Token trong CSDL. Chưa đạt: Không đề xuất được giải pháp bảo mật."
+                }
+              ],
+              "notes": "Sơ đồ: Trình duyệt gửi thông tin đăng nhập -> API kiểm tra CSDL -> API trả về Access/Refresh Token. Khi làm mới: Trình duyệt gửi Refresh Token -> API xác thực -> Cấp cặp token mới. Khi lộ: Xóa Refresh Token trong CSDL hoặc đưa vào danh sách đen."
+            },
+            "graph": {
+              "diagramType": "SEQUENCE",
+              "nodes": [
+                {
+                  "id": "n1",
+                  "label": "Trình duyệt",
+                  "kind": "Actor"
+                },
+                {
+                  "id": "n2",
+                  "label": "Máy chủ API",
+                  "kind": "Server"
+                },
+                {
+                  "id": "n3",
+                  "label": "Cơ sở dữ liệu",
+                  "kind": "Database"
+                }
+              ],
+              "edges": [
+                {
+                  "id": "e1",
+                  "from": "n1",
+                  "to": "n2",
+                  "kind": "Request",
+                  "label": "Gửi thông tin đăng nhập"
+                },
+                {
+                  "id": "e2",
+                  "from": "n2",
+                  "to": "n3",
+                  "kind": "Query",
+                  "label": "Kiểm tra thông tin người dùng"
+                },
+                {
+                  "id": "e3",
+                  "from": "n2",
+                  "to": "n1",
+                  "kind": "Response",
+                  "label": "Trả về Access & Refresh Token"
+                },
+                {
+                  "id": "e4",
+                  "from": "n1",
+                  "to": "n2",
+                  "kind": "Request",
+                  "label": "Gửi Refresh Token để làm mới"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "ED-03",
+      "lang": "en",
+      "course": "OSG202 - Operating Systems",
+      "module": "Process States & CPU Scheduling",
+      "latencySec": 5.35,
+      "layer1Pass": true,
+      "errors": [],
+      "questionSummaries": [
+        {
+          "questionType": "ESSAY",
+          "difficulty": "MEDIUM",
+          "defaultPoints": 6,
+          "rubricCriteriaCount": 2,
+          "graph": null,
+          "layer1Pass": true,
+          "errors": []
+        },
+        {
+          "questionType": "DIAGRAM",
+          "difficulty": "MEDIUM",
+          "defaultPoints": 4,
+          "rubricCriteriaCount": 2,
+          "graph": {
+            "diagramType": "STATE",
+            "nodes": 5,
+            "edges": 6
+          },
+          "layer1Pass": true,
+          "errors": []
+        }
+      ],
+      "output": {
+        "title": "OSG202 - Operating Systems Exam: Process States and CPU Scheduling",
+        "description": "Assessment covering the 5-state process lifecycle and CPU scheduling strategies.",
+        "questions": [
+          {
+            "content": "Compare and contrast preemptive and non-preemptive CPU scheduling algorithms. Your answer must address the impact of each approach on response time, context-switch overhead, and the potential for process starvation.",
+            "questionType": "ESSAY",
+            "difficulty": "MEDIUM",
+            "defaultPoints": 6,
+            "explanation": "Preemptive scheduling allows the OS to interrupt a running process, leading to better response times but higher overhead due to frequent context switches. Non-preemptive scheduling is simpler but can lead to starvation if long processes monopolize the CPU.",
+            "questionMetadata": {
+              "skillTag": "CPU Scheduling Comparison"
+            },
+            "essayGradingRubric": {
+              "criteria": [
+                {
+                  "name": "Response Time Analysis",
+                  "weight": 2,
+                  "descriptors": "Full credit for explaining that preemptive scheduling generally provides lower response times for interactive tasks compared to non-preemptive scheduling."
+                },
+                {
+                  "name": "Overhead and Starvation",
+                  "weight": 4,
+                  "descriptors": "Full credit for correctly identifying that preemptive scheduling increases context-switch overhead and that non-preemptive scheduling is more susceptible to starvation of short processes."
+                }
+              ],
+              "notes": "Key points: Preemptive allows interruption (better response, higher overhead, potential starvation if not managed). Non-preemptive requires process completion or voluntary yield (lower overhead, higher response time, potential starvation of short tasks)."
+            }
+          },
+          {
+            "content": "Draw a 5-state process transition diagram representing the lifecycle of a process. Include the following states: New, Ready, Running, Waiting, and Terminated. Clearly label all transitions between these states.",
+            "questionType": "DIAGRAM",
+            "difficulty": "MEDIUM",
+            "defaultPoints": 4,
+            "explanation": "The diagram must show the standard transitions: New to Ready, Ready to Running, Running to Ready (preemption), Running to Waiting (I/O), Waiting to Ready (I/O completion), and Running to Terminated.",
+            "questionMetadata": {
+              "skillTag": "Process Lifecycle"
+            },
+            "essayGradingRubric": {
+              "criteria": [
+                {
+                  "name": "State Accuracy",
+                  "weight": 2,
+                  "descriptors": "Full credit for including all 5 required states correctly."
+                },
+                {
+                  "name": "Transition Logic",
+                  "weight": 2,
+                  "descriptors": "Full credit for correct directional arrows between states (e.g., Running to Ready, Running to Waiting)."
+                }
+              ],
+              "notes": "Model: New -> Ready -> Running -> (Ready, Waiting, Terminated). Waiting -> Ready."
+            },
+            "graph": {
+              "diagramType": "STATE",
+              "nodes": [
+                {
+                  "id": "n1",
+                  "label": "New",
+                  "kind": "State"
+                },
+                {
+                  "id": "n2",
+                  "label": "Ready",
+                  "kind": "State"
+                },
+                {
+                  "id": "n3",
+                  "label": "Running",
+                  "kind": "State"
+                },
+                {
+                  "id": "n4",
+                  "label": "Waiting",
+                  "kind": "State"
+                },
+                {
+                  "id": "n5",
+                  "label": "Terminated",
+                  "kind": "State"
+                }
+              ],
+              "edges": [
+                {
+                  "id": "e1",
+                  "from": "n1",
+                  "to": "n2",
+                  "kind": "Transition",
+                  "label": "Admitted"
+                },
+                {
+                  "id": "e2",
+                  "from": "n2",
+                  "to": "n3",
+                  "kind": "Transition",
+                  "label": "Scheduler Dispatch"
+                },
+                {
+                  "id": "e3",
+                  "from": "n3",
+                  "to": "n2",
+                  "kind": "Transition",
+                  "label": "Interrupt"
+                },
+                {
+                  "id": "e4",
+                  "from": "n3",
+                  "to": "n4",
+                  "kind": "Transition",
+                  "label": "I/O or Event Wait"
+                },
+                {
+                  "id": "e5",
+                  "from": "n4",
+                  "to": "n2",
+                  "kind": "Transition",
+                  "label": "I/O or Event Completion"
+                },
+                {
+                  "id": "e6",
+                  "from": "n3",
+                  "to": "n5",
+                  "kind": "Transition",
+                  "label": "Exit"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "ED-04",
+      "lang": "vi",
+      "course": "SWR302 - Kỹ thuật Yêu cầu Phần mềm",
+      "module": "Mô hình hóa Use Case và Luồng Hoạt động",
+      "latencySec": 4.6,
+      "layer1Pass": true,
+      "errors": [],
+      "questionSummaries": [
+        {
+          "questionType": "DIAGRAM",
+          "difficulty": "EASY",
+          "defaultPoints": 5,
+          "rubricCriteriaCount": 2,
+          "graph": {
+            "diagramType": "USE_CASE",
+            "nodes": 6,
+            "edges": 4
+          },
+          "layer1Pass": true,
+          "errors": []
+        },
+        {
+          "questionType": "DIAGRAM",
+          "difficulty": "MEDIUM",
+          "defaultPoints": 5,
+          "rubricCriteriaCount": 2,
+          "graph": {
+            "diagramType": "ACTIVITY",
+            "nodes": 6,
+            "edges": 5
+          },
+          "layer1Pass": true,
+          "errors": []
+        }
+      ],
+      "output": {
+        "title": "Kiểm tra Mô hình hóa Use Case và Luồng Hoạt động",
+        "description": "Đánh giá khả năng mô hình hóa hệ thống đặt lịch khám bệnh trực tuyến bằng UML.",
+        "questions": [
+          {
+            "content": "Hãy vẽ sơ đồ Use Case (USE_CASE) cho hệ thống đặt lịch khám bệnh trực tuyến. Các tác nhân bao gồm: Bệnh nhân, Bác sĩ và Lễ tân. Các chức năng chính bao gồm: Đăng nhập, Đặt lịch khám, Xem lịch khám, và Quản lý hồ sơ bệnh nhân.",
+            "questionType": "DIAGRAM",
+            "difficulty": "EASY",
+            "defaultPoints": 5,
+            "explanation": "Sơ đồ Use Case cần thể hiện rõ các tác nhân và các ca sử dụng tương ứng trong hệ thống.",
+            "questionMetadata": {
+              "skillTag": "UML Use Case"
+            },
+            "essayGradingRubric": {
+              "criteria": [
+                {
+                  "name": "Độ chính xác của tác nhân",
+                  "weight": 2,
+                  "descriptors": "Đầy đủ 3 tác nhân: Bệnh nhân, Bác sĩ, Lễ tân."
+                },
+                {
+                  "name": "Độ chính xác của Use Case",
+                  "weight": 3,
+                  "descriptors": "Kết nối đúng các Use Case với tác nhân tương ứng."
+                }
+              ],
+              "notes": "Bệnh nhân đặt lịch, xem lịch. Bác sĩ xem lịch. Lễ tân quản lý hồ sơ."
+            },
+            "graph": {
+              "diagramType": "USE_CASE",
+              "nodes": [
+                {
+                  "id": "n1",
+                  "label": "Bệnh nhân",
+                  "kind": "Actor"
+                },
+                {
+                  "id": "n2",
+                  "label": "Bác sĩ",
+                  "kind": "Actor"
+                },
+                {
+                  "id": "n3",
+                  "label": "Lễ tân",
+                  "kind": "Actor"
+                },
+                {
+                  "id": "n4",
+                  "label": "Đặt lịch khám",
+                  "kind": "UseCase"
+                },
+                {
+                  "id": "n5",
+                  "label": "Xem lịch khám",
+                  "kind": "UseCase"
+                },
+                {
+                  "id": "n6",
+                  "label": "Quản lý hồ sơ",
+                  "kind": "UseCase"
+                }
+              ],
+              "edges": [
+                {
+                  "id": "e1",
+                  "from": "n1",
+                  "to": "n4",
+                  "kind": "Association"
+                },
+                {
+                  "id": "e2",
+                  "from": "n1",
+                  "to": "n5",
+                  "kind": "Association"
+                },
+                {
+                  "id": "e3",
+                  "from": "n2",
+                  "to": "n5",
+                  "kind": "Association"
+                },
+                {
+                  "id": "e4",
+                  "from": "n3",
+                  "to": "n6",
+                  "kind": "Association"
+                }
+              ]
+            }
+          },
+          {
+            "content": "Hãy vẽ sơ đồ hoạt động (ACTIVITY) mô tả quy trình Bệnh nhân thực hiện đặt lịch khám bệnh: chọn chuyên khoa, chọn giờ khám, xác nhận lịch và thanh toán phí đặt chỗ.",
+            "questionType": "DIAGRAM",
+            "difficulty": "MEDIUM",
+            "defaultPoints": 5,
+            "explanation": "Sơ đồ hoạt động cần thể hiện đúng trình tự các bước từ bắt đầu đến kết thúc quy trình.",
+            "questionMetadata": {
+              "skillTag": "UML Activity"
+            },
+            "essayGradingRubric": {
+              "criteria": [
+                {
+                  "name": "Tính logic của luồng",
+                  "weight": 3,
+                  "descriptors": "Các bước thực hiện theo đúng trình tự nghiệp vụ."
+                },
+                {
+                  "name": "Ký hiệu UML",
+                  "weight": 2,
+                  "descriptors": "Sử dụng đúng các ký hiệu bắt đầu, kết thúc và các nút hành động."
+                }
+              ],
+              "notes": "Bắt đầu -> Chọn chuyên khoa -> Chọn giờ -> Xác nhận -> Thanh toán -> Kết thúc."
+            },
+            "graph": {
+              "diagramType": "ACTIVITY",
+              "nodes": [
+                {
+                  "id": "a1",
+                  "label": "Bắt đầu",
+                  "kind": "InitialNode"
+                },
+                {
+                  "id": "a2",
+                  "label": "Chọn chuyên khoa",
+                  "kind": "Action"
+                },
+                {
+                  "id": "a3",
+                  "label": "Chọn giờ khám",
+                  "kind": "Action"
+                },
+                {
+                  "id": "a4",
+                  "label": "Xác nhận lịch",
+                  "kind": "Action"
+                },
+                {
+                  "id": "a5",
+                  "label": "Thanh toán phí",
+                  "kind": "Action"
+                },
+                {
+                  "id": "a6",
+                  "label": "Kết thúc",
+                  "kind": "FinalNode"
+                }
+              ],
+              "edges": [
+                {
+                  "id": "ae1",
+                  "from": "a1",
+                  "to": "a2",
+                  "kind": "ControlFlow"
+                },
+                {
+                  "id": "ae2",
+                  "from": "a2",
+                  "to": "a3",
+                  "kind": "ControlFlow"
+                },
+                {
+                  "id": "ae3",
+                  "from": "a3",
+                  "to": "a4",
+                  "kind": "ControlFlow"
+                },
+                {
+                  "id": "ae4",
+                  "from": "a4",
+                  "to": "a5",
+                  "kind": "ControlFlow"
+                },
+                {
+                  "id": "ae5",
+                  "from": "a5",
+                  "to": "a6",
+                  "kind": "ControlFlow"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "ED-05",
+      "lang": "en",
+      "course": "PRN231 - Distributed Microservices",
+      "module": "Event-Driven Order Fulfillment",
+      "latencySec": 6.96,
+      "layer1Pass": true,
+      "errors": [],
+      "questionSummaries": [
+        {
+          "questionType": "ESSAY",
+          "difficulty": "HARD",
+          "defaultPoints": 10,
+          "rubricCriteriaCount": 2,
+          "graph": null,
+          "layer1Pass": true,
+          "errors": []
+        },
+        {
+          "questionType": "DIAGRAM_ESSAY",
+          "difficulty": "HARD",
+          "defaultPoints": 10,
+          "rubricCriteriaCount": 2,
+          "graph": {
+            "diagramType": "COMPONENT",
+            "nodes": 5,
+            "edges": 4
+          },
+          "layer1Pass": true,
+          "errors": []
+        }
+      ],
+      "output": {
+        "title": "PRN231 - Distributed Microservices Exam",
+        "description": "Assessment on Event-Driven Order Fulfillment and Distributed Transaction Patterns.",
+        "questions": [
+          {
+            "content": "Analyze the trade-offs between the Two-Phase Commit (2PC) protocol and the Saga pattern when implementing distributed transactions across microservices. Discuss consistency, availability, and complexity in your response.",
+            "questionType": "ESSAY",
+            "difficulty": "HARD",
+            "defaultPoints": 10,
+            "explanation": "2PC provides strong consistency but suffers from blocking and low availability. The Saga pattern provides eventual consistency, higher availability, and scalability, but introduces complexity in handling compensating transactions and lack of isolation.",
+            "questionMetadata": {
+              "skillTag": "Distributed Transactions"
+            },
+            "essayGradingRubric": {
+              "criteria": [
+                {
+                  "name": "Comparison of Consistency Models",
+                  "weight": 5,
+                  "descriptors": "Full credit for accurately contrasting ACID/Strong consistency in 2PC with BASE/Eventual consistency in Sagas. Partial credit for mentioning only one model. Zero credit for incorrect definitions."
+                },
+                {
+                  "name": "Trade-off Analysis",
+                  "weight": 5,
+                  "descriptors": "Full credit for discussing availability, latency, and operational complexity. Partial credit for identifying only one trade-off. Zero credit for missing the analysis."
+                }
+              ],
+              "notes": "Key points: 2PC is synchronous, blocking, and hard to scale. Sagas are asynchronous, non-blocking, require compensating transactions, and handle failures via choreography or orchestration."
+            }
+          },
+          {
+            "content": "Draw a COMPONENT diagram for an event-driven order fulfillment system including an API Gateway, Order Service, Payment Service, Inventory Service, and a Message Broker. Additionally, explain the compensation flow triggered when an inventory reservation fails.",
+            "questionType": "DIAGRAM_ESSAY",
+            "difficulty": "HARD",
+            "defaultPoints": 10,
+            "explanation": "The diagram should show the API Gateway routing to the Order Service, which publishes events to the Message Broker, consumed by Payment and Inventory services. Compensation involves publishing a failure event to revert previous steps.",
+            "questionMetadata": {
+              "skillTag": "System Architecture"
+            },
+            "essayGradingRubric": {
+              "criteria": [
+                {
+                  "name": "Diagram Accuracy",
+                  "weight": 5,
+                  "descriptors": "Full credit for including all five components and correct event-based connections. Partial credit for missing one component. Zero credit for incorrect architecture."
+                },
+                {
+                  "name": "Compensation Logic Explanation",
+                  "weight": 5,
+                  "descriptors": "Full credit for describing the rollback event flow. Partial credit for vague explanation. Zero credit for failing to address compensation."
+                }
+              ],
+              "notes": "The diagram must show the Message Broker as the central hub. Compensation logic: If Inventory fails, it emits an 'InventoryFailed' event, which the Order Service consumes to update the order status to 'Cancelled' and potentially triggers a refund event."
+            },
+            "graph": {
+              "diagramType": "COMPONENT",
+              "nodes": [
+                {
+                  "id": "n1",
+                  "label": "API Gateway",
+                  "kind": "Component"
+                },
+                {
+                  "id": "n2",
+                  "label": "Order Service",
+                  "kind": "Component"
+                },
+                {
+                  "id": "n3",
+                  "label": "Message Broker",
+                  "kind": "Component"
+                },
+                {
+                  "id": "n4",
+                  "label": "Payment Service",
+                  "kind": "Component"
+                },
+                {
+                  "id": "n5",
+                  "label": "Inventory Service",
+                  "kind": "Component"
+                }
+              ],
+              "edges": [
+                {
+                  "id": "e1",
+                  "from": "n1",
+                  "to": "n2",
+                  "kind": "Dependency"
+                },
+                {
+                  "id": "e2",
+                  "from": "n2",
+                  "to": "n3",
+                  "kind": "Association"
+                },
+                {
+                  "id": "e3",
+                  "from": "n3",
+                  "to": "n4",
+                  "kind": "Association"
+                },
+                {
+                  "id": "e4",
+                  "from": "n3",
+                  "to": "n5",
+                  "kind": "Association"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

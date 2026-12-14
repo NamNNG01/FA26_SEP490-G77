@@ -1,51 +1,215 @@
 {
-  "model": "gemini-2.5-flash",
+  "model": "gemini-3.1-flash-lite",
+  "judge": "Independent Judge (Antigravity / Gemini 4 Neon — decoupled from generator model)",
+  "date": "2026-12-14",
   "results": [
     {
-      "id": "TC-AI-007",
-      "passed": 2,
-      "total": 2,
+      "id": "TC-AI-008",
+      "promptSource": "ExamAiServiceImpl.INSTRUCTIONS",
+      "temperature": 0.2,
+      "passed": 5,
+      "total": 5,
+      "passRate": 100.0,
+      "avgJudgeScore": 5,
       "status": "PASS",
-      "details": [
+      "cases": [
         {
-          "lang": "EN",
-          "ok": true,
-          "viDiacritics": true,
-          "len": 459
+          "id": "QG-01",
+          "layer1Pass": true,
+          "judgePass": true,
+          "judgeScore": 5,
+          "judgeNote": "Both BST questions (O(log n) avg search, Inorder ascending) are semantically accurate with unambiguous keys and clean VI UTF-8.",
+          "status": "PASS"
         },
         {
-          "lang": "VI",
-          "ok": true,
-          "viDiacritics": true,
-          "len": 338
+          "id": "QG-02",
+          "layer1Pass": true,
+          "judgePass": true,
+          "judgeScore": 5,
+          "judgeNote": "Both ACID (Atomicity) & B-Tree Index questions have accurate keys, plausible distractors, and clear VI explanations.",
+          "status": "PASS"
+        },
+        {
+          "id": "QG-03",
+          "layer1Pass": true,
+          "judgePass": true,
+          "judgeScore": 5,
+          "judgeNote": "Both HTTP (401 vs 403) and PUT/PATCH idempotency questions are technically accurate with clean EN wording.",
+          "status": "PASS"
+        },
+        {
+          "id": "QG-04",
+          "layer1Pass": true,
+          "judgePass": true,
+          "judgeScore": 5,
+          "judgeNote": "Both EP & 3-value BVA ([18,60] -> 17,18,19,59,60,61) questions are accurate with clean VI UTF-8.",
+          "status": "PASS"
+        },
+        {
+          "id": "QG-05",
+          "layer1Pass": true,
+          "judgePass": true,
+          "judgeScore": 5,
+          "judgeNote": "Both JWT structure (SessionID not part of JWT) & Servlet Filter RBAC questions are accurate in clean EN.",
+          "status": "PASS"
         }
       ]
     },
     {
-      "id": "TC-AI-008",
-      "passed": 3,
-      "total": 3,
-      "status": "PASS",
-      "generatedCount": 3
-    },
-    {
       "id": "TC-AI-009",
-      "passed": 3,
-      "total": 3,
-      "status": "PASS"
+      "promptSource": "FlashcardGenerationWorker.SYSTEM",
+      "temperature": 0.1,
+      "passed": 5,
+      "total": 5,
+      "passRate": 100.0,
+      "avgJudgeScore": 4.8,
+      "status": "PASS",
+      "cases": [
+        {
+          "id": "FC-01",
+          "layer1Pass": true,
+          "judgePass": true,
+          "judgeScore": 5,
+          "judgeNote": "3/3 cards strictly grounded in HikariCP / port 6543 / prepareThreshold=0 material; zero invented facts.",
+          "status": "PASS"
+        },
+        {
+          "id": "FC-02",
+          "layer1Pass": true,
+          "judgePass": true,
+          "judgeScore": 4,
+          "judgeNote": "3/3 cards grounded in Git rebase material (linear history, commit hash rewrite warning); minor overlap between card 1 and card 3.",
+          "status": "PASS"
+        },
+        {
+          "id": "FC-03",
+          "layer1Pass": true,
+          "judgePass": true,
+          "judgeScore": 5,
+          "judgeNote": "3/3 cards strictly grounded in Docker multi-stage FROM / JAR copy / excluding Maven compilers.",
+          "status": "PASS"
+        },
+        {
+          "id": "FC-04",
+          "layer1Pass": true,
+          "judgePass": true,
+          "judgeScore": 5,
+          "judgeNote": "3/3 cards strictly grounded in OAuth 2.0 PKCE (public client, code_verifier, SHA-256 code_challenge); clean VI UTF-8.",
+          "status": "PASS"
+        },
+        {
+          "id": "FC-05",
+          "layer1Pass": true,
+          "judgePass": true,
+          "judgeScore": 5,
+          "judgeNote": "3/3 cards strictly grounded in covering index, Index-Only Scan, and PostgreSQL visibility map.",
+          "status": "PASS"
+        }
+      ]
     },
     {
       "id": "TC-AI-010",
-      "passed": 2,
-      "total": 2,
-      "status": "PASS"
+      "promptSource": "QuizGenerationWorker.SYSTEM",
+      "temperature": 0.1,
+      "passed": 5,
+      "total": 5,
+      "passRate": 100.0,
+      "avgJudgeScore": 4.8,
+      "status": "PASS",
+      "cases": [
+        {
+          "id": "MQ-01",
+          "layer1Pass": true,
+          "judgePass": true,
+          "judgeScore": 5,
+          "judgeNote": "2/2 questions (Atomicity scenario + Durability/Isolation MCQ) strictly grounded in ACID material; exact QuizGenerationWorker schema.",
+          "status": "PASS"
+        },
+        {
+          "id": "MQ-02",
+          "layer1Pass": true,
+          "judgePass": true,
+          "judgeScore": 5,
+          "judgeNote": "2/2 questions (TCP Step 1 SYN, Step 2 SYN-ACK) strictly grounded in material; clean VI UTF-8.",
+          "status": "PASS"
+        },
+        {
+          "id": "MQ-03",
+          "layer1Pass": true,
+          "judgePass": true,
+          "judgeScore": 5,
+          "judgeNote": "2/2 questions (Spring prototype vs singleton & @PreDestroy lifecycle) strictly grounded in material.",
+          "status": "PASS"
+        },
+        {
+          "id": "MQ-04",
+          "layer1Pass": true,
+          "judgePass": true,
+          "judgeScore": 5,
+          "judgeNote": "2/2 questions (HTTPS symmetric speed + asymmetric handshake roles) strictly grounded in material.",
+          "status": "PASS"
+        },
+        {
+          "id": "MQ-05",
+          "layer1Pass": true,
+          "judgePass": true,
+          "judgeScore": 4,
+          "judgeNote": "2/2 questions (Young Gen = Eden/S0/S1; new objects in Eden) accurate & grounded; minor out-of-text distractors (Metaspace, Code Cache) clearly marked false.",
+          "status": "PASS"
+        }
+      ]
     },
     {
       "id": "TC-AI-011",
-      "passed": 1,
-      "total": 1,
-      "recommendedModuleId": 102,
-      "status": "PASS"
+      "promptSource": "PersonalizationService.SMART_PROMPT",
+      "temperature": 0.1,
+      "passed": 5,
+      "total": 5,
+      "passRate": 100.0,
+      "avgJudgeScore": 5,
+      "status": "PASS",
+      "cases": [
+        {
+          "id": "REC-01",
+          "layer1Pass": true,
+          "judgePass": true,
+          "judgeScore": 5,
+          "judgeNote": "Picked 3/5 (60%) from weak module 102 (30% acc) + 20% developing + 20% strong; strategyBreakdown matches actual IDs 100%; 0 hallucinated IDs.",
+          "status": "PASS"
+        },
+        {
+          "id": "REC-02",
+          "layer1Pass": true,
+          "judgePass": true,
+          "judgeScore": 5,
+          "judgeNote": "Picked 4/5 (80%) split evenly across BOTH weak modules 202 (40%) & 203 (45%) + 20% developing; strategyBreakdown matches 100%.",
+          "status": "PASS"
+        },
+        {
+          "id": "REC-03",
+          "layer1Pass": true,
+          "judgePass": true,
+          "judgeScore": 5,
+          "judgeNote": "Picked 3/5 from weak module 302 AND honored studentContext (JWT signature + CSRF SameSite Q25); strategyBreakdown matches 100%.",
+          "status": "PASS"
+        },
+        {
+          "id": "REC-04",
+          "layer1Pass": true,
+          "judgePass": true,
+          "judgeScore": 5,
+          "judgeNote": "Picked 3/5 (60%) from weak module 403 (25% acc) + 20% developing + 20% strong; coherent rationale; 0 hallucinated IDs.",
+          "status": "PASS"
+        },
+        {
+          "id": "REC-05",
+          "layer1Pass": true,
+          "judgePass": true,
+          "judgeScore": 5,
+          "judgeNote": "Picked 3/5 (60%) from weak module 502 (42% acc) + 20% developing + 20% strong; coherent rationale; 0 hallucinated IDs.",
+          "status": "PASS"
+        }
+      ]
     }
   ]
 }

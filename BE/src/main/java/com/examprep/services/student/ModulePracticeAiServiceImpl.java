@@ -191,6 +191,7 @@ public class ModulePracticeAiServiceImpl implements ModulePracticeAiService {
                             .prompt(context.prompt().toString())
                             // Headroom for thinking models, whose reasoning counts against maxOutputTokens.
                             .maxTokens(8192)
+                            .temperature(0.1)
                             .responseSchema(EXPLAIN_SCHEMA)
                             .build(),
                     Math.min(30_000, deadline - System.currentTimeMillis()));
@@ -308,6 +309,7 @@ public class ModulePracticeAiServiceImpl implements ModulePracticeAiService {
                                 .systemPrompt(DEEP_EXPLAIN_PROMPT)
                                 .prompt(ctx.promptJson())
                                 .maxTokens(8192)
+                                .temperature(0.1)
                                 .responseSchema(DEEP_EXPLAIN_SCHEMA)
                                 .build(),
                         Math.min(30_000, deadlineMillis));

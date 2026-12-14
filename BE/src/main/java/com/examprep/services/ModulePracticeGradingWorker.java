@@ -479,6 +479,7 @@ public class ModulePracticeGradingWorker {
                     .prompt(prepared.prompt())
                     // Headroom for thinking models, whose reasoning counts against maxOutputTokens.
                     .maxTokens(MAX_OUTPUT_TOKENS)
+                    .temperature(0.1)
                     .responseSchema(SCHEMA)
                     .build(), timeoutMillis);
             return validate(prepared, response, System.currentTimeMillis() - started);

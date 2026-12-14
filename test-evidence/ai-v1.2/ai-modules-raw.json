@@ -1,0 +1,1103 @@
+{
+  "model": "gemini-3.1-flash-lite",
+  "modules": [
+    {
+      "id": "TC-AI-008",
+      "promptSource": "ExamAiServiceImpl.INSTRUCTIONS",
+      "temperature": 0.2,
+      "layer1Passed": 5,
+      "total": 5,
+      "cases": [
+        {
+          "id": "QG-01",
+          "lang": "vi",
+          "topic": "Độ phức tạp tìm kiếm/chèn và duyệt Inorder của BST",
+          "layer1Pass": true,
+          "errors": [],
+          "output": {
+            "title": "Kiểm tra kiến thức về Cây nhị phân tìm kiếm (BST)",
+            "description": "Bài kiểm tra đánh giá khả năng hiểu về cấu trúc, độ phức tạp và thuật toán duyệt trên cây nhị phân tìm kiếm.",
+            "questions": [
+              {
+                "content": "Trong một cây nhị phân tìm kiếm (BST) cân bằng, độ phức tạp thời gian trung bình để tìm kiếm một phần tử là bao nhiêu?",
+                "questionType": "SINGLE_CHOICE",
+                "difficulty": "EASY",
+                "defaultPoints": 2.0,
+                "explanation": "Trong một BST cân bằng, chiều cao của cây là O(log n), do đó việc tìm kiếm một phần tử mất thời gian trung bình là O(log n).",
+                "questionMetadata": {
+                  "skillTag": "Độ phức tạp thuật toán"
+                },
+                "options": [
+                  {
+                    "optionText": "O(1)",
+                    "isCorrect": false,
+                    "orderIndex": 1
+                  },
+                  {
+                    "optionText": "O(log n)",
+                    "isCorrect": true,
+                    "orderIndex": 2
+                  },
+                  {
+                    "optionText": "O(n)",
+                    "isCorrect": false,
+                    "orderIndex": 3
+                  },
+                  {
+                    "optionText": "O(n log n)",
+                    "isCorrect": false,
+                    "orderIndex": 4
+                  }
+                ]
+              },
+              {
+                "content": "Khi thực hiện duyệt Inorder (Trung tự) trên một cây nhị phân tìm kiếm (BST), kết quả thu được sẽ có đặc điểm gì?",
+                "questionType": "SINGLE_CHOICE",
+                "difficulty": "MEDIUM",
+                "defaultPoints": 3.0,
+                "explanation": "Phép duyệt Inorder trên BST luôn truy cập các nút theo thứ tự tăng dần của giá trị khóa, vì cây BST được định nghĩa với các nút con trái nhỏ hơn nút cha và nút con phải lớn hơn nút cha.",
+                "questionMetadata": {
+                  "skillTag": "Duyệt cây"
+                },
+                "options": [
+                  {
+                    "optionText": "Các phần tử được liệt kê theo thứ tự giảm dần.",
+                    "isCorrect": false,
+                    "orderIndex": 1
+                  },
+                  {
+                    "optionText": "Các phần tử được liệt kê theo thứ tự tăng dần.",
+                    "isCorrect": true,
+                    "orderIndex": 2
+                  },
+                  {
+                    "optionText": "Các phần tử được liệt kê theo thứ tự xuất hiện trong mảng gốc.",
+                    "isCorrect": false,
+                    "orderIndex": 3
+                  },
+                  {
+                    "optionText": "Các phần tử được liệt kê theo thứ tự ngẫu nhiên.",
+                    "isCorrect": false,
+                    "orderIndex": 4
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "QG-02",
+          "lang": "vi",
+          "topic": "Tính chất ACID của transaction và ưu nhược điểm B-Tree Index",
+          "layer1Pass": true,
+          "errors": [],
+          "output": {
+            "title": "Đề kiểm tra môn DBI202 - Transactions & Indexing",
+            "description": "Đề thi tập trung vào các tính chất ACID của giao dịch và cấu trúc chỉ mục B-Tree trong hệ quản trị cơ sở dữ liệu.",
+            "questions": [
+              {
+                "content": "Trong các tính chất ACID của giao dịch, tính chất nào đảm bảo rằng một giao dịch được thực hiện hoàn toàn hoặc không thực hiện gì cả?",
+                "questionType": "SINGLE_CHOICE",
+                "difficulty": "EASY",
+                "defaultPoints": 1.0,
+                "explanation": "Tính chất Atomicity (Tính nguyên tử) đảm bảo rằng tất cả các thao tác trong một giao dịch được coi là một đơn vị duy nhất, hoặc tất cả đều thành công hoặc tất cả đều thất bại.",
+                "questionMetadata": {
+                  "skillTag": "ACID Properties"
+                },
+                "options": [
+                  {
+                    "optionText": "Atomicity (Tính nguyên tử)",
+                    "isCorrect": true,
+                    "orderIndex": 1
+                  },
+                  {
+                    "optionText": "Consistency (Tính nhất quán)",
+                    "isCorrect": false,
+                    "orderIndex": 2
+                  },
+                  {
+                    "optionText": "Isolation (Tính cô lập)",
+                    "isCorrect": false,
+                    "orderIndex": 3
+                  },
+                  {
+                    "optionText": "Durability (Tính bền vững)",
+                    "isCorrect": false,
+                    "orderIndex": 4
+                  }
+                ]
+              },
+              {
+                "content": "Ưu điểm chính của việc sử dụng B-Tree Index trong hệ quản trị cơ sở dữ liệu là gì?",
+                "questionType": "SINGLE_CHOICE",
+                "difficulty": "MEDIUM",
+                "defaultPoints": 1.0,
+                "explanation": "B-Tree Index giúp giảm thiểu số lượng truy cập đĩa bằng cách duy trì dữ liệu theo cấu trúc cây cân bằng, cho phép tìm kiếm, chèn và xóa dữ liệu với độ phức tạp thời gian logarit.",
+                "questionMetadata": {
+                  "skillTag": "B-Tree Indexing"
+                },
+                "options": [
+                  {
+                    "optionText": "Giảm dung lượng lưu trữ của bảng dữ liệu gốc.",
+                    "isCorrect": false,
+                    "orderIndex": 1
+                  },
+                  {
+                    "optionText": "Tăng tốc độ truy vấn dữ liệu bằng cách giảm số lần đọc đĩa thông qua cấu trúc cây cân bằng.",
+                    "isCorrect": true,
+                    "orderIndex": 2
+                  },
+                  {
+                    "optionText": "Loại bỏ hoàn toàn nhu cầu sử dụng khóa chính (Primary Key).",
+                    "isCorrect": false,
+                    "orderIndex": 3
+                  },
+                  {
+                    "optionText": "Đảm bảo tính cô lập tuyệt đối giữa các giao dịch đang chạy song song.",
+                    "isCorrect": false,
+                    "orderIndex": 4
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "QG-03",
+          "lang": "en",
+          "topic": "HTTP status codes (401 vs 403) and PUT vs PATCH idempotency",
+          "layer1Pass": true,
+          "errors": [],
+          "output": {
+            "title": "SWP391 - Web Engineering: RESTful API & HTTP Assessment",
+            "description": "An assessment focusing on HTTP status codes and RESTful method characteristics.",
+            "questions": [
+              {
+                "content": "What is the primary difference between HTTP 401 Unauthorized and HTTP 403 Forbidden status codes?",
+                "questionType": "SINGLE_CHOICE",
+                "difficulty": "EASY",
+                "defaultPoints": 5,
+                "explanation": "401 Unauthorized indicates that the client has not provided valid authentication credentials, whereas 403 Forbidden indicates that the server understands the request but refuses to authorize it due to lack of permissions.",
+                "questionMetadata": {
+                  "skillTag": "HTTP Status Codes"
+                },
+                "options": [
+                  {
+                    "optionText": "401 means the server is down, while 403 means the resource is missing.",
+                    "isCorrect": false,
+                    "orderIndex": 1
+                  },
+                  {
+                    "optionText": "401 means authentication is required, while 403 means the user is authenticated but lacks permission.",
+                    "isCorrect": true,
+                    "orderIndex": 2
+                  },
+                  {
+                    "optionText": "401 is a client error, while 403 is a server-side configuration error.",
+                    "isCorrect": false,
+                    "orderIndex": 3
+                  },
+                  {
+                    "optionText": "401 indicates a temporary redirect, while 403 indicates a permanent move.",
+                    "isCorrect": false,
+                    "orderIndex": 4
+                  }
+                ]
+              },
+              {
+                "content": "Which of the following statements accurately describes the idempotency of PUT and PATCH methods in RESTful APIs?",
+                "questionType": "SINGLE_CHOICE",
+                "difficulty": "MEDIUM",
+                "defaultPoints": 5,
+                "explanation": "PUT is defined as idempotent because multiple identical requests result in the same state as a single request. PATCH is not necessarily idempotent, as it can be used for operations like appending to a list, where repeated requests change the state further.",
+                "questionMetadata": {
+                  "skillTag": "RESTful Methods"
+                },
+                "options": [
+                  {
+                    "optionText": "Both PUT and PATCH are strictly idempotent.",
+                    "isCorrect": false,
+                    "orderIndex": 1
+                  },
+                  {
+                    "optionText": "PUT is idempotent, but PATCH is not guaranteed to be idempotent.",
+                    "isCorrect": true,
+                    "orderIndex": 2
+                  },
+                  {
+                    "optionText": "PATCH is idempotent, but PUT is not guaranteed to be idempotent.",
+                    "isCorrect": false,
+                    "orderIndex": 3
+                  },
+                  {
+                    "optionText": "Neither PUT nor PATCH are idempotent methods.",
+                    "isCorrect": false,
+                    "orderIndex": 4
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "QG-04",
+          "lang": "vi",
+          "topic": "Phân vùng tương đương (Equivalence Partitioning) và Phân tích giá trị biên (BVA)",
+          "layer1Pass": true,
+          "errors": [],
+          "output": {
+            "title": "Đề kiểm tra môn Kiểm thử phần mềm - Kỹ thuật hộp đen",
+            "description": "Bài kiểm tra tập trung vào các kỹ thuật thiết kế ca kiểm thử hộp đen bao gồm Phân vùng tương đương và Phân tích giá trị biên.",
+            "questions": [
+              {
+                "content": "Trong kỹ thuật Phân vùng tương đương (Equivalence Partitioning), mục đích chính của việc chia miền giá trị đầu vào thành các phân vùng là gì?",
+                "questionType": "SINGLE_CHOICE",
+                "difficulty": "EASY",
+                "defaultPoints": 5,
+                "explanation": "Mục đích của phân vùng tương đương là giảm số lượng ca kiểm thử cần thiết bằng cách chọn các giá trị đại diện từ mỗi phân vùng, giả định rằng tất cả các giá trị trong cùng một phân vùng sẽ cho kết quả xử lý giống nhau.",
+                "questionMetadata": {
+                  "skillTag": "Phân vùng tương đương"
+                },
+                "options": [
+                  {
+                    "optionText": "Để tăng số lượng ca kiểm thử nhằm đảm bảo độ bao phủ 100%.",
+                    "isCorrect": false,
+                    "orderIndex": 1
+                  },
+                  {
+                    "optionText": "Để giảm số lượng ca kiểm thử bằng cách chọn các giá trị đại diện từ mỗi phân vùng.",
+                    "isCorrect": true,
+                    "orderIndex": 2
+                  },
+                  {
+                    "optionText": "Để xác định các lỗi logic bên trong mã nguồn của chương trình.",
+                    "isCorrect": false,
+                    "orderIndex": 3
+                  }
+                ]
+              },
+              {
+                "content": "Một trường nhập liệu chấp nhận giá trị tuổi từ 18 đến 60 (bao gồm cả 18 và 60). Theo kỹ thuật Phân tích giá trị biên (BVA), tập hợp các giá trị biên cần kiểm thử là gì?",
+                "questionType": "SINGLE_CHOICE",
+                "difficulty": "MEDIUM",
+                "defaultPoints": 5,
+                "explanation": "Theo BVA, các giá trị biên cần kiểm thử bao gồm giá trị biên, giá trị ngay dưới biên và giá trị ngay trên biên. Với khoảng [18, 60], các giá trị cần kiểm tra là 17, 18, 19 và 59, 60, 61.",
+                "questionMetadata": {
+                  "skillTag": "Phân tích giá trị biên"
+                },
+                "options": [
+                  {
+                    "optionText": "18, 60",
+                    "isCorrect": false,
+                    "orderIndex": 1
+                  },
+                  {
+                    "optionText": "17, 18, 19, 59, 60, 61",
+                    "isCorrect": true,
+                    "orderIndex": 2
+                  },
+                  {
+                    "optionText": "18, 19, 59, 60",
+                    "isCorrect": false,
+                    "orderIndex": 3
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "QG-05",
+          "lang": "en",
+          "topic": "JWT structure (Header/Payload/Signature) and Role-Based Access Control",
+          "layer1Pass": true,
+          "errors": [],
+          "output": {
+            "title": "PRJ301 - JWT & RBAC Exam",
+            "description": "An assessment covering the fundamental structure of JSON Web Tokens and the implementation of Role-Based Access Control in Java web applications.",
+            "questions": [
+              {
+                "content": "Which of the following components is NOT a standard part of a JSON Web Token (JWT) structure?",
+                "questionType": "SINGLE_CHOICE",
+                "difficulty": "EASY",
+                "defaultPoints": 2.0,
+                "explanation": "A JWT consists of three parts separated by dots: Header, Payload, and Signature. The 'SessionID' is not a standard part of the JWT specification.",
+                "questionMetadata": {
+                  "skillTag": "JWT Structure"
+                },
+                "options": [
+                  {
+                    "optionText": "Header",
+                    "isCorrect": false,
+                    "orderIndex": 1
+                  },
+                  {
+                    "optionText": "Payload",
+                    "isCorrect": false,
+                    "orderIndex": 2
+                  },
+                  {
+                    "optionText": "Signature",
+                    "isCorrect": false,
+                    "orderIndex": 3
+                  },
+                  {
+                    "optionText": "SessionID",
+                    "isCorrect": true,
+                    "orderIndex": 4
+                  }
+                ]
+              },
+              {
+                "content": "In a Java web application using RBAC, where is the most appropriate place to verify the user's role after decoding and validating the JWT?",
+                "questionType": "SINGLE_CHOICE",
+                "difficulty": "MEDIUM",
+                "defaultPoints": 3.0,
+                "explanation": "In a Java web application, a Filter is the standard component to intercept requests, validate the JWT, and check if the user's roles (extracted from the payload) match the required access level for the requested resource.",
+                "questionMetadata": {
+                  "skillTag": "RBAC Implementation"
+                },
+                "options": [
+                  {
+                    "optionText": "Inside the HTML view template",
+                    "isCorrect": false,
+                    "orderIndex": 1
+                  },
+                  {
+                    "optionText": "Within a Servlet Filter",
+                    "isCorrect": true,
+                    "orderIndex": 2
+                  },
+                  {
+                    "optionText": "Directly in the database connection string",
+                    "isCorrect": false,
+                    "orderIndex": 3
+                  },
+                  {
+                    "optionText": "Inside the client-side JavaScript file",
+                    "isCorrect": false,
+                    "orderIndex": 4
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "TC-AI-009",
+      "promptSource": "FlashcardGenerationWorker.SYSTEM",
+      "temperature": 0.1,
+      "layer1Passed": 5,
+      "total": 5,
+      "cases": [
+        {
+          "id": "FC-01",
+          "lang": "en",
+          "material": "Spring Boot uses HikariCP as its default JDBC connection pool. When connecting to Supabase Transaction Pooler on port 6543, prepareThreshold=0 must be set because PgBouncer transaction pooling does not support server-side prepared statements across transactions.",
+          "layer1Pass": true,
+          "errors": [],
+          "output": {
+            "cards": [
+              {
+                "frontText": "What is the default JDBC connection pool used by Spring Boot?",
+                "backText": "Spring Boot uses HikariCP as its default JDBC connection pool."
+              },
+              {
+                "frontText": "Which port should be used when connecting to the Supabase Transaction Pooler?",
+                "backText": "You should use port 6543 when connecting to the Supabase Transaction Pooler."
+              },
+              {
+                "frontText": "Why must prepareThreshold=0 be set when using Supabase Transaction Pooler with Spring Boot?",
+                "backText": "It must be set because PgBouncer transaction pooling does not support server-side prepared statements across transactions."
+              }
+            ]
+          }
+        },
+        {
+          "id": "FC-02",
+          "lang": "vi",
+          "material": "Git rebase di chuyển toàn bộ nhánh hiện tại lên trên commit mới nhất của nhánh đích để tạo lịch sử tuyến tính. Không nên dùng git rebase cho các nhánh đã push lên remote và có nhiều người cùng làm việc vì nó viết lại mã băm commit (commit hash).",
+          "layer1Pass": true,
+          "errors": [],
+          "output": {
+            "cards": [
+              {
+                "frontText": "Git rebase",
+                "backText": "Là quá trình di chuyển toàn bộ nhánh hiện tại lên trên commit mới nhất của nhánh đích nhằm tạo ra một lịch sử commit tuyến tính."
+              },
+              {
+                "frontText": "Tại sao không nên dùng git rebase trên nhánh đã push?",
+                "backText": "Vì git rebase viết lại mã băm (commit hash), gây xung đột và khó khăn cho những người khác đang cùng làm việc trên nhánh đó."
+              },
+              {
+                "frontText": "Mục đích chính của git rebase",
+                "backText": "Tạo ra lịch sử commit tuyến tính bằng cách thay đổi vị trí gốc của nhánh hiện tại dựa trên nhánh đích."
+              }
+            ]
+          }
+        },
+        {
+          "id": "FC-03",
+          "lang": "en",
+          "material": "Docker multi-stage builds use multiple FROM statements in a single Dockerfile. Each FROM starts a fresh build stage, allowing artifacts like compiled JAR files to be copied into a minimal runtime image without shipping build tools such as Maven or compilers.",
+          "layer1Pass": true,
+          "errors": [],
+          "output": {
+            "cards": [
+              {
+                "frontText": "What is the primary purpose of using multiple FROM statements in a Dockerfile?",
+                "backText": "It allows for multi-stage builds, which enable the creation of a minimal runtime image by separating the build environment from the final execution environment."
+              },
+              {
+                "frontText": "How can artifacts be transferred between stages in a Docker multi-stage build?",
+                "backText": "Artifacts, such as compiled JAR files, can be copied from one build stage into the final runtime image."
+              },
+              {
+                "frontText": "What is a key benefit of using multi-stage builds regarding image size and security?",
+                "backText": "It allows you to exclude unnecessary build tools like Maven or compilers from the final image, resulting in a smaller, more secure runtime environment."
+              }
+            ]
+          }
+        },
+        {
+          "id": "FC-04",
+          "lang": "vi",
+          "material": "Trong OAuth 2.0, PKCE (Proof Key for Code Exchange) bảo vệ luồng Authorization Code cho ứng dụng public client (như SPA hoặc ứng dụng di động). Client tạo chuỗi ngẫu nhiên code_verifier, băm SHA-256 thành code_challenge khi xin mã ủy quyền, rồi gửi lại code_verifier khi đổi lấy access token.",
+          "layer1Pass": true,
+          "errors": [],
+          "output": {
+            "cards": [
+              {
+                "frontText": "PKCE trong OAuth 2.0 là viết tắt của cụm từ gì?",
+                "backText": "PKCE là viết tắt của Proof Key for Code Exchange."
+              },
+              {
+                "frontText": "Mục đích chính của PKCE trong OAuth 2.0 là gì?",
+                "backText": "PKCE được sử dụng để bảo vệ luồng Authorization Code cho các ứng dụng public client như SPA hoặc ứng dụng di động."
+              },
+              {
+                "frontText": "Quy trình hoạt động của PKCE bao gồm các bước nào?",
+                "backText": "Client tạo chuỗi ngẫu nhiên code_verifier, băm SHA-256 thành code_challenge khi xin mã ủy quyền, sau đó gửi lại code_verifier khi đổi lấy access token."
+              }
+            ]
+          }
+        },
+        {
+          "id": "FC-05",
+          "lang": "en",
+          "material": "A database covering index contains all columns referenced by a query in its SELECT, WHERE, and JOIN clauses. Because PostgreSQL can satisfy the query directly from the index (Index-Only Scan), it avoids fetching full rows from the heap table when visibility map bits are set.",
+          "layer1Pass": true,
+          "errors": [],
+          "output": {
+            "cards": [
+              {
+                "frontText": "Covering index",
+                "backText": "A database index that contains all columns referenced by a query in its SELECT, WHERE, and JOIN clauses."
+              },
+              {
+                "frontText": "Index-Only Scan",
+                "backText": "A query execution method in PostgreSQL where the database satisfies the query directly from the index without needing to fetch full rows from the heap table."
+              },
+              {
+                "frontText": "Visibility map",
+                "backText": "A component in PostgreSQL that, when its bits are set, allows the database to perform an Index-Only Scan by confirming that the rows in the index are visible to the current transaction."
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "TC-AI-010",
+      "promptSource": "QuizGenerationWorker.SYSTEM",
+      "temperature": 0.1,
+      "layer1Passed": 5,
+      "total": 5,
+      "cases": [
+        {
+          "id": "MQ-01",
+          "lang": "en",
+          "material": "ACID properties in relational databases stand for Atomicity, Consistency, Isolation, and Durability. Atomicity guarantees that a transaction executes as an all-or-nothing unit, rolling back completely on failure. Consistency ensures every transaction brings the database from one valid state to another while respecting constraints. Isolation keeps concurrent transactions from exposing intermediate uncommitted states to each other. Durability guarantees that once a transaction is committed, its changes survive power loss or crashes.",
+          "layer1Pass": true,
+          "errors": [],
+          "output": {
+            "questions": [
+              {
+                "content": "A banking application processes a transfer between two accounts. If the system crashes after the money is deducted from the first account but before it is added to the second, which ACID property ensures the database returns to its original state?",
+                "questionType": "SINGLE_CHOICE",
+                "difficulty": "MEDIUM",
+                "options": [
+                  {
+                    "optionText": "Atomicity",
+                    "isCorrect": true,
+                    "orderIndex": 0
+                  },
+                  {
+                    "optionText": "Consistency",
+                    "isCorrect": false,
+                    "orderIndex": 1
+                  },
+                  {
+                    "optionText": "Isolation",
+                    "isCorrect": false,
+                    "orderIndex": 2
+                  },
+                  {
+                    "optionText": "Durability",
+                    "isCorrect": false,
+                    "orderIndex": 3
+                  }
+                ],
+                "explanation": "Atomicity guarantees that a transaction executes as an all-or-nothing unit, meaning it will roll back completely if a failure occurs during the process."
+              },
+              {
+                "content": "Which of the following scenarios describe the application of ACID properties in a database environment?",
+                "questionType": "MULTIPLE_CHOICE",
+                "difficulty": "MEDIUM",
+                "options": [
+                  {
+                    "optionText": "A transaction is saved permanently even if the system experiences a power loss.",
+                    "isCorrect": true,
+                    "orderIndex": 0
+                  },
+                  {
+                    "optionText": "Concurrent transactions are prevented from seeing each other's uncommitted data.",
+                    "isCorrect": true,
+                    "orderIndex": 1
+                  },
+                  {
+                    "optionText": "The database allows partial updates to remain if a transaction fails halfway through.",
+                    "isCorrect": false,
+                    "orderIndex": 2
+                  },
+                  {
+                    "optionText": "Transactions are allowed to violate defined database constraints to improve speed.",
+                    "isCorrect": false,
+                    "orderIndex": 3
+                  }
+                ],
+                "explanation": "Durability ensures changes survive power loss, and Isolation prevents concurrent transactions from exposing intermediate uncommitted states."
+              }
+            ]
+          }
+        },
+        {
+          "id": "MQ-02",
+          "lang": "vi",
+          "material": "Bắt tay 3 bước TCP (3-way handshake) thiết lập kết nối tin cậy giữa client và server: Bước 1, client gửi gói SYN kèm số thứ tự ban đầu. Bước 2, server phản hồi gói SYN-ACK để xác nhận và gửi số thứ tự của riêng mình. Bước 3, client gửi gói ACK để hoàn tất kết nối trước khi truyền dữ liệu.",
+          "layer1Pass": true,
+          "errors": [],
+          "output": {
+            "questions": [
+              {
+                "content": "Trong quy trình bắt tay 3 bước TCP, bước đầu tiên được thực hiện bởi ai và bằng cách nào?",
+                "questionType": "SINGLE_CHOICE",
+                "difficulty": "EASY",
+                "options": [
+                  {
+                    "optionText": "Server gửi gói ACK để bắt đầu kết nối.",
+                    "isCorrect": false,
+                    "orderIndex": 0
+                  },
+                  {
+                    "optionText": "Client gửi gói SYN kèm số thứ tự ban đầu.",
+                    "isCorrect": true,
+                    "orderIndex": 1
+                  },
+                  {
+                    "optionText": "Server gửi gói SYN-ACK để xác nhận.",
+                    "isCorrect": false,
+                    "orderIndex": 2
+                  },
+                  {
+                    "optionText": "Client gửi gói ACK để hoàn tất kết nối.",
+                    "isCorrect": false,
+                    "orderIndex": 3
+                  }
+                ],
+                "explanation": "Theo tài liệu, bước 1 của quy trình bắt tay 3 bước TCP là client gửi gói SYN kèm số thứ tự ban đầu."
+              },
+              {
+                "content": "Gói tin nào được server gửi đi trong bước thứ hai của quy trình bắt tay 3 bước TCP?",
+                "questionType": "SINGLE_CHOICE",
+                "difficulty": "EASY",
+                "options": [
+                  {
+                    "optionText": "Gói SYN",
+                    "isCorrect": false,
+                    "orderIndex": 0
+                  },
+                  {
+                    "optionText": "Gói ACK",
+                    "isCorrect": false,
+                    "orderIndex": 1
+                  },
+                  {
+                    "optionText": "Gói SYN-ACK",
+                    "isCorrect": true,
+                    "orderIndex": 2
+                  },
+                  {
+                    "optionText": "Gói dữ liệu",
+                    "isCorrect": false,
+                    "orderIndex": 3
+                  }
+                ],
+                "explanation": "Ở bước 2, server phản hồi gói SYN-ACK để xác nhận và gửi số thứ tự của riêng mình."
+              }
+            ]
+          }
+        },
+        {
+          "id": "MQ-03",
+          "lang": "en",
+          "material": "In Spring Framework, a singleton bean scope creates one shared instance per Spring IoC container, whereas prototype scope creates a new instance every time the bean is requested from the container. By default, Spring manages destruction callbacks such as @PreDestroy for singleton beans, but does not invoke destruction callbacks for prototype-scoped beans.",
+          "layer1Pass": true,
+          "errors": [],
+          "output": {
+            "questions": [
+              {
+                "content": "How does the Spring IoC container handle bean instances when the scope is set to prototype?",
+                "questionType": "SINGLE_CHOICE",
+                "difficulty": "MEDIUM",
+                "options": [
+                  {
+                    "optionText": "It creates one shared instance for the entire container.",
+                    "isCorrect": false,
+                    "orderIndex": 0
+                  },
+                  {
+                    "optionText": "It creates a new instance every time the bean is requested.",
+                    "isCorrect": true,
+                    "orderIndex": 1
+                  },
+                  {
+                    "optionText": "It manages destruction callbacks like @PreDestroy automatically.",
+                    "isCorrect": false,
+                    "orderIndex": 2
+                  },
+                  {
+                    "optionText": "It caches the instance to be reused by all subsequent requests.",
+                    "isCorrect": false,
+                    "orderIndex": 3
+                  }
+                ],
+                "explanation": "According to the material, the prototype scope creates a new instance every time the bean is requested from the container."
+              },
+              {
+                "content": "Which of the following statements accurately describe the lifecycle management of Spring beans?",
+                "questionType": "MULTIPLE_CHOICE",
+                "difficulty": "MEDIUM",
+                "options": [
+                  {
+                    "optionText": "Spring manages destruction callbacks for singleton beans.",
+                    "isCorrect": true,
+                    "orderIndex": 0
+                  },
+                  {
+                    "optionText": "Spring invokes destruction callbacks for prototype-scoped beans.",
+                    "isCorrect": false,
+                    "orderIndex": 1
+                  },
+                  {
+                    "optionText": "Singleton beans share one instance per Spring IoC container.",
+                    "isCorrect": true,
+                    "orderIndex": 2
+                  },
+                  {
+                    "optionText": "Prototype beans share one instance per Spring IoC container.",
+                    "isCorrect": false,
+                    "orderIndex": 3
+                  }
+                ],
+                "explanation": "The material states that singleton beans share one instance and have managed destruction callbacks, while prototype beans do not have destruction callbacks invoked by Spring."
+              }
+            ]
+          }
+        },
+        {
+          "id": "MQ-04",
+          "lang": "vi",
+          "material": "Trong giao thức HTTPS, TLS sử dụng mật mã bất đối xứng (asymmetric encryption) trong quá trình bắt tay để xác thực chứng chỉ server và trao đổi khóa phiên, sau đó chuyển sang mật mã đối xứng (symmetric encryption) như AES để mã hóa dữ liệu truyền tải vì mật mã đối xứng có tốc độ xử lý nhanh hơn nhiều.",
+          "layer1Pass": true,
+          "errors": [],
+          "output": {
+            "questions": [
+              {
+                "content": "Tại sao giao thức HTTPS lại chuyển từ mật mã bất đối xứng sang mật mã đối xứng sau quá trình bắt tay?",
+                "questionType": "SINGLE_CHOICE",
+                "difficulty": "MEDIUM",
+                "options": [
+                  {
+                    "optionText": "Vì mật mã đối xứng có tốc độ xử lý nhanh hơn nhiều so với mật mã bất đối xứng.",
+                    "isCorrect": true,
+                    "orderIndex": 0
+                  },
+                  {
+                    "optionText": "Vì mật mã đối xứng an toàn hơn trong việc xác thực chứng chỉ server.",
+                    "isCorrect": false,
+                    "orderIndex": 1
+                  },
+                  {
+                    "optionText": "Vì mật mã bất đối xứng không thể sử dụng để mã hóa dữ liệu truyền tải.",
+                    "isCorrect": false,
+                    "orderIndex": 2
+                  },
+                  {
+                    "optionText": "Vì mật mã đối xứng giúp thiết lập khóa phiên dễ dàng hơn trong quá trình bắt tay.",
+                    "isCorrect": false,
+                    "orderIndex": 3
+                  }
+                ],
+                "explanation": "Mật mã đối xứng được ưu tiên sử dụng cho việc mã hóa dữ liệu truyền tải vì nó có tốc độ xử lý nhanh hơn nhiều so với mật mã bất đối xứng."
+              },
+              {
+                "content": "Trong quá trình bắt tay của giao thức HTTPS, mật mã bất đối xứng được sử dụng cho những mục đích nào?",
+                "questionType": "MULTIPLE_CHOICE",
+                "difficulty": "MEDIUM",
+                "options": [
+                  {
+                    "optionText": "Xác thực chứng chỉ server.",
+                    "isCorrect": true,
+                    "orderIndex": 0
+                  },
+                  {
+                    "optionText": "Trao đổi khóa phiên.",
+                    "isCorrect": true,
+                    "orderIndex": 1
+                  },
+                  {
+                    "optionText": "Mã hóa toàn bộ dữ liệu truyền tải sau khi bắt tay.",
+                    "isCorrect": false,
+                    "orderIndex": 2
+                  },
+                  {
+                    "optionText": "Tăng tốc độ xử lý dữ liệu so với AES.",
+                    "isCorrect": false,
+                    "orderIndex": 3
+                  }
+                ],
+                "explanation": "Trong quá trình bắt tay, TLS sử dụng mật mã bất đối xứng để xác thực chứng chỉ server và trao đổi khóa phiên, trước khi chuyển sang mật mã đối xứng để mã hóa dữ liệu."
+              }
+            ]
+          }
+        },
+        {
+          "id": "MQ-05",
+          "lang": "vi",
+          "material": "Trong Java Virtual Machine (JVM), vùng nhớ Heap được chia thành Young Generation (gồm Eden, Survivor S0 và S1) và Old Generation. Các đối tượng mới được cấp phát trong Eden; những đối tượng sống sót qua nhiều chu kỳ Minor GC sẽ được chuyển lên Old Generation và được dọn dẹp bởi Major GC hoặc Full GC.",
+          "layer1Pass": true,
+          "errors": [],
+          "output": {
+            "questions": [
+              {
+                "content": "Trong Java Virtual Machine (JVM), vùng nhớ nào được chia thành Eden, Survivor S0 và S1?",
+                "questionType": "SINGLE_CHOICE",
+                "difficulty": "EASY",
+                "options": [
+                  {
+                    "optionText": "Old Generation",
+                    "isCorrect": false,
+                    "orderIndex": 0
+                  },
+                  {
+                    "optionText": "Young Generation",
+                    "isCorrect": true,
+                    "orderIndex": 1
+                  },
+                  {
+                    "optionText": "Metaspace",
+                    "isCorrect": false,
+                    "orderIndex": 2
+                  },
+                  {
+                    "optionText": "Code Cache",
+                    "isCorrect": false,
+                    "orderIndex": 3
+                  }
+                ],
+                "explanation": "Theo tài liệu, Young Generation bao gồm Eden, Survivor S0 và S1."
+              },
+              {
+                "content": "Các đối tượng mới trong Java Virtual Machine (JVM) thường được cấp phát tại vùng nhớ nào?",
+                "questionType": "SINGLE_CHOICE",
+                "difficulty": "EASY",
+                "options": [
+                  {
+                    "optionText": "Old Generation",
+                    "isCorrect": false,
+                    "orderIndex": 0
+                  },
+                  {
+                    "optionText": "Survivor S0",
+                    "isCorrect": false,
+                    "orderIndex": 1
+                  },
+                  {
+                    "optionText": "Eden",
+                    "isCorrect": true,
+                    "orderIndex": 2
+                  },
+                  {
+                    "optionText": "Survivor S1",
+                    "isCorrect": false,
+                    "orderIndex": 3
+                  }
+                ],
+                "explanation": "Tài liệu nêu rõ rằng các đối tượng mới được cấp phát trong Eden."
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "TC-AI-011",
+      "promptSource": "PersonalizationService.SMART_PROMPT",
+      "temperature": 0.1,
+      "layer1Passed": 5,
+      "total": 5,
+      "cases": [
+        {
+          "id": "REC-01",
+          "course": "PRJ301 - Java Web",
+          "modules": [
+            {
+              "moduleId": 101,
+              "title": "Java Basics",
+              "accuracy": 92,
+              "tier": "STRONG"
+            },
+            {
+              "moduleId": 102,
+              "title": "Concurrency & Threads",
+              "accuracy": 30,
+              "tier": "WEAK"
+            },
+            {
+              "moduleId": 103,
+              "title": "Collections Framework",
+              "accuracy": 68,
+              "tier": "DEVELOPING"
+            }
+          ],
+          "weakModuleIds": [
+            102
+          ],
+          "weakPicked": 3,
+          "totalPicked": 5,
+          "layer1Pass": true,
+          "errors": [],
+          "output": {
+            "questionIds": [
+              1,
+              2,
+              3,
+              5,
+              8
+            ],
+            "selectionReason": "The student shows significant gaps in Concurrency and Threads, so the majority of questions focus on core threading concepts and synchronization mechanisms. Additional questions address the Collections Framework to bridge the gap in thread-safe data structures, while a single question on Java Basics ensures foundational knowledge remains sharp.",
+            "strategyBreakdown": {
+              "weakPercent": 60,
+              "developingPercent": 20,
+              "strongPercent": 20
+            }
+          }
+        },
+        {
+          "id": "REC-02",
+          "course": "DBI202 - Database Systems",
+          "modules": [
+            {
+              "moduleId": 201,
+              "title": "SQL Joins",
+              "accuracy": 88,
+              "tier": "STRONG"
+            },
+            {
+              "moduleId": 202,
+              "title": "Normalization (3NF/BCNF)",
+              "accuracy": 40,
+              "tier": "WEAK"
+            },
+            {
+              "moduleId": 203,
+              "title": "Transactions & Locks",
+              "accuracy": 45,
+              "tier": "WEAK"
+            },
+            {
+              "moduleId": 204,
+              "title": "Views & Triggers",
+              "accuracy": 65,
+              "tier": "DEVELOPING"
+            }
+          ],
+          "weakModuleIds": [
+            202,
+            203
+          ],
+          "weakPicked": 4,
+          "totalPicked": 5,
+          "layer1Pass": true,
+          "errors": [],
+          "output": {
+            "questionIds": [
+              11,
+              12,
+              13,
+              14,
+              15
+            ],
+            "selectionReason": "The student shows significant gaps in Normalization and Transaction management, which are critical for database integrity. I have selected questions focusing on these weak areas to reinforce foundational concepts and advanced locking mechanisms, while including one question on Views to address the developing module.",
+            "strategyBreakdown": {
+              "weakPercent": 80,
+              "developingPercent": 20,
+              "strongPercent": 0
+            }
+          }
+        },
+        {
+          "id": "REC-03",
+          "course": "SWP391 - Web Security",
+          "modules": [
+            {
+              "moduleId": 301,
+              "title": "HTML & CSS",
+              "accuracy": 95,
+              "tier": "STRONG"
+            },
+            {
+              "moduleId": 302,
+              "title": "Auth & JWT Security",
+              "accuracy": 35,
+              "tier": "WEAK"
+            },
+            {
+              "moduleId": 303,
+              "title": "CORS & CSRF",
+              "accuracy": 62,
+              "tier": "DEVELOPING"
+            }
+          ],
+          "weakModuleIds": [
+            302
+          ],
+          "weakPicked": 3,
+          "totalPicked": 5,
+          "layer1Pass": true,
+          "errors": [],
+          "output": {
+            "questionIds": [
+              21,
+              22,
+              23,
+              25,
+              27
+            ],
+            "selectionReason": "The student shows significant gaps in Auth & JWT Security, so I prioritized questions covering signature verification and token rotation. I also included a medium-difficulty question on CSRF protection to address the student's specific focus area while maintaining a balanced distribution across performance tiers.",
+            "strategyBreakdown": {
+              "weakPercent": 60,
+              "developingPercent": 20,
+              "strongPercent": 20
+            }
+          }
+        },
+        {
+          "id": "REC-04",
+          "course": "CSD201 - Data Structures",
+          "modules": [
+            {
+              "moduleId": 401,
+              "title": "Arrays & Linked Lists",
+              "accuracy": 82,
+              "tier": "STRONG"
+            },
+            {
+              "moduleId": 402,
+              "title": "Sorting Algorithms",
+              "accuracy": 66,
+              "tier": "DEVELOPING"
+            },
+            {
+              "moduleId": 403,
+              "title": "Graph Algorithms (Dijkstra/BFS)",
+              "accuracy": 25,
+              "tier": "WEAK"
+            }
+          ],
+          "weakModuleIds": [
+            403
+          ],
+          "weakPicked": 3,
+          "totalPicked": 5,
+          "layer1Pass": true,
+          "errors": [],
+          "output": {
+            "questionIds": [
+              31,
+              32,
+              33,
+              35,
+              37
+            ],
+            "selectionReason": "The student shows significant gaps in Graph Algorithms, so the majority of the questions focus on BFS, Dijkstra, and cycle detection to build foundational and advanced proficiency. Additional questions on Sorting Algorithms address the developing performance, while a single question on Linked Lists maintains the student's strong grasp of basic data structures.",
+            "strategyBreakdown": {
+              "weakPercent": 60,
+              "developingPercent": 20,
+              "strongPercent": 20
+            }
+          }
+        },
+        {
+          "id": "REC-05",
+          "course": "SWT301 - Software Testing",
+          "modules": [
+            {
+              "moduleId": 501,
+              "title": "Testing Fundamentals",
+              "accuracy": 90,
+              "tier": "STRONG"
+            },
+            {
+              "moduleId": 502,
+              "title": "White-box & Branch Coverage",
+              "accuracy": 42,
+              "tier": "WEAK"
+            },
+            {
+              "moduleId": 503,
+              "title": "Test Management & Defect Lifecycle",
+              "accuracy": 70,
+              "tier": "DEVELOPING"
+            }
+          ],
+          "weakModuleIds": [
+            502
+          ],
+          "weakPicked": 3,
+          "totalPicked": 5,
+          "layer1Pass": true,
+          "errors": [],
+          "output": {
+            "questionIds": [
+              41,
+              42,
+              43,
+              46,
+              47
+            ],
+            "selectionReason": "The student shows significant gaps in White-box testing, so the majority of questions focus on coverage metrics and cyclomatic complexity to build foundational and advanced skills. One question on test management was included to reinforce developing knowledge, and a final question on testing principles ensures retention of strong concepts.",
+            "strategyBreakdown": {
+              "weakPercent": 60,
+              "developingPercent": 20,
+              "strongPercent": 20
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
