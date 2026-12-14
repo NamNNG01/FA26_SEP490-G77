@@ -8,7 +8,7 @@ const VUS = 100;
 
 export const options = {
   vus: VUS,
-  duration: '20s',
+  duration: '30s',
   thresholds: {
     'http_req_duration{operation:autosave}': ['p(95)<=1000'],
     'http_req_failed{operation:autosave}': ['rate<0.01'],
@@ -19,8 +19,8 @@ export const options = {
 };
 
 export function setup() {
-  const courseId = __ENV.COURSE_ID || '30';
-  const examId = __ENV.EXAM_ID || '212';
+  const courseId = __ENV.COURSE_ID || '1';
+  const examId = __ENV.EXAM_ID || '227';
   const ts = Date.now();
   const pw = 'Password123!';
   const jsonHdr = { headers: { 'Content-Type': 'application/json' } };

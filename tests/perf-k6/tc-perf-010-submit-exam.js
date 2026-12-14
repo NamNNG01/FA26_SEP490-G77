@@ -25,8 +25,8 @@ export const options = {
 };
 
 export function setup() {
-  const courseId = __ENV.COURSE_ID || '30';
-  const examId = __ENV.EXAM_ID || '212';
+  const courseId = __ENV.COURSE_ID || '1';
+  const examId = __ENV.EXAM_ID || '227';
   const ts = Date.now();
   const pw = 'Password123!';
   const jsonHdr = { headers: { 'Content-Type': 'application/json' } };
