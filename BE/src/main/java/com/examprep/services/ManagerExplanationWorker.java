@@ -250,6 +250,7 @@ public class ManagerExplanationWorker {
                     .systemPrompt(EXPLAIN_PROMPT)
                     .prompt(prompt.toString())
                     .maxTokens(lot.size() * 1024 + 8192)
+                    .temperature(0.1)
                     .responseSchema(EXPLAIN_SCHEMA)
                     .build(), timeoutMillis);
             if (response != null) {

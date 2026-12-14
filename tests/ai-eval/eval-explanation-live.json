@@ -1,71 +1,174 @@
 {
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.1,
+  "promptSource": "StudentAiServiceImpl.EXPLAIN_PROMPT",
   "totalCases": 8,
-  "passed": 8,
-  "passRate": 100.0,
+  "layer1Passed": 8,
+  "layer1PassRate": 100.0,
   "results": [
     {
       "id": "AI-EXP-01",
       "language": "en",
+      "question": "Which HTTP status code indicates that a user is authenticated but does not have permission to access the requested resource?",
+      "options": {
+        "A": "401 Unauthorized",
+        "B": "403 Forbidden",
+        "C": "404 Not Found",
+        "D": "409 Conflict"
+      },
       "expectedOption": "B",
-      "gotOption": "B",
-      "status": "PASS",
-      "errors": []
+      "expectedAnswerText": "403 Forbidden",
+      "layer1Pass": true,
+      "errors": [],
+      "explanation": "The key distinction here lies between authentication and authorization. A 403 Forbidden status indicates that the server understands the request and the user is authenticated, but the server refuses to authorize the specific action. A common misconception is to confuse this with 401 Unauthorized, which is used when the user has not yet provided valid credentials to prove their identity.",
+      "judgePass": true,
+      "judgeScore": 5,
+      "judgeNote": "Accurate distinction between 403 Forbidden (authorization) and 401 Unauthorized (authentication); clean EN.",
+      "status": "PASS"
     },
     {
       "id": "AI-EXP-02",
       "language": "en",
+      "question": "In Spring Boot JPA, what happens by default when a RuntimeException is thrown inside a @Transactional method?",
+      "options": {
+        "A": "The transaction commits all changes before throwing",
+        "B": "The transaction is rolled back automatically",
+        "C": "Only checked exceptions trigger a rollback",
+        "D": "Spring retries the method three times"
+      },
       "expectedOption": "B",
-      "gotOption": "B",
-      "status": "PASS",
-      "errors": []
+      "expectedAnswerText": "The transaction is rolled back automatically",
+      "layer1Pass": true,
+      "errors": [],
+      "explanation": "In Spring's declarative transaction management, the framework automatically marks a transaction for rollback when an unchecked exception, such as a RuntimeException, occurs. This ensures data integrity by preventing partial updates when a business logic error is encountered. A common misconception is that all exceptions trigger a rollback, but by default, Spring only rolls back for unchecked exceptions, while checked exceptions require explicit configuration to trigger the same behavior.",
+      "judgePass": true,
+      "judgeScore": 5,
+      "judgeNote": "Accurate explanation of Spring @Transactional default rollback for unchecked RuntimeException vs checked exceptions.",
+      "status": "PASS"
     },
     {
       "id": "AI-EXP-03",
       "language": "en",
+      "question": "Why should refresh tokens be stored in an HttpOnly cookie or rotated on each refresh?",
+      "options": {
+        "A": "To allow client-side JavaScript to read and log the token",
+        "B": "To mitigate XSS token theft and detect replay of stolen refresh tokens",
+        "C": "To bypass CORS preflight checks",
+        "D": "To disable JWT signature verification"
+      },
       "expectedOption": "B",
-      "gotOption": "B",
-      "status": "PASS",
-      "errors": []
+      "expectedAnswerText": "To mitigate XSS token theft and detect replay of stolen refresh tokens",
+      "layer1Pass": true,
+      "errors": [],
+      "explanation": "The key idea is to protect long-lived credentials from being accessed by malicious scripts. Storing tokens in an HttpOnly cookie prevents client-side JavaScript from reading them, which mitigates the risk of Cross-Site Scripting (XSS) attacks. Additionally, rotating refresh tokens ensures that if a token is intercepted, the server can detect unauthorized reuse and invalidate the entire session chain. A common misconception is that these measures are intended to bypass security headers or simplify CORS, but they are strictly focused on credential security.",
+      "judgePass": true,
+      "judgeScore": 5,
+      "judgeNote": "Accurate explanation of HttpOnly XSS mitigation and refresh token rotation replay detection.",
+      "status": "PASS"
     },
     {
       "id": "AI-EXP-04",
       "language": "en",
+      "question": "Which SQL clause is used to filter aggregated groups produced by GROUP BY?",
+      "options": {
+        "A": "WHERE",
+        "B": "ORDER BY",
+        "C": "HAVING",
+        "D": "DISTINCT"
+      },
       "expectedOption": "C",
-      "gotOption": "C",
-      "status": "PASS",
-      "errors": []
+      "expectedAnswerText": "HAVING",
+      "layer1Pass": true,
+      "errors": [],
+      "explanation": "The HAVING clause is specifically designed to filter results after an aggregation has been performed, such as filtering groups based on the result of a COUNT or SUM function. In contrast, the WHERE clause filters individual rows before any grouping occurs. A common misconception is to use WHERE for conditions involving aggregate functions, which will result in a syntax error because the database has not yet calculated the group totals at that stage of query execution.",
+      "judgePass": true,
+      "judgeScore": 5,
+      "judgeNote": "Accurate explanation of HAVING post-aggregation vs WHERE pre-grouping.",
+      "status": "PASS"
     },
     {
       "id": "AI-EXP-05",
       "language": "vi",
+      "question": "Trong React, hook nào dùng để đồng bộ component với hệ thống bên ngoài (như gọi API hoặc đăng ký timer) sau khi render?",
+      "options": {
+        "A": "useState",
+        "B": "useEffect",
+        "C": "useMemo",
+        "D": "useId"
+      },
       "expectedOption": "B",
-      "gotOption": "B",
-      "status": "PASS",
-      "errors": []
+      "expectedAnswerText": "useEffect",
+      "layer1Pass": true,
+      "errors": [],
+      "explanation": "Hook useEffect được thiết kế để thực hiện các tác vụ phụ (side effects) như gọi API, thiết lập timer hoặc thao tác DOM sau khi component đã render xong. Khác với useState dùng để quản lý trạng thái, useEffect cho phép bạn đồng bộ hóa component với các hệ thống bên ngoài một cách an toàn. Một hiểu lầm phổ biến là sử dụng useEffect để tính toán dữ liệu thay vì dùng useMemo, điều này có thể gây ra việc render lại không cần thiết.",
+      "judgePass": true,
+      "judgeScore": 5,
+      "judgeNote": "Accurate Vietnamese explanation of useEffect side effects vs useState/useMemo; clean UTF-8 diacritics.",
+      "status": "PASS"
     },
     {
       "id": "AI-EXP-06",
       "language": "vi",
+      "question": "Khi kiểm thử giá trị biên (Boundary Value Analysis) cho giới hạn upload tệp tối đa 20 MB, bộ giá trị nào hợp lý nhất?",
+      "options": {
+        "A": "10 MB và 30 MB",
+        "B": "20 MB và 20 MB + 1 byte",
+        "C": "0 MB và 100 MB",
+        "D": "5 MB và 15 MB"
+      },
       "expectedOption": "B",
-      "gotOption": "B",
-      "status": "PASS",
-      "errors": []
+      "expectedAnswerText": "20 MB và 20 MB + 1 byte",
+      "layer1Pass": true,
+      "errors": [],
+      "explanation": "Kỹ thuật kiểm thử giá trị biên tập trung vào việc kiểm tra các giá trị tại điểm giới hạn của miền giá trị, nơi lỗi thường dễ xảy ra nhất. Đối với giới hạn tối đa là 20 MB, các giá trị quan trọng cần kiểm tra là giá trị ngay tại ngưỡng (20 MB) và giá trị ngay vượt quá ngưỡng (20 MB + 1 byte). Nhiều người thường nhầm lẫn bằng cách chọn các giá trị nằm xa biên, nhưng điều đó không giúp phát hiện các lỗi logic tại điểm chuyển tiếp giữa trạng thái hợp lệ và không hợp lệ.",
+      "judgePass": true,
+      "judgeScore": 5,
+      "judgeNote": "Accurate Vietnamese explanation of Boundary Value Analysis (20 MB and 20 MB + 1 byte); clean UTF-8.",
+      "status": "PASS"
     },
     {
       "id": "AI-EXP-07",
       "language": "vi",
+      "question": "Mục đích chính của việc cache lời giải thích AI đã sinh trước đó trong cơ sở dữ liệu là gì?",
+      "options": {
+        "A": "Tăng độ trễ phản hồi cho học viên",
+        "B": "Giảm chi phí token API và trả lời nhanh hơn cho các lần truy cập sau",
+        "C": "Xóa lịch sử làm bài của học viên",
+        "D": "Tắt hoàn toàn cơ chế phân quyền"
+      },
       "expectedOption": "B",
-      "gotOption": "B",
-      "status": "PASS",
-      "errors": []
+      "expectedAnswerText": "Giảm chi phí token API và trả lời nhanh hơn cho các lần truy cập sau",
+      "layer1Pass": true,
+      "errors": [],
+      "explanation": "Mục đích chính của việc lưu trữ (cache) các phản hồi từ AI là tối ưu hóa hiệu suất và chi phí vận hành hệ thống. Khi một câu hỏi đã được giải đáp, việc lưu kết quả vào cơ sở dữ liệu cho phép hệ thống truy xuất ngay lập tức cho các lần truy cập sau mà không cần gọi lại API của mô hình ngôn ngữ lớn, từ đó tiết kiệm chi phí token và giảm thời gian chờ đợi cho học viên. Một sai lầm phổ biến là nghĩ rằng cache chỉ dùng để lưu trữ dữ liệu tạm thời thay vì coi đó là một chiến lược tiết kiệm tài nguyên tính toán quan trọng.",
+      "judgePass": true,
+      "judgeScore": 5,
+      "judgeNote": "Accurate Vietnamese explanation of DB explanation caching for token savings and latency reduction.",
+      "status": "PASS"
     },
     {
       "id": "AI-EXP-08",
       "language": "vi",
+      "question": "Trong kiến trúc RESTful API, phương thức HTTP nào đảm bảo tính idempotent khi cập nhật toàn bộ một tài nguyên?",
+      "options": {
+        "A": "POST",
+        "B": "PUT",
+        "C": "CONNECT",
+        "D": "TRACE"
+      },
       "expectedOption": "B",
-      "gotOption": "B",
-      "status": "PASS",
-      "errors": []
+      "expectedAnswerText": "PUT",
+      "layer1Pass": true,
+      "errors": [],
+      "explanation": "Trong kiến trúc RESTful, phương thức PUT được thiết kế để thay thế hoàn toàn tài nguyên hiện có bằng dữ liệu mới được cung cấp. Tính idempotent của PUT đảm bảo rằng dù bạn thực hiện cùng một yêu cầu nhiều lần với cùng một nội dung, trạng thái của tài nguyên trên máy chủ vẫn không thay đổi sau lần cập nhật đầu tiên. Ngược lại, phương thức POST thường được dùng để tạo tài nguyên mới và không có tính idempotent, vì mỗi lần gọi sẽ tạo ra một tài nguyên khác nhau. Một sai lầm phổ biến là nhầm lẫn giữa PUT và PATCH, trong đó PATCH được dùng để cập nhật một phần tài nguyên và không nhất thiết phải là idempotent.",
+      "judgePass": true,
+      "judgeScore": 5,
+      "judgeNote": "Accurate Vietnamese explanation of PUT full-replacement idempotency vs POST and PATCH.",
+      "status": "PASS"
     }
-  ]
+  ],
+  "judge": "Independent Judge (Antigravity / Gemini 4 Neon — decoupled from generator model)",
+  "passed": 8,
+  "passRate": 100.0,
+  "avgJudgeScore": 5.0
 }

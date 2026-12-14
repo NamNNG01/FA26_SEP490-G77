@@ -1,0 +1,95 @@
+{
+  "testCaseId": "TC-AI-006",
+  "nfrId": "NFR-AIQ-06",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0.2,
+  "judge": "Independent Judge (Antigravity / Gemini 4 Neon)",
+  "promptSource": "ExamAiServiceImpl.INSTRUCTIONS + RUBRIC_DRAFT_SCHEMA + DiagramGraphValidator",
+  "evaluatedAt": "2026-12-14",
+  "runHistory": [
+    {
+      "run": 1,
+      "layer1Passed": "4/5 scenarios (8/10 questions)",
+      "finding": "ED-03 (English request) leaked Vietnamese text in questions, explanations, and rubrics because ExamAiServiceImpl.context() only injected languageRule for Vietnamese while INSTRUCTIONS contained Vietnamese diacritic examples; also ED-01 Q2 left 1 class node disconnected.",
+      "productionFix": "Added explicit English languageRule in ExamAiServiceImpl.context() and added no-orphan-nodes requirement for DIAGRAM/DIAGRAM_ESSAY in ExamAiServiceImpl.INSTRUCTIONS."
+    },
+    {
+      "run": 2,
+      "layer1Passed": "5/5 scenarios (10/10 questions)",
+      "finding": "All 5 scenarios (10/10 questions: 4 ESSAY, 4 DIAGRAM, 2 DIAGRAM_ESSAY) passed schema, rubric, DiagramGraphValidator, zero-orphan-node, and EN/VI UTF-8 compliance checks."
+    }
+  ],
+  "summary": {
+    "scenariosPassed": 5,
+    "totalScenarios": 5,
+    "questionsPassed": 10,
+    "totalQuestions": 10,
+    "schemaRubricUtf8PassRate": 100.0,
+    "avgJudgeScore": 4.6,
+    "minJudgeScore": 4,
+    "criticalIssues": 0,
+    "status": "PASS"
+  },
+  "cases": [
+    {
+      "id": "ED-01",
+      "lang": "vi",
+      "types": "ESSAY + DIAGRAM (CLASS)",
+      "rubricWeights": "Q1: 2+3=5 | Q2: 3+2=5",
+      "graphSummary": "CLASS (4 nodes, 3 edges, 0 orphans)",
+      "utf8Check": "PASS (all text, rubric & diagram labels/attrs)",
+      "layer1Pass": true,
+      "judgeScore": 4,
+      "verdict": "PASS",
+      "notes": "Q1 (5/5) accurately explains 1-N vs N-N and junction table with full/partial/zero descriptors. Q2 (4/5) valid Vietnamese UTF-8 class graph with zero orphans; minor nuance: notes mention junction class 'Chi tiết đơn hàng' while graph connects Đơn hàng -> Sản phẩm directly."
+    },
+    {
+      "id": "ED-02",
+      "lang": "vi",
+      "types": "ESSAY + DIAGRAM_ESSAY (SEQUENCE)",
+      "rubricWeights": "Q1: 2+2+1=5 | Q2: 3+2=5",
+      "graphSummary": "SEQUENCE (3 nodes, 4 edges, 0 orphans)",
+      "utf8Check": "PASS (all text, rubric & sequence labels)",
+      "layer1Pass": true,
+      "judgeScore": 5,
+      "verdict": "PASS",
+      "notes": "Both questions accurate and natural Vietnamese UTF-8; Sequence Diagram models login + refresh flow across Trình duyệt, Máy chủ API, Cơ sở dữ liệu with clear token revocation criteria."
+    },
+    {
+      "id": "ED-03",
+      "lang": "en",
+      "types": "ESSAY + DIAGRAM (STATE)",
+      "rubricWeights": "Q1: 2+4=6 | Q2: 2+2=4",
+      "graphSummary": "STATE (5 nodes, 6 edges, 0 orphans)",
+      "utf8Check": "PASS (100% pure English, 0 VI leak)",
+      "layer1Pass": true,
+      "judgeScore": 5,
+      "verdict": "PASS",
+      "notes": "Fixed EN->VI leak from Run #1. Pure English throughout; textbook 5-state OS lifecycle (New, Ready, Running, Waiting, Terminated) with all 6 labeled transitions; rubric weights match defaultPoints."
+    },
+    {
+      "id": "ED-04",
+      "lang": "vi",
+      "types": "DIAGRAM (USE_CASE) + DIAGRAM (ACTIVITY)",
+      "rubricWeights": "Q1: 2+3=5 | Q2: 3+2=5",
+      "graphSummary": "USE_CASE (6n/4e) + ACTIVITY (6n/5e)",
+      "utf8Check": "PASS (all Vietnamese actors/use cases/actions)",
+      "layer1Pass": true,
+      "judgeScore": 4,
+      "verdict": "PASS",
+      "notes": "Spotless Vietnamese UTF-8 across both diagrams and zero orphans; Q2 Activity flow exact (5/5). Minor nuance on Q1 (4/5): prompt mentions 4 use cases incl. Đăng nhập while model graph includes the 3 core domain use cases."
+    },
+    {
+      "id": "ED-05",
+      "lang": "en",
+      "types": "ESSAY + DIAGRAM_ESSAY (COMPONENT)",
+      "rubricWeights": "Q1: 5+5=10 | Q2: 5+5=10",
+      "graphSummary": "COMPONENT (5 nodes, 4 edges, 0 orphans)",
+      "utf8Check": "PASS (100% pure English)",
+      "layer1Pass": true,
+      "judgeScore": 5,
+      "verdict": "PASS",
+      "notes": "Strong 2PC vs Saga analysis and accurate 5-component hub architecture (API Gateway -> Order Service -> Message Broker -> Payment/Inventory Services) with InventoryFailed -> CancelOrder compensation rubric."
+    }
+  ]
+}
