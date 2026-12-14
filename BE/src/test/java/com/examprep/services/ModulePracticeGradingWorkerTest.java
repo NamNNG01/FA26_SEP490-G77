@@ -255,4 +255,44 @@ class ModulePracticeGradingWorkerTest {
         assertNotNull(status);
         assertEquals(ModulePracticeGradingWorker.FAILED, queued.getGradingStatus());
     }
+
+    @Test
+    @DisplayName("[Normal] schemaFor & validate - emits strict enum/bounds and ignores unexpected criterionId")
+    @SuppressWarnings("unchecked")
+    void schemaForEmitsEnumAndBounds_andValidateIgnoresUnexpectedCriterionIds() {
+        List<ModulePracticeGradingWorker.Criterion> criteria = List.of(
+                new ModulePracticeGradingWorker.Criterion("crit-1", "Accuracy", new java.math.BigDecimal("5.00"), "Exact"),
+                new ModulePracticeGradingWorker.Criterion("crit-2", "Clarity", new java.math.BigDecimal("5.00"), "Clear")
+        );
+
+        java.util.Map<String, Object> schema = ModulePracticeGradingWorker.schemaFor(criteria);
+        java.util.Map<String, Object> criteriaProp = (java.util.Map<String, Object>) ((java.util.Map<String, Object>) schema.get("properties")).get("criteria");
+        assertEquals(2, criteriaProp.get("minItems"));
+        assertEquals(2, criteriaProp.get("maxItems"));
+        java.util.Map<String, Object> itemProps = (java.util.Map<String, Object>) ((java.util.Map<String, Object>) criteriaProp.get("items")).get("properties");
+        java.util.Map<String, Object> cidProp = (java.util.Map<String, Object>) itemProps.get("criterionId");
+        assertEquals(List.of("crit-1", "crit-2"), cidProp.get("enum"));
+
+        ModulePracticeGradingWorker.Prepared prepared = new ModulePracticeGradingWorker.Prepared(
+                "prompt", criteria, new java.math.BigDecimal("10.00"), null);
+        com.examprep.ai.AiResponse response = com.examprep.ai.AiResponse.builder()
+                .text("""
+                        {
+                          "criteria": [
+                            {"criterionId": "crit-1", "points": 4.0, "feedback": "Accurate core points."},
+                            {"criterionId": "hallucinated-extra", "points": 99.0, "feedback": "Ignore me."},
+                            {"criterionId": "crit-2", "points": 3.5, "feedback": "Readable structure."}
+                          ],
+                          "overallFeedback": "Good overall response."
+                        }
+                        """)
+                .build();
+
+        Object outcome = org.springframework.test.util.ReflectionTestUtils.invokeMethod(
+                worker, "validate", prepared, response, 120L);
+        assertNotNull(outcome);
+        assertNull(org.springframework.test.util.ReflectionTestUtils.invokeMethod(outcome, "error"));
+        assertEquals(new java.math.BigDecimal("7.50"),
+                org.springframework.test.util.ReflectionTestUtils.invokeMethod(outcome, "score"));
+    }
 }

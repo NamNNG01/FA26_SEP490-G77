@@ -137,7 +137,8 @@ public interface DeckRepository extends JpaRepository<Deck, Long> {
     /** [moduleId, deck count] of the course decks this user can see (same rule as above) — CL-02 module summary. */
     @Query("SELECT new com.examprep.dto.IdCount(d.module.moduleId, COUNT(d)) " +
             "FROM Deck d WHERE d.course.courseId = :courseId AND d.module IS NOT NULL " +
-            "AND (d.user.roleName <> 'STUDENT' OR d.user.userId = :userId OR d.visibility = 'PUBLIC') " +
+            "AND d.module.status <> 'HIDDEN' " +
+            "AND (d.user.roleName <> 'STUDENT' OR d.user.userId = :userId) " +
             "GROUP BY d.module.moduleId")
     List<com.examprep.dto.IdCount> countCourseDecksByModule(@Param("courseId") Long courseId, @Param("userId") Long userId);
 
@@ -147,7 +148,8 @@ public interface DeckRepository extends JpaRepository<Deck, Long> {
            (SELECT COUNT(p) FROM UserCardProgress p JOIN p.card f WHERE f.deck = d AND p.user.userId = :userId AND p.status = 'KNOWN')
     FROM Deck d LEFT JOIN d.module m
     WHERE d.course.courseId = :courseId
-      AND (d.user.roleName <> 'STUDENT' OR d.user.userId = :userId OR d.visibility = 'PUBLIC')
+      AND (m IS NULL OR m.status <> 'HIDDEN')
+      AND (d.user.roleName <> 'STUDENT' OR d.user.userId = :userId)
     """)
     List<Object[]> findCourseDeckStatsWithModule(@Param("courseId") Long courseId, @Param("userId") Long userId);
 

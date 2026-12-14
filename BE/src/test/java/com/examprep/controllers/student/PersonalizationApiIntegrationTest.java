@@ -168,9 +168,11 @@ class PersonalizationApiIntegrationTest {
     }
 
     @Test void insufficientData422() throws Exception {
-        history(student, 4, Instant.now());
         smart(student, "{\"courseId\":" + course.getCourseId() + "}")
                 .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.data.code").value("INSUFFICIENT_DATA"));
+        history(student, 4, Instant.now());
+        smart(student, "{\"courseId\":" + course.getCourseId() + ",\"questionCount\":10}")
+                .andExpect(status().isAccepted()).andExpect(jsonPath("$.data.earlyAnalysis").value(true));
     }
 
     @Test void quotaExceeded429() throws Exception {
@@ -221,10 +223,10 @@ class PersonalizationApiIntegrationTest {
 
     @Test void smartBoundsValidation400() throws Exception {
         String c = "\"courseId\":" + course.getCourseId();
-        smart(student, "{" + c + ",\"questionCount\":9}").andExpect(status().isBadRequest());
-        smart(student, "{" + c + ",\"questionCount\":31}").andExpect(status().isBadRequest());
-        smart(student, "{" + c + ",\"durationMinutes\":9}").andExpect(status().isBadRequest());
-        smart(student, "{" + c + ",\"durationMinutes\":61}").andExpect(status().isBadRequest());
+        smart(student, "{" + c + ",\"questionCount\":0}").andExpect(status().isBadRequest());
+        smart(student, "{" + c + ",\"questionCount\":101}").andExpect(status().isBadRequest());
+        smart(student, "{" + c + ",\"durationMinutes\":0}").andExpect(status().isBadRequest());
+        smart(student, "{" + c + ",\"durationMinutes\":181}").andExpect(status().isBadRequest());
         smart(student, "{}").andExpect(status().isBadRequest());
         smart(student, "{" + c + ",\"context\":\"" + "x".repeat(2001) + "\"}").andExpect(status().isBadRequest());
         User outsider = f.account(User.ROLE_STUDENT);
@@ -359,7 +361,12 @@ class PersonalizationApiIntegrationTest {
     }
 
     @Test void weaknessInsufficient422() throws Exception {
-        history(student, 5, Instant.now());
+        Exam exam = f.exam(course, weak, manager, "EXAM");
+        ExamAttempt a = f.finishedAttempt(exam, student, Instant.now(), "5");
+        f.answer(a, weakQs.get(0), false);
+        f.answer(a, weakQs.get(1), false);
+        f.answer(a, strongQs.get(0), true);
+        em.flush();
         weakness(student, "{\"courseId\":" + course.getCourseId() + "}")
                 .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.data.code").value("INSUFFICIENT_DATA"));
     }
@@ -375,10 +382,10 @@ class PersonalizationApiIntegrationTest {
         assertEquals(0, log.getReservedTokens());
     }
 
-    @Test void weaknessRejectsShortActionPlanAndBadPeriod() throws Exception {
+    @Test void weaknessRejectsBlankSummaryAndBadPeriod() throws Exception {
         wrongHistory(6);
         weakness(student, "{\"courseId\":" + course.getCourseId() + ",\"period\":\"LAST_YEAR\"}").andExpect(status().isBadRequest());
-        REPLIES.add("{\"summary\":\"s\",\"categories\":[],\"actionPlan\":[\"only one\"]}");
+        REPLIES.add("{\"summary\":\"   \",\"categories\":[],\"actionPlan\":[\"only one\"]}");
         weakness(student, "{\"courseId\":" + course.getCourseId() + "}").andExpect(status().isBadGateway());
         assertEquals("FAILED", onlyLog("WEAKNESS_REPORT").getStatus());
     }

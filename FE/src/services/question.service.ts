@@ -1,4 +1,4 @@
-import { api } from "./api";
+import { api, assertApiResponse } from "./api";
 import { apiClient } from "./axios";
 import { mockGenerateAiQuestions } from "./mockQuestionAiData";
 import type { ApiResponse } from "@/types/api";
@@ -511,7 +511,7 @@ export const questionService = {
       toExamAiRequest(payload),
       { timeout: 120000, signal },
     );
-    return fromExamAiDraftResponse(res.data?.data);
+    return fromExamAiDraftResponse(assertApiResponse(res.data)?.data);
   },
 
   /**
@@ -545,7 +545,7 @@ export const questionService = {
         signal,
       },
     );
-    return fromExamAiDraftResponse(res.data?.data);
+    return fromExamAiDraftResponse(assertApiResponse(res.data)?.data);
   },
 
   /** Q-09: reads a PDF / DOCX / Excel file in the import template and returns the questions found — saves nothing. */
@@ -568,7 +568,7 @@ export const questionService = {
         signal,
       },
     );
-    return res.data.data;
+    return assertApiResponse(res.data).data;
   },
 
   /** Q-09: the blank import template, saved through the browser's download. */

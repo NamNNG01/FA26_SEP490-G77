@@ -75,31 +75,8 @@ public class EssayGradingWorker {
             Return only JSON: {"criteria": [{"criterionId", "points", "feedback"}], "overallFeedback"} with every
             criterionId exactly once.""";
     static Map<String, Object> schemaFor(List<Criterion> criteria) {
-        List<String> ids = criteria.stream().map(Criterion::criterionId).toList();
-        Map<String, Object> criterionIdSchema = ids.isEmpty()
-                ? Map.of("type", "STRING")
-                : Map.of("type", "STRING", "enum", ids);
-
-        Map<String, Object> criteriaArraySchema = new LinkedHashMap<>();
-        criteriaArraySchema.put("type", "ARRAY");
-        if (!ids.isEmpty()) {
-            criteriaArraySchema.put("minItems", ids.size());
-            criteriaArraySchema.put("maxItems", ids.size());
-        }
-        criteriaArraySchema.put("items", Map.of(
-                "type", "OBJECT",
-                "properties", Map.of(
-                        "criterionId", criterionIdSchema,
-                        "points", Map.of("type", "NUMBER"),
-                        "feedback", Map.of("type", "STRING")),
-                "required", List.of("criterionId", "points", "feedback")));
-
-        return Map.of(
-                "type", "OBJECT",
-                "properties", Map.of(
-                        "criteria", criteriaArraySchema,
-                        "overallFeedback", Map.of("type", "STRING")),
-                "required", List.of("criteria", "overallFeedback"));
+        return com.examprep.ai.AiGradingSchemas.rubricSchema(
+                criteria.stream().map(Criterion::criterionId).toList());
     }
 
     private final AttemptAnswerRepository answers;

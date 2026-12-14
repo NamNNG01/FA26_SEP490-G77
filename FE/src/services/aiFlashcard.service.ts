@@ -1,4 +1,4 @@
-import { api } from "./api";
+import { api, assertApiResponse } from "./api";
 import { apiClient } from "./axios";
 import type { ApiResponse } from "@/types/api";
 
@@ -98,7 +98,7 @@ export const aiFlashcardService = {
         timeout: 60000,
       },
     );
-    return res.data.data;
+    return assertApiResponse(res.data).data;
   },
 
   async getGeneration(generationId: number): Promise<AiGeneration> {

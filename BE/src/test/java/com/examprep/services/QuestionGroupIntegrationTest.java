@@ -139,14 +139,14 @@ class QuestionGroupIntegrationTest {
     }
 
     @Test
-    void adminSeesAllGroups() {
+    void adminHasNoQuestionGroupAccess() {
         PageResponse<QuestionGroupResponse> response = questionGroupService.getQuestionGroups(
                 admin.getUserId(), User.ROLE_ADMIN, null, null, null, null, 0, 20);
 
-        List<Long> ids = response.getContent().stream().map(QuestionGroupResponse::getGroupId).toList();
-        assertEquals(List.of(g5.getGroupId(), g4.getGroupId(), g3.getGroupId(), g2.getGroupId(), g1.getGroupId()),
-                ids);
-        assertEquals(5L, response.getTotalElements());
+        assertTrue(response.getContent().isEmpty());
+        assertEquals(0L, response.getTotalElements());
+        assertThrows(ForbiddenException.class, () -> questionGroupService.getQuestionGroups(
+                admin.getUserId(), User.ROLE_ADMIN, courseB.getCourseId(), null, null, null, 0, 20));
     }
 
     @Test
@@ -157,11 +157,11 @@ class QuestionGroupIntegrationTest {
         List<Long> ids = managerView.getContent().stream().map(QuestionGroupResponse::getGroupId).toList();
         assertEquals(List.of(g4.getGroupId(), g2.getGroupId(), g1.getGroupId()), ids);
 
-        PageResponse<QuestionGroupResponse> adminView = questionGroupService.getQuestionGroups(
-                admin.getUserId(), User.ROLE_ADMIN, courseB.getCourseId(), null, null, null, 0, 20);
+        PageResponse<QuestionGroupResponse> manager2View = questionGroupService.getQuestionGroups(
+                manager2.getUserId(), User.ROLE_COURSE_MANAGER, courseB.getCourseId(), null, null, null, 0, 20);
 
         assertEquals(List.of(g3.getGroupId()),
-                adminView.getContent().stream().map(QuestionGroupResponse::getGroupId).toList());
+                manager2View.getContent().stream().map(QuestionGroupResponse::getGroupId).toList());
     }
 
     @Test
@@ -176,28 +176,28 @@ class QuestionGroupIntegrationTest {
     @Test
     void searchMatchesTitleAndPassageCaseInsensitively() {
         PageResponse<QuestionGroupResponse> byTitle = questionGroupService.getQuestionGroups(
-                admin.getUserId(), User.ROLE_ADMIN, null, null, null, "READING", 0, 20);
+                manager1.getUserId(), User.ROLE_COURSE_MANAGER, null, null, null, "READING", 0, 20);
 
-        assertEquals(List.of(g3.getGroupId(), g1.getGroupId()),
+        assertEquals(List.of(g1.getGroupId()),
                 byTitle.getContent().stream().map(QuestionGroupResponse::getGroupId).toList());
 
         PageResponse<QuestionGroupResponse> byPassage = questionGroupService.getQuestionGroups(
-                admin.getUserId(), User.ROLE_ADMIN, null, null, null, "factory", 0, 20);
-
-        assertEquals(List.of(g3.getGroupId(), g1.getGroupId()),
-                byPassage.getContent().stream().map(QuestionGroupResponse::getGroupId).toList());
-
-        PageResponse<QuestionGroupResponse> managerScope = questionGroupService.getQuestionGroups(
                 manager1.getUserId(), User.ROLE_COURSE_MANAGER, null, null, null, "factory", 0, 20);
 
         assertEquals(List.of(g1.getGroupId()),
-                managerScope.getContent().stream().map(QuestionGroupResponse::getGroupId).toList());
+                byPassage.getContent().stream().map(QuestionGroupResponse::getGroupId).toList());
+
+        PageResponse<QuestionGroupResponse> manager2Scope = questionGroupService.getQuestionGroups(
+                manager2.getUserId(), User.ROLE_COURSE_MANAGER, null, null, null, "factory", 0, 20);
+
+        assertEquals(List.of(g3.getGroupId()),
+                manager2Scope.getContent().stream().map(QuestionGroupResponse::getGroupId).toList());
     }
 
     @Test
     void searchEscapesLikeWildcards() {
         PageResponse<QuestionGroupResponse> response = questionGroupService.getQuestionGroups(
-                admin.getUserId(), User.ROLE_ADMIN, null, null, null, "%", 0, 20);
+                manager1.getUserId(), User.ROLE_COURSE_MANAGER, null, null, null, "%", 0, 20);
 
         assertTrue(response.getContent().isEmpty());
         assertEquals(0L, response.getTotalElements());
@@ -206,19 +206,19 @@ class QuestionGroupIntegrationTest {
     @Test
     void paginationReportsPageMetadata() {
         PageResponse<QuestionGroupResponse> firstPage = questionGroupService.getQuestionGroups(
-                admin.getUserId(), User.ROLE_ADMIN, null, null, null, null, 0, 2);
+                manager1.getUserId(), User.ROLE_COURSE_MANAGER, null, null, null, null, 0, 2);
 
-        assertEquals(List.of(g5.getGroupId(), g4.getGroupId()),
+        assertEquals(List.of(g4.getGroupId(), g2.getGroupId()),
                 firstPage.getContent().stream().map(QuestionGroupResponse::getGroupId).toList());
-        assertEquals(5L, firstPage.getTotalElements());
-        assertEquals(3, firstPage.getTotalPages());
+        assertEquals(3L, firstPage.getTotalElements());
+        assertEquals(2, firstPage.getTotalPages());
         assertEquals(0, firstPage.getPage());
         assertEquals(2, firstPage.getSize());
         assertTrue(firstPage.isFirst());
         assertFalse(firstPage.isLast());
 
         PageResponse<QuestionGroupResponse> lastPage = questionGroupService.getQuestionGroups(
-                admin.getUserId(), User.ROLE_ADMIN, null, null, null, null, 2, 2);
+                manager1.getUserId(), User.ROLE_COURSE_MANAGER, null, null, null, null, 1, 2);
 
         assertEquals(List.of(g1.getGroupId()),
                 lastPage.getContent().stream().map(QuestionGroupResponse::getGroupId).toList());
@@ -312,7 +312,7 @@ class QuestionGroupIntegrationTest {
                 .build();
 
         assertThrows(ResourceNotFoundException.class, () -> questionGroupService.createQuestionGroup(
-                admin.getUserId(), User.ROLE_ADMIN, request));
+                manager2.getUserId(), User.ROLE_COURSE_MANAGER, request));
     }
 
     @Test
@@ -395,7 +395,7 @@ class QuestionGroupIntegrationTest {
     }
 
     @Test
-    void globalGroupIsInvisibleAndImmutableForManagersButManageableByAdmin() {
+    void globalGroupIsInvisibleAndImmutableForManagersAndAdmin() {
         PageResponse<QuestionGroupResponse> managerView = questionGroupService.getQuestionGroups(
                 manager1.getUserId(), User.ROLE_COURSE_MANAGER, null, null, null, null, 0, 20);
         assertTrue(managerView.getContent().stream()
@@ -403,12 +403,12 @@ class QuestionGroupIntegrationTest {
 
         assertThrows(ForbiddenException.class, () -> questionGroupService.deleteQuestionGroup(
                 manager1.getUserId(), User.ROLE_COURSE_MANAGER, g5.getGroupId()));
-
-        questionGroupService.deleteQuestionGroup(admin.getUserId(), User.ROLE_ADMIN, g5.getGroupId());
+        assertThrows(ForbiddenException.class, () -> questionGroupService.deleteQuestionGroup(
+                admin.getUserId(), User.ROLE_ADMIN, g5.getGroupId()));
 
         entityManager.flush();
         entityManager.clear();
-        assertTrue(questionGroupRepository.findById(g5.getGroupId()).isEmpty());
+        assertTrue(questionGroupRepository.findById(g5.getGroupId()).isPresent());
     }
 
     @Test

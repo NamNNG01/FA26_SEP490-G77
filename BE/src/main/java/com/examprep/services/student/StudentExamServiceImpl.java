@@ -14,8 +14,10 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.util.Comparator;
@@ -31,10 +33,17 @@ public class StudentExamServiceImpl implements StudentExamService {
     private final ExamRepository examRepository;
     private final EnrollmentRepository enrollmentRepository;
     private final ExamAttemptRepository examAttemptRepository;
+    private final PlatformTransactionManager transactionManager;
 
     @Value("${app.read-cache.ttl-ms:5000}")
     private long cacheTtlMs = 5000L;
     private volatile ShortTtlCache<String, Page<MyExamDto>> myExamsCache;
+
+    private TransactionTemplate readTx() {
+        TransactionTemplate t = new TransactionTemplate(transactionManager);
+        t.setReadOnly(true);
+        return t;
+    }
 
     @Override
     public ExamDetailDto getExamDetail(Long examId, Long userId) {
@@ -151,7 +160,7 @@ public class StudentExamServiceImpl implements StudentExamService {
     }
 
     @Override
-    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    @Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
     public Page<MyExamDto> listMyExams(int page, int size, Long userId) {
         if (page < 0) {
             throw new BadRequestException("Page index must not be less than zero");
@@ -164,7 +173,7 @@ public class StudentExamServiceImpl implements StudentExamService {
             myExamsCache = new ShortTtlCache<>(cacheTtlMs, 512);
         }
         String key = userId + "|" + page + "|" + size;
-        return myExamsCache.getOrCompute(key, () -> examAttemptRepository.findMyExams(userId, pageable));
+        return myExamsCache.getOrCompute(key, () -> readTx().execute(status -> examAttemptRepository.findMyExams(userId, pageable)));
     }
 
     private void validateStudentExamAccess(Exam exam, Long userId) {

@@ -63,7 +63,7 @@ export const api = {
   },
 };
 
-function assertApiResponse<T>(body: T): T {
+export function assertApiResponse<T>(body: T): T {
   if (body && typeof body === "object" && "success" in body) {
     const response = body as { success?: unknown; message?: unknown };
     if (response.success === false) {
