@@ -124,7 +124,7 @@ def validate_explanation(case: dict, qid: int, res: dict) -> tuple[bool, list[st
 def main():
     parser = argparse.ArgumentParser(description="Evaluate APEPP AI Explanation Quality (Production Prompt)")
     parser.add_argument("--dataset", default=os.path.join(os.path.dirname(__file__), "explanation-dataset.json"))
-    parser.add_argument("--model", default=os.environ.get("GEMINI_MODEL", "gemini-3.1-flash-lite"))
+    parser.add_argument("--model", default=os.environ.get("GEMINI_MODEL", "gemini-3.5-flash"))
     parser.add_argument("--delay", type=float, default=1.5)
     parser.add_argument("--out", default=os.path.join(os.path.dirname(__file__), "eval-explanation-live.json"))
     args = parser.parse_args()

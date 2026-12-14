@@ -183,7 +183,7 @@ def validate_response(case: dict, result: dict) -> tuple[bool, list[str], float]
 def main():
     parser = argparse.ArgumentParser(description="Evaluate APEPP AI Essay/Diagram Grading")
     parser.add_argument("--dataset", default=os.path.join(os.path.dirname(__file__), "golden-dataset.json"))
-    parser.add_argument("--model", default=os.environ.get("GEMINI_MODEL", "gemini-3.1-flash-lite"))
+    parser.add_argument("--model", default=os.environ.get("GEMINI_MODEL", "gemini-3.5-flash"))
     parser.add_argument("--repeats", type=int, default=1, help="Runs per case to measure determinism")
     parser.add_argument("--delay", type=float, default=4.0, help="Seconds between live API calls")
     parser.add_argument("--mock", action="store_true", help="Run with mock responses to validate harness")

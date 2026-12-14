@@ -400,7 +400,7 @@ def call_gemini(api_key: str, model: str, user_prompt: str, max_retries: int = 5
 
 def main():
     parser = argparse.ArgumentParser(description="Evaluate TC-AI-006 (ESSAY/DIAGRAM Question Gen + Rubric + UTF-8)")
-    parser.add_argument("--model", default="gemini-3.1-flash-lite")
+    parser.add_argument("--model", default="gemini-3.5-flash")
     parser.add_argument("--delay", type=float, default=1.0)
     parser.add_argument("--out", default="test-evidence/ai-v1.2/essay-diagram-gen-raw.json")
     args = parser.parse_args()

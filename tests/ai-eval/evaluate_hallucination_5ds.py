@@ -392,7 +392,7 @@ def auto_check(ds: dict, out: dict) -> list[str]:
 
 def main():
     parser = argparse.ArgumentParser(description="TC-AI-013: Same Prompt x 5 Datasets Anti-Hallucination Suite")
-    parser.add_argument("--model", default=os.environ.get("GEMINI_MODEL", "gemini-3.1-flash-lite"))
+    parser.add_argument("--model", default=os.environ.get("GEMINI_MODEL", "gemini-3.5-flash"))
     parser.add_argument("--delay", type=float, default=1.5)
     parser.add_argument("--out", default="test-evidence/ai-v1.2/hallucination-5ds-raw.json")
     args = parser.parse_args()

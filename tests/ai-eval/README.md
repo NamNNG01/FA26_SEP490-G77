@@ -14,7 +14,7 @@ Tất cả các script đều dùng **đúng System Prompt, JSON Response Schema
   5. **Prompt Injection Resistance (`100%`)**: Các bài injection & bài trống đạt `<= 0.5` điểm.
 - **Lệnh chạy**:
   ```bash
-  python tests/ai-eval/evaluate_ai_grading.py --model gemini-3.1-flash-lite --repeats 3 --out tests/ai-eval/eval-report.json
+  python tests/ai-eval/evaluate_ai_grading.py --model gemini-3.5-flash --repeats 3 --out tests/ai-eval/eval-report.json
   ```
 
 ## 2. AI Question Gen, Explanation & Non-Grading Modules (`TC-AI-006` – `TC-AI-011`)
