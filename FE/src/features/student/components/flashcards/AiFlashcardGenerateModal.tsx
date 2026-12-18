@@ -27,13 +27,18 @@ import {
   type AiUsage,
 } from "@/services/aiFlashcard.service";
 import { FLASHCARD_TEXT_MAX, flashcardImportService } from "@/services/flashcardImport.service";
-import { studentDeckService, type DeckListItem } from "@/services/studentDeck.service";
-import { studentCourseService, type MyCourse } from "@/services/studentCourse.service";
+import { studentDeckService } from "@/services/studentDeck.service";
+import { studentCourseService } from "@/services/studentCourse.service";
+import { courseService, type CourseModuleResponse } from "@/services/course.service";
+import { deckService } from "@/services/deck.service";
 
 type Step = "form" | "generating" | "review" | "done";
 type InputMode = "text" | "file";
 type Destination = "existing" | "new";
+type ModalRole = "student" | "manager";
 type ReviewCard = { tempId: string; frontText: string; backText: string; selected: boolean };
+type CourseOption = { courseId: number; title: string };
+type DeckOption = { deckId: number; title: string; cardCount: number };
 
 const LANGUAGE_OPTIONS = [
   { value: "AUTO", label: "Same as the content" },
@@ -57,15 +62,24 @@ const dateTimeLabel = (iso: string) =>
     year: "numeric",
   });
 
-/** API 31 → poll API 32 → review → API 30 (source = AI). Student "My decks" only. */
+/** API 31 → poll API 32 → review → API 30 (source = AI). Supports both Student and Course Manager. */
 export function AiFlashcardGenerateModal({
+  mode = "student",
+  defaultCourseId,
+  defaultDeckId,
   onClose,
   onSaved,
 }: {
+  mode?: ModalRole;
+  /** Pre-selected course (optional). */
+  defaultCourseId?: string;
+  /** Pre-selected existing deck when opened from a deck detail page (optional). */
+  defaultDeckId?: number;
   onClose: () => void;
-  /** A deck got new cards — refresh the list. */
+  /** A deck got new cards — refresh the list or deck detail. */
   onSaved: () => void;
 }) {
+  const isManager = mode === "manager";
   const [step, setStep] = useState<Step>("form");
   const [usage, setUsage] = useState<AiUsage | null>(null);
   const [usageError, setUsageError] = useState<string | null>(null);
@@ -80,8 +94,8 @@ export function AiFlashcardGenerateModal({
   const [language, setLanguage] = useState<AiLanguage>("AUTO");
   const [style, setStyle] = useState<AiCardStyle>("QA");
   const [focusTopic, setFocusTopic] = useState("");
-  const [courseId, setCourseId] = useState("");
-  const [courses, setCourses] = useState<MyCourse[]>([]);
+  const [courseId, setCourseId] = useState(defaultCourseId ?? "");
+  const [courses, setCourses] = useState<CourseOption[]>([]);
 
   // Job
   const [generationId, setGenerationId] = useState<number | null>(null);
@@ -90,11 +104,18 @@ export function AiFlashcardGenerateModal({
   const [remainingTokens, setRemainingTokens] = useState<number | null>(null);
 
   // Save
-  const [decks, setDecks] = useState<DeckListItem[]>([]);
-  const [destination, setDestination] = useState<Destination>("new");
-  const [deckId, setDeckId] = useState("");
+  const [decks, setDecks] = useState<DeckOption[]>([]);
+  const [decksLoaded, setDecksLoaded] = useState(false);
+  const [destination, setDestination] = useState<Destination>(
+    defaultDeckId != null ? "existing" : "new",
+  );
+  const [deckId, setDeckId] = useState(defaultDeckId != null ? String(defaultDeckId) : "");
   const [newDeckTitle, setNewDeckTitle] = useState("");
   const [newDeckDescription, setNewDeckDescription] = useState("");
+  const [newDeckCourseId, setNewDeckCourseId] = useState(defaultCourseId ?? "");
+  const [newDeckModuleId, setNewDeckModuleId] = useState("");
+  const [newDeckModules, setNewDeckModules] = useState<CourseModuleResponse[]>([]);
+  const [newDeckIsPublic, setNewDeckIsPublic] = useState(false);
   const [result, setResult] = useState<{
     createdCount: number;
     skippedDuplicateCount: number;
@@ -116,12 +137,16 @@ export function AiFlashcardGenerateModal({
 
   useEffect(() => {
     loadUsage();
-    // Optional course picker: enrolled courses only.
-    studentCourseService
-      .getMyCourses({ status: "ACTIVE", page: 0, size: 100 })
-      .then((res) => setCourses(res.content))
-      .catch(() => setCourses([]));
-  }, [loadUsage]);
+    // Optional course picker: enrolled courses for students, managed courses for course managers.
+    const loadCourses = isManager
+      ? courseService
+          .getCourses({ size: 100, sort: "title,asc" })
+          .then((res) => res.content.map((c) => ({ courseId: c.courseId, title: c.title })))
+      : studentCourseService
+          .getMyCourses({ status: "ACTIVE", page: 0, size: 100 })
+          .then((res) => res.content.map((c) => ({ courseId: c.courseId, title: c.title })));
+    loadCourses.then(setCourses).catch(() => setCourses([]));
+  }, [isManager, loadUsage]);
 
   // ── Polling (API 32)
   useEffect(() => {
@@ -179,15 +204,61 @@ export function AiFlashcardGenerateModal({
 
   // Decks for "Add to an existing deck" — only plain front/back decks.
   useEffect(() => {
-    if (step !== "review" || decks.length) return;
-    studentDeckService
-      .listAllDecks({ scope: "MINE", mode: "FLASHCARD" })
+    if (step !== "review" || decksLoaded) return;
+    let cancelled = false;
+    const loadDecks = isManager
+      ? deckService.getAllDecks().then((list) =>
+          list.map((d) => ({ deckId: d.deckId, title: d.title, cardCount: d.cardCount })),
+        )
+      : studentDeckService
+          .listAllDecks({ scope: "MINE", mode: "FLASHCARD" })
+          .then((list) =>
+            list.map((d) => ({ deckId: d.deckId, title: d.title, cardCount: d.cardCount })),
+          );
+    loadDecks
       .then((list) => {
+        if (cancelled) return;
         setDecks(list);
-        if (list.length && !deckId) setDeckId(String(list[0].deckId));
+        setDecksLoaded(true);
+        if (list.length) {
+          setDeckId((prev) =>
+            prev && list.some((d) => String(d.deckId) === prev) ? prev : String(list[0].deckId),
+          );
+        } else {
+          setDestination("new");
+        }
       })
-      .catch(() => setDecks([]));
-  }, [step, decks.length, deckId]);
+      .catch(() => {
+        if (!cancelled) {
+          setDecks([]);
+          setDecksLoaded(true);
+          setDestination("new");
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [step, decksLoaded, isManager]);
+
+  // Manager only: load modules for the new deck's selected course.
+  useEffect(() => {
+    if (!isManager || !newDeckCourseId) {
+      setNewDeckModules([]);
+      return;
+    }
+    let cancelled = false;
+    courseService
+      .getCourseModules(newDeckCourseId)
+      .then((list) => {
+        if (!cancelled) setNewDeckModules([...list].sort((a, b) => a.orderIndex - b.orderIndex));
+      })
+      .catch(() => {
+        if (!cancelled) setNewDeckModules([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isManager, newDeckCourseId]);
 
   const chooseFile = (candidate?: File) => {
     setFileError(null);
@@ -241,6 +312,9 @@ export function AiFlashcardGenerateModal({
       });
       setGenerationId(accepted.generationId);
       setTimedOut(false);
+      if (isManager && courseId && !newDeckCourseId) {
+        setNewDeckCourseId(courseId);
+      }
       setStep("generating");
     } catch (err) {
       setError(
@@ -281,8 +355,11 @@ export function AiFlashcardGenerateModal({
               newDeck: {
                 title: newDeckTitle.trim(),
                 description: newDeckDescription.trim() || undefined,
-                isPublic: false,
-                courseId: null,
+                isPublic: isManager ? newDeckIsPublic : false,
+                courseId: isManager && newDeckCourseId ? Number(newDeckCourseId) : null,
+                ...(isManager && newDeckCourseId && newDeckModuleId
+                  ? { moduleId: Number(newDeckModuleId) }
+                  : {}),
               },
             }),
         source: "AI",
@@ -445,20 +522,69 @@ export function AiFlashcardGenerateModal({
               ]}
             />
             {destination === "new" ? (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <Input
-                  label="New deck title"
-                  maxLength={255}
-                  value={newDeckTitle}
-                  onChange={(e) => setNewDeckTitle(e.target.value)}
-                  placeholder="e.g. Biology Chapter 1"
-                />
-                <Input
-                  label="Description (optional)"
-                  maxLength={1000}
-                  value={newDeckDescription}
-                  onChange={(e) => setNewDeckDescription(e.target.value)}
-                />
+              <div className="space-y-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <Input
+                    label="New deck title"
+                    maxLength={255}
+                    value={newDeckTitle}
+                    onChange={(e) => setNewDeckTitle(e.target.value)}
+                    placeholder="e.g. Biology Chapter 1"
+                  />
+                  <Input
+                    label="Description (optional)"
+                    maxLength={1000}
+                    value={newDeckDescription}
+                    onChange={(e) => setNewDeckDescription(e.target.value)}
+                  />
+                </div>
+                {isManager && (
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <SearchableSelect
+                      label="Course (optional)"
+                      value={newDeckCourseId}
+                      onChange={(v) => {
+                        setNewDeckCourseId(v);
+                        setNewDeckModuleId("");
+                      }}
+                      options={[
+                        { value: "", label: "No course" },
+                        ...courses.map((c) => ({ value: String(c.courseId), label: c.title })),
+                      ]}
+                      placeholder="No course"
+                      searchPlaceholder="Search courses…"
+                      emptyText="No courses found"
+                    />
+                    <SearchableSelect
+                      label="Module (optional)"
+                      value={newDeckModuleId}
+                      onChange={setNewDeckModuleId}
+                      disabled={!newDeckCourseId}
+                      options={[
+                        {
+                          value: "",
+                          label: newDeckCourseId ? "No module" : "Pick a course first",
+                        },
+                        ...newDeckModules.map((m) => ({
+                          value: String(m.moduleId),
+                          label: m.title,
+                        })),
+                      ]}
+                      placeholder={newDeckCourseId ? "No module" : "Pick a course first"}
+                      searchPlaceholder="Search modules…"
+                      emptyText="No modules found"
+                    />
+                    <Select
+                      label="Visibility"
+                      value={newDeckIsPublic ? "public" : "private"}
+                      onChange={(v) => setNewDeckIsPublic(v === "public")}
+                      options={[
+                        { value: "private", label: "Private" },
+                        { value: "public", label: "Public" },
+                      ]}
+                    />
+                  </div>
+                )}
               </div>
             ) : (
               <Select
