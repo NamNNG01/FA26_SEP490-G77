@@ -38,7 +38,7 @@ export interface AiGenerateRequest {
   language: AiLanguage;
   style: AiCardStyle;
   focusTopic?: string;
-  /** Student: an enrolled course. */
+  /** Student: an enrolled course; Course Manager: a managed course. */
   courseId?: number;
 }
 
@@ -69,7 +69,7 @@ export interface AiGeneration {
 
 /** API 33 */
 export interface AiUsage {
-  billingSource: "SUBSCRIPTION" | "FREE_QUOTA";
+  billingSource: "SUBSCRIPTION" | "FREE_QUOTA" | "GLOBAL_DEFAULT" | "CUSTOM_OVERRIDE";
   planName: string | null;
   tokenLimit: number;
   tokenUsed: number;

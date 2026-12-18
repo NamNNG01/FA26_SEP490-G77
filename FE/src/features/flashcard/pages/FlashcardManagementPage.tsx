@@ -26,6 +26,7 @@ import {
 } from "../components/DeckEditor";
 import { CreateDeckModal } from "../components/CreateDeckModal";
 import { CopyToCourseModal } from "../components/CopyToCourseModal";
+import { AiFlashcardGenerateModal } from "@/features/student/components/flashcards/AiFlashcardGenerateModal";
 import { downloadDecksXlsx, fileSlug, type XlsxDeck } from "@/utils/flashcardXlsx";
 import { getApiErrorMessage } from "@/utils/apiError";
 
@@ -94,6 +95,7 @@ export function FlashcardManagementPage() {
   const [copyTarget, setCopyTarget] = useState<Deck | null>(null);
 
   const [createOpen, setCreateOpen] = useState(false);
+  const [generateOpen, setGenerateOpen] = useState(false);
   const [toDelete, setToDelete] = useState<Deck | null>(null);
   const [deleting, setDeleting] = useState(false);
   /** Export in progress: decks read so far / to read. */
@@ -463,6 +465,13 @@ export function FlashcardManagementPage() {
                 : "Exporting…"
               : "Export (.xlsx)"}
           </Button>
+          <Button
+            variant="outline"
+            icon={<Icon.Zap className="w-4 h-4" />}
+            onClick={() => setGenerateOpen(true)}
+          >
+            Generate with AI
+          </Button>
           <Button icon={<Icon.Plus className="w-4 h-4" />} onClick={() => setCreateOpen(true)}>
             New deck
           </Button>
@@ -660,6 +669,18 @@ export function FlashcardManagementPage() {
             confirmLabel="Delete"
           />
         </>
+      )}
+
+      {generateOpen && (
+        <AiFlashcardGenerateModal
+          mode="manager"
+          defaultCourseId={course === ALL ? undefined : course}
+          onClose={() => setGenerateOpen(false)}
+          onSaved={() => {
+            setActiveTab("course");
+            reload();
+          }}
+        />
       )}
     </div>
   );
