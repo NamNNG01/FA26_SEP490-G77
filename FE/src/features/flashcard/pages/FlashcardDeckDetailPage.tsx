@@ -9,6 +9,7 @@ import { UnsavedChangesModal } from "@/components/common/UnsavedChangesModal";
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
 import { Icon } from "@/assets/icons";
 import { FlashcardImportModal } from "@/features/student/components/flashcards/FlashcardImportModal";
+import { AiFlashcardGenerateModal } from "@/features/student/components/flashcards/AiFlashcardGenerateModal";
 import { ROUTES } from "@/app/routes";
 import { deckService, type Deck, type DeckUpdateRequest } from "@/services/deck.service";
 import {
@@ -74,6 +75,7 @@ export function FlashcardDeckDetailPage() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [generateOpen, setGenerateOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -251,6 +253,15 @@ export function FlashcardDeckDetailPage() {
                 <Button
                   variant="outline"
                   size="sm"
+                  icon={<Icon.Zap className="h-4 w-4" />}
+                  onClick={() => setGenerateOpen(true)}
+                  disabled={dirty || editor.hasInput || saving}
+                >
+                  Generate with AI
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
                   icon={<Icon.Upload className="h-4 w-4" />}
                   onClick={() => setImportOpen(true)}
                   disabled={dirty || editor.hasInput || saving}
@@ -333,6 +344,18 @@ export function FlashcardDeckDetailPage() {
           deckTitle={deck.title}
           onClose={() => setImportOpen(false)}
           onImported={() => {
+            void refreshDeck();
+          }}
+        />
+      )}
+
+      {generateOpen && (
+        <AiFlashcardGenerateModal
+          mode="manager"
+          defaultCourseId={deck.courseId != null ? String(deck.courseId) : undefined}
+          defaultDeckId={deck.deckId}
+          onClose={() => setGenerateOpen(false)}
+          onSaved={() => {
             void refreshDeck();
           }}
         />
