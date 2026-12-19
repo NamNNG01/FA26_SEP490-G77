@@ -6,6 +6,7 @@ import { Icon } from "@/assets/icons";
 import { useManagerDiscussion } from "../hooks/useManagerDiscussion";
 import { DiscussionPostsTab } from "../components/discussion/DiscussionPostsTab";
 import { DiscussionReportsTab } from "../components/discussion/DiscussionReportsTab";
+import { DiscussionDecksTab } from "../components/discussion/DiscussionDecksTab";
 import { DiscussionDetailModal } from "../components/discussion/DiscussionDetailModal";
 import { CreateManagerDiscussionModal } from "../components/discussion/CreateManagerDiscussionModal";
 import { DiscussionActionModals } from "../components/discussion/DiscussionActionModals";
@@ -38,9 +39,9 @@ export function ManagerDiscussionPage() {
       </header>
 
       <Tabs
-        tabs={["Posts", "Reports"]}
+        tabs={["Posts", "Reports", "Community Decks"]}
         active={mod.activeTab}
-        onChange={(value) => mod.setActiveTab(value as "Posts" | "Reports")}
+        onChange={(value) => mod.setActiveTab(value as "Posts" | "Reports" | "Community Decks")}
         variant="underline"
       />
 
@@ -87,7 +88,7 @@ export function ManagerDiscussionPage() {
           onRefresh={mod.triggerReload}
           onOpenDetail={(item) => void mod.openDetail(item)}
         />
-      ) : (
+      ) : mod.activeTab === "Reports" ? (
         <DiscussionReportsTab
           reportStatus={mod.reportStatus}
           onReportStatusChange={(v) => {
@@ -103,6 +104,30 @@ export function ManagerDiscussionPage() {
           onRefresh={mod.triggerReload}
           onMuteAuthor={mod.setMuteTarget}
           onResolveReport={(reportId, action) => void mod.handleResolveReport(reportId, action)}
+        />
+      ) : (
+        <DiscussionDecksTab
+          status={mod.deckStatus}
+          onStatusChange={(v) => {
+            mod.setDeckStatus(v);
+            mod.setDeckPage(0);
+          }}
+          search={mod.deckSearch}
+          onSearchChange={mod.setDeckSearch}
+          decks={mod.decks}
+          total={mod.deckTotal}
+          page={mod.deckPage}
+          onPageChange={mod.setDeckPage}
+          loading={mod.deckLoading}
+          busy={mod.busy}
+          onRefresh={mod.triggerReload}
+          hideTarget={mod.hideDeckTarget}
+          hideReason={mod.hideDeckReason}
+          onOpenHide={mod.setHideDeckTarget}
+          onCloseHide={() => mod.setHideDeckTarget(null)}
+          onHideReasonChange={mod.setHideDeckReason}
+          onConfirmHide={mod.handleHideCommunityDeck}
+          onMuteOwner={mod.setMuteTarget}
         />
       )}
 

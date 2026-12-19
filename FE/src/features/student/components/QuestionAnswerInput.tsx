@@ -1049,7 +1049,20 @@ function DiagramEssayInput({ question, value, onChange, roomy, readOnly }: Input
 function TextInput({ question, value, onChange, roomy, fill }: InputProps) {
   const text = value?.text ?? "";
   const limit = question.answerSpace?.maxLength ?? DEFAULT_TEXT_LIMIT;
+  const minWords = question.answerSpace?.minWords ?? null;
+  const maxWords = question.answerSpace?.maxWords ?? null;
   const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+  const wordLimitHint =
+    minWords != null && maxWords != null
+      ? ` (limit: ${minWords}–${maxWords} words)`
+      : minWords != null
+        ? ` (min: ${minWords} words)`
+        : maxWords != null
+          ? ` (max: ${maxWords} words)`
+          : "";
+  const wordLimitOutOfRange =
+    (minWords != null && words > 0 && words < minWords) ||
+    (maxWords != null && words > maxWords);
   // fill: on md+ the box takes the free height (never under 12rem); stacked on a phone it keeps a fixed size.
   const size = fill
     ? "min-h-[40vh] resize-y md:min-h-[12rem] md:flex-1 md:resize-none"
@@ -1067,8 +1080,11 @@ function TextInput({ question, value, onChange, roomy, fill }: InputProps) {
           question.questionType === "CODE" ? "font-mono text-sm" : "text-base"
         }`}
       />
-      <p className="text-xs text-content-subtle text-right">
-        {words} words · {text.length.toLocaleString()} / {limit.toLocaleString()} characters
+      <p
+        className={`text-xs text-right ${wordLimitOutOfRange ? "text-danger" : "text-content-subtle"}`}
+      >
+        {words} words{wordLimitHint} · {text.length.toLocaleString()} / {limit.toLocaleString()}{" "}
+        characters
       </p>
     </div>
   );

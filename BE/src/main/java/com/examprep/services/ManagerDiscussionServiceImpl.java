@@ -76,7 +76,7 @@ public class ManagerDiscussionServiceImpl implements ManagerDiscussionService {
                 .title(d.getTitle())
                 .excerpt(excerpt)
                 .tag(d.getTag())
-                .author(DiscussionItemDto.AuthorDto.of(author, Boolean.TRUE.equals(d.getIsAnonymous())))
+                .author(DiscussionItemDto.AuthorDto.ofForAdmin(author, Boolean.TRUE.equals(d.getIsAnonymous())))
                 .upvoteCount(d.getUpvoteCount() != null ? d.getUpvoteCount() : 0)
                 .commentCount(d.getCommentCount() != null ? d.getCommentCount() : 0)
                 .isPinned(Boolean.TRUE.equals(d.getIsPinned()))
@@ -101,7 +101,7 @@ public class ManagerDiscussionServiceImpl implements ManagerDiscussionService {
         List<DiscussionDetailDto.CommentDto> commentDtos = comments.stream().map(c -> new DiscussionDetailDto.CommentDto(
                 c.getCommentId(),
                 c.getContent(),
-                DiscussionItemDto.AuthorDto.of(c.getUser(), Boolean.TRUE.equals(c.getIsAnonymous())),
+                DiscussionItemDto.AuthorDto.ofForAdmin(c.getUser(), Boolean.TRUE.equals(c.getIsAnonymous())),
                 Boolean.TRUE.equals(c.getIsAnonymous()),
                 c.getImageUrl(),
                 c.getStatus(),
@@ -116,7 +116,7 @@ public class ManagerDiscussionServiceImpl implements ManagerDiscussionService {
                 .title(d.getTitle())
                 .content(d.getContent())
                 .tag(d.getTag())
-                .author(DiscussionItemDto.AuthorDto.of(author, Boolean.TRUE.equals(d.getIsAnonymous())))
+                .author(DiscussionItemDto.AuthorDto.ofForAdmin(author, Boolean.TRUE.equals(d.getIsAnonymous())))
                 .upvoteCount(d.getUpvoteCount() != null ? d.getUpvoteCount() : 0)
                 .commentCount(d.getCommentCount() != null ? d.getCommentCount() : 0)
                 .isPinned(Boolean.TRUE.equals(d.getIsPinned()))
@@ -549,6 +549,9 @@ public class ManagerDiscussionServiceImpl implements ManagerDiscussionService {
         validateAdmin(adminId);
         User target = userRepository.findById(targetUserId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        if (target.getUserId().equals(adminId) || User.ROLE_ADMIN.equals(target.getRoleName())) {
+            throw new BadRequestException("Cannot mute an admin account.");
+        }
 
         Instant mutedUntil = Instant.now().plus(request.getDays(), ChronoUnit.DAYS);
         target.setCommunityMutedUntil(mutedUntil);

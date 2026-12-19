@@ -11,6 +11,24 @@ import type {
 export type ManagerDiscussionStatus = "PENDING" | "APPROVED" | "REJECTED" | "ALL";
 export type ManagerPostStatus = "OPEN" | "CLOSED" | "HIDDEN" | "ALL";
 export type AdminReportStatus = "PENDING" | "RESOLVED" | "DISMISSED" | "ALL";
+export type AdminCommunityDeckStatus = "PUBLIC" | "HIDDEN" | "ALL";
+
+export interface CommunityDeckModerationItem {
+  deckId: number;
+  title: string;
+  description: string | null;
+  mode: string;
+  visibility: string;
+  reviewStatus: string;
+  reviewNote: string | null;
+  cardCount: number;
+  ownerId: number;
+  ownerName: string;
+  courseId: number | null;
+  courseTitle: string | null;
+  submittedAt: string | null;
+  updatedAt: string | null;
+}
 
 export interface ModerationSummary {
   pendingDiscussionsCount: number;
@@ -171,5 +189,22 @@ export const managerDiscussionService = {
   },
   async unmuteUser(targetUserId: number) {
     await api.post<ApiResponse<null>>(`/admin/discussions/users/${targetUserId}/unmute`);
+  },
+  async listCommunityDecks(
+    params: { status?: AdminCommunityDeckStatus; search?: string; page?: number; size?: number } = {},
+  ) {
+    const qs = query(params);
+    const res = await api.get<ApiResponse<StudentPage<CommunityDeckModerationItem>>>(
+      `/admin/community-decks${qs ? `?${qs}` : ""}`,
+    );
+    return res.data;
+  },
+  async hideCommunityDeck(deckId: number, reason: string) {
+    const res = await api.request<ApiResponse<CommunityDeckModerationItem>>({
+      method: "patch",
+      url: `/admin/community-decks/${deckId}/hide`,
+      data: { reason },
+    });
+    return res.data;
   },
 };

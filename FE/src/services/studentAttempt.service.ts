@@ -68,7 +68,11 @@ export interface AttemptQuestion {
   options: AttemptOption[] | null;
   matching: { lefts: string[]; rights: string[] } | null;
   maxPoints: number | null;
-  answerSpace: { maxLength: number | null } | null;
+  answerSpace: {
+    maxLength: number | null;
+    minWords?: number | null;
+    maxWords?: number | null;
+  } | null;
   /**
    * Practice attempts only (PRACTICE, PRACTICE_EXAM, SMART_PRACTICE, MATERIAL_QUIZ), auto-graded types only: the answer,
    * revealed as soon as the student answers. Never sent for an exam.

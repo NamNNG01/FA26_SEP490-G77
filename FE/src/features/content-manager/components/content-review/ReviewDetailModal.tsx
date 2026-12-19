@@ -345,7 +345,7 @@ export function ReviewDetailModal({
           )}
 
           {confirmingApproval && (
-            <section className="rounded-lg border border-brand-200 bg-brand-50 p-4">
+            <section className="rounded-lg border border-brand-500/30 bg-surface-muted p-4">
               <label className="grid gap-2 text-sm font-medium text-content">
                 Approval note <span className="font-normal text-content-secondary">Optional</span>
                 <textarea
@@ -356,7 +356,7 @@ export function ReviewDetailModal({
                     e.key === "Enter" && (e.ctrlKey || e.metaKey) && onReview("approve")
                   }
                   rows={3}
-                  className="rounded-lg border border-line bg-white p-3 text-content"
+                  className="rounded-lg border border-line bg-surface p-3 text-sm font-normal text-content placeholder:text-content-subtle focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20"
                   placeholder="Add a note for the contributor (optional)"
                 />
               </label>
@@ -367,8 +367,8 @@ export function ReviewDetailModal({
           )}
 
           {rejecting && (
-            <section className="rounded-lg border border-red-200 bg-red-50 p-4">
-              <label className="grid gap-2 text-sm font-medium text-red-900">
+            <section className="rounded-lg border border-danger/30 bg-surface-muted p-4">
+              <label className="grid gap-2 text-sm font-medium text-danger">
                 Reason for rejection
                 <textarea
                   autoFocus
@@ -382,7 +382,7 @@ export function ReviewDetailModal({
                     onReview("reject")
                   }
                   rows={4}
-                  className="rounded-lg border border-line bg-white p-3 text-content"
+                  className="rounded-lg border border-line bg-surface p-3 text-sm font-normal text-content placeholder:text-content-subtle focus:border-danger focus:outline-none focus:ring-2 focus:ring-danger/20"
                   placeholder="Explain why this submission is being rejected"
                 />
               </label>
@@ -396,7 +396,7 @@ export function ReviewDetailModal({
                     key={template}
                     type="button"
                     onClick={() => onReasonChange(template)}
-                    className="rounded-full border border-red-200 bg-white px-2.5 py-1 text-xs text-red-900 hover:bg-red-100"
+                    className="rounded-full border border-line bg-surface px-2.5 py-1 text-xs text-content hover:border-danger"
                   >
                     {template}
                   </button>

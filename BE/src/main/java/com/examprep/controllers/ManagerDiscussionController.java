@@ -6,7 +6,10 @@ import com.examprep.dto.discussion.DiscussionManagerDtos;
 import com.examprep.dto.student.DiscussionDetailDto;
 import com.examprep.dto.student.DiscussionItemDto;
 import com.examprep.security.UserPrincipal;
+import com.examprep.services.CommunityHelper;
 import com.examprep.services.ManagerDiscussionService;
+import com.examprep.services.student.StudentDeckService;
+import com.examprep.repositories.UserRepository;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -26,6 +29,9 @@ import java.util.Map;
 public class ManagerDiscussionController {
 
     private final ManagerDiscussionService managerDiscussionService;
+    private final StudentDeckService studentDeckService;
+    private final CommunityHelper communityHelper;
+    private final UserRepository userRepository;
 
     @PostMapping("/discussions")
     @Operation(summary = "MD-01: Manager creates discussion / announcement",
@@ -220,5 +226,42 @@ public class ManagerDiscussionController {
     ) {
         managerDiscussionService.unmuteUser(targetUserId, user.getId());
         return ResponseEntity.ok(ApiResponse.success(null, "User unmuted"));
+    }
+
+    @GetMapping("/community-decks")
+    @Operation(summary = "AD-17: Admin lists community flashcard decks for moderation")
+    public ResponseEntity<ApiResponse<PageResponse<DiscussionManagerDtos.CommunityDeckItemDto>>> listCommunityDecks(
+            @RequestParam(required = false, defaultValue = "PUBLIC") String status,
+            @RequestParam(required = false) String search,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @AuthenticationPrincipal UserPrincipal user
+    ) {
+        PageResponse<DiscussionManagerDtos.CommunityDeckItemDto> res =
+                studentDeckService.listAdminCommunityDecks(user.getId(), status, search, page, size);
+        return ResponseEntity.ok(ApiResponse.success(res));
+    }
+
+    @PatchMapping("/community-decks/{deckId}/hide")
+    @Operation(summary = "AD-18: Admin hides a violating community flashcard deck")
+    public ResponseEntity<ApiResponse<DiscussionManagerDtos.CommunityDeckItemDto>> hideCommunityDeck(
+            @PathVariable Long deckId,
+            @Valid @RequestBody DiscussionManagerDtos.HideCommunityDeckRequest request,
+            @AuthenticationPrincipal UserPrincipal user
+    ) {
+        DiscussionManagerDtos.CommunityDeckItemDto dto =
+                studentDeckService.moderateHideDeck(deckId, request.getReason(), user.getId());
+        if (dto.getOwnerId() != null) {
+            userRepository.findById(dto.getOwnerId()).ifPresent(owner ->
+                    communityHelper.sendNotification(
+                            owner,
+                            "Community flashcard deck hidden",
+                            "Your flashcard deck \"" + dto.getTitle() + "\" was hidden from Community by an administrator. Reason: " + request.getReason().trim(),
+                            "COMMUNITY_DECK_HIDDEN",
+                            deckId
+                    )
+            );
+        }
+        return ResponseEntity.ok(ApiResponse.success(dto, "Community deck hidden"));
     }
 }

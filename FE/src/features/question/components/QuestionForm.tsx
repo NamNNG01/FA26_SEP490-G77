@@ -15,6 +15,7 @@ import {
   nextBlankIndex,
   optionLabel,
   rubricTotal,
+  wordLimitError,
   ESSAY_RUBRIC_REQUIRED,
   validateDraft,
   type EditableQuestionType,
@@ -491,8 +492,12 @@ export function AnswerSection({
       if (mode === "answer")
         return <DiagramAnswer q={q} set={set} error={error} readOnly={readOnly} />;
       // One answers error for both parts — show it under the part it is about.
+      const wlError = q.type === "DIAGRAM_ESSAY" ? wordLimitError(q.minWords, q.maxWords) : undefined;
       const rubricError =
-        error && (error === rubricTotal(q.rubric).error || error === ESSAY_RUBRIC_REQUIRED)
+        error &&
+        (error === rubricTotal(q.rubric).error ||
+          error === ESSAY_RUBRIC_REQUIRED ||
+          (wlError && error === wlError))
           ? error
           : undefined;
       return (
@@ -503,19 +508,39 @@ export function AnswerSection({
             error={rubricError ? undefined : error}
             readOnly={readOnly}
           />
-          <RubricAnswers q={q} set={set} error={rubricError} readOnly={readOnly} />
+          {q.type === "DIAGRAM_ESSAY" && (
+            <WordLimitsFields q={q} set={set} error={wlError && error === wlError ? error : undefined} readOnly={readOnly} />
+          )}
+          <RubricAnswers
+            q={q}
+            set={set}
+            error={wlError && error === wlError ? undefined : rubricError}
+            readOnly={readOnly}
+          />
         </div>
       );
     }
-    case "ESSAY":
-      return mode === "answer" ? (
-        <p className="text-sm text-content-secondary">
-          This question is graded by a rubric. Choose “Rubric Corrected” to edit its scoring
-          criteria.
-        </p>
-      ) : (
-        <RubricAnswers q={q} set={set} error={error} readOnly={readOnly} />
+    case "ESSAY": {
+      if (mode === "answer") {
+        return (
+          <div className="space-y-4">
+            <WordLimitsFields q={q} set={set} error={wordLimitError(q.minWords, q.maxWords) && error === wordLimitError(q.minWords, q.maxWords) ? error : undefined} readOnly={readOnly} />
+            <p className="text-sm text-content-secondary">
+              This question is graded by a rubric. Choose “Rubric Corrected” to edit its scoring
+              criteria.
+            </p>
+          </div>
+        );
+      }
+      const wlError = wordLimitError(q.minWords, q.maxWords);
+      const isWlError = Boolean(wlError && error === wlError);
+      return (
+        <div className="space-y-4">
+          <WordLimitsFields q={q} set={set} error={isWlError ? error : undefined} readOnly={readOnly} />
+          <RubricAnswers q={q} set={set} error={isWlError ? undefined : error} readOnly={readOnly} />
+        </div>
       );
+    }
     case "CODE":
       return <CodeAnswer q={q} set={set} error={error} readOnly={readOnly} />;
   }
@@ -525,6 +550,55 @@ const MAX_CRITERIA = 20;
 /** Name · weight on one line; descriptors spans its own line below. */
 const CRITERION_GRID = "grid-cols-[minmax(0,1fr)_5.5rem]";
 const CRITERION_LABEL = "block mb-1 text-xs font-medium text-content-subtle";
+
+function WordLimitsFields({
+  q,
+  set,
+  error,
+  readOnly = false,
+}: {
+  q: QuestionDraft;
+  set: (patch: Partial<QuestionDraft>) => void;
+  error?: string;
+  readOnly?: boolean;
+}) {
+  return (
+    <div>
+      <SectionHeader label="Word Limits (Optional)" />
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <label className="block min-w-0">
+          <span className={CRITERION_LABEL}>Min Words</span>
+          <input
+            type="number"
+            min={1}
+            step={1}
+            inputMode="numeric"
+            value={q.minWords}
+            readOnly={readOnly}
+            onChange={(e) => set({ minWords: e.target.value })}
+            placeholder="e.g. 10"
+            className={inputCls(Boolean(error))}
+          />
+        </label>
+        <label className="block min-w-0">
+          <span className={CRITERION_LABEL}>Max Words</span>
+          <input
+            type="number"
+            min={1}
+            step={1}
+            inputMode="numeric"
+            value={q.maxWords}
+            readOnly={readOnly}
+            onChange={(e) => set({ maxWords: e.target.value })}
+            placeholder="e.g. 500"
+            className={inputCls(Boolean(error))}
+          />
+        </label>
+      </div>
+      {error && <p className="text-xs text-danger mt-1.5">{error}</p>}
+    </div>
+  );
+}
 
 function RubricAnswers({
   q,

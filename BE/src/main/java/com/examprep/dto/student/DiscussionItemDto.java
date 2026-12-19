@@ -79,6 +79,24 @@ public class DiscussionItemDto {
                     anonymous ? null : user.getAvatarUrl(),
                     anonymous ? null : user.getRoleName());
         }
+
+        /**
+         * Admin-only moderation view: preserves the real userId and name even when the
+         * student posted anonymously so admins always see and mute the exact author.
+         */
+        public static AuthorDto ofForAdmin(User user, boolean anonymous) {
+            if (user == null) {
+                return new AuthorDto(null, ANONYMOUS_DISPLAY_NAME, null, null);
+            }
+            String displayName = anonymous
+                    ? user.getFullName() + " (Anonymous)"
+                    : user.getFullName();
+            return new AuthorDto(
+                    user.getUserId(),
+                    displayName,
+                    user.getAvatarUrl(),
+                    user.getRoleName());
+        }
     }
 
 }

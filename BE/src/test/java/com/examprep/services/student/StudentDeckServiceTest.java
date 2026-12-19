@@ -317,4 +317,40 @@ class StudentDeckServiceTest {
         assertThrows(com.examprep.exceptions.BaseException.class, () -> service.addCard(
                 100L, 1L, new StudentDeckDtos.CardWrite("Front only", "   ", null, null, null, null)));
     }
+
+    @Test
+    @DisplayName("[Normal/Abnormal] moderateHideDeck - hides community deck, revokes peer access, and blocks re-publish (ST-BF07-07)")
+    void moderateHideDeck_shouldHideRevokePeerAccessAndBlockRepublish() {
+        User admin = User.builder().userId(1L).fullName("Admin").roleName(User.ROLE_ADMIN).build();
+        User owner = User.builder().userId(100L).fullName("Student 1").roleName(User.ROLE_STUDENT).build();
+        Deck deck = Deck.builder()
+                .deckId(7L)
+                .user(owner)
+                .title("[ST3] Community Deck")
+                .mode("FLASHCARD")
+                .isPublic(true)
+                .visibility(Deck.VISIBILITY_PUBLIC)
+                .reviewStatus("APPROVED")
+                .build();
+
+        when(userRepository.findById(1L)).thenReturn(Optional.of(admin));
+        when(deckRepository.findForUpdate(7L)).thenReturn(Optional.of(deck));
+        when(cardRepository.countByDeckDeckId(7L)).thenReturn(1L);
+
+        var hidden = service.moderateHideDeck(7L, "Inappropriate content", 1L);
+        assertEquals(Deck.VISIBILITY_PRIVATE, hidden.getVisibility());
+        assertEquals("REJECTED", hidden.getReviewStatus());
+        assertEquals("Inappropriate content", hidden.getReviewNote());
+        assertFalse(Boolean.TRUE.equals(deck.getIsPublic()));
+
+        // Peer access via direct link is revoked
+        when(deckRepository.findDetail(7L)).thenReturn(Optional.of(deck));
+        assertThrows(com.examprep.exceptions.ForbiddenException.class, () -> service.readableDeck(200L, 7L));
+
+        // Owner cannot re-publish moderated deck
+        com.examprep.exceptions.BaseException ex = assertThrows(
+                com.examprep.exceptions.BaseException.class,
+                () -> service.requestPublish(100L, 7L));
+        assertTrue(ex.getMessage().toLowerCase().contains("hidden"));
+    }
 }

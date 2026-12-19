@@ -14,6 +14,7 @@ function ManagerReply({
   busy,
   hiding,
   reason,
+  onMuteAuthor,
   onStartHide,
   onCancelHide,
   onReasonChange,
@@ -25,6 +26,7 @@ function ManagerReply({
   busy: boolean;
   hiding: boolean;
   reason: string;
+  onMuteAuthor: () => void;
   onStartHide: () => void;
   onCancelHide: () => void;
   onReasonChange: (reason: string) => void;
@@ -100,6 +102,11 @@ function ManagerReply({
         )}
       </div>
       <div className="flex shrink-0 gap-2">
+        {comment.author?.userId && comment.author.role !== "ADMIN" && (
+          <Button size="sm" variant="outline" disabled={busy} onClick={onMuteAuthor}>
+            Mute
+          </Button>
+        )}
         {!hiding && (
           <Button
             size="sm"
@@ -133,7 +140,7 @@ interface DiscussionDetailModalProps {
   hidingCommentId: number | null;
   moderationReason: string;
   onClose: () => void;
-  onMuteUser: (target: { userId: number; displayName: string }) => void;
+  onMuteUser: (target: { userId: number; displayName: string; context?: string }) => void;
   onTogglePin: () => void;
   onStartReject: () => void;
   onCancelReject: () => void;
@@ -190,18 +197,19 @@ export function DiscussionDetailModal({
             <Button variant="outline" onClick={onClose} disabled={busy}>
               Close
             </Button>
-            {detail.author?.userId && (
+            {detail.author?.userId && !detail.isAuthor && detail.author.role !== "ADMIN" && (
               <Button
                 variant="outline"
                 onClick={() =>
                   onMuteUser({
                     userId: detail.author.userId,
                     displayName: detail.author.displayName,
+                    context: `Post author of "${detail.title}"`,
                   })
                 }
                 disabled={busy}
               >
-                Mute user
+                Mute post author
               </Button>
             )}
             {detail.approvalStatus === "APPROVED" && detail.status !== "HIDDEN" && (
@@ -364,6 +372,15 @@ export function DiscussionDetailModal({
                     busy={busy}
                     hiding={hidingCommentId === comment.commentId}
                     reason={moderationReason}
+                    onMuteAuthor={() => {
+                      if (comment.author?.userId) {
+                        onMuteUser({
+                          userId: comment.author.userId,
+                          displayName: comment.author.displayName,
+                          context: `Comment author on "${detail.title}"`,
+                        });
+                      }
+                    }}
                     onStartHide={() => onStartHideComment(comment.commentId)}
                     onCancelHide={onCancelHideComment}
                     onReasonChange={onModerationReasonChange}
