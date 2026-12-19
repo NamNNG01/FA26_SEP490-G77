@@ -14,7 +14,7 @@ interface DiscussionActionModalsProps {
   onCloseBulkReject: () => void;
   onBulkRejectReasonChange: (v: string) => void;
   onConfirmBulkReject: () => void;
-  muteTarget: { userId: number; displayName: string } | null;
+  muteTarget: { userId: number; displayName: string; context?: string } | null;
   muteDays: string;
   muteReason: string;
   onCloseMute: () => void;
@@ -122,6 +122,16 @@ export function DiscussionActionModals({
         }
       >
         <form id="mute-user-form" onSubmit={onSubmitMute} className="space-y-4">
+          {muteTarget && (
+            <div className="rounded-lg border border-line bg-surface-muted p-3 text-sm text-content-secondary">
+              Muting{" "}
+              <strong className="font-semibold text-content">{muteTarget.displayName}</strong>{" "}
+              <span className="text-xs text-content-subtle">(User #{muteTarget.userId})</span>
+              {muteTarget.context && (
+                <p className="mt-1 text-xs text-content-subtle">{muteTarget.context}</p>
+              )}
+            </div>
+          )}
           <Select
             label="Duration"
             value={muteDays}

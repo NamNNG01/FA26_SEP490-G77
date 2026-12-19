@@ -17,7 +17,7 @@ interface DiscussionReportsTabProps {
   loading: boolean;
   busy: boolean;
   onRefresh: () => void;
-  onMuteAuthor: (target: { userId: number; displayName: string }) => void;
+  onMuteAuthor: (target: { userId: number; displayName: string; context?: string }) => void;
   onResolveReport: (reportId: number, action: "HIDE_AND_RESOLVE" | "DISMISS") => void;
 }
 
@@ -80,8 +80,15 @@ export function DiscussionReportsTab({
                   </Badge>
                   <Badge variant="info">{r.targetType}</Badge>
                   <span className="text-xs text-content-subtle">
-                    Reported by {r.reporterName} · {dateLabel(r.createdAt)}
+                    Reported by <strong className="font-medium text-content">{r.reporterName}</strong> ·{" "}
+                    {dateLabel(r.createdAt)}
                   </span>
+                  {r.targetAuthorName && (
+                    <span className="text-xs text-content-subtle">
+                      · {r.targetType === "COMMENT" ? "Comment author" : "Post author"}:{" "}
+                      <strong className="font-medium text-content">{r.targetAuthorName}</strong>
+                    </span>
+                  )}
                 </div>
                 {r.status === "PENDING" && (
                   <div className="flex flex-wrap gap-2">
@@ -93,10 +100,14 @@ export function DiscussionReportsTab({
                           onMuteAuthor({
                             userId: r.targetAuthorId!,
                             displayName: r.targetAuthorName || "User",
+                            context:
+                              r.targetType === "COMMENT"
+                                ? `Comment author on "${r.discussionTitle}"`
+                                : `Post author of "${r.discussionTitle}"`,
                           })
                         }
                       >
-                        Mute author
+                        Mute {r.targetType === "COMMENT" ? "commenter" : "post author"}
                       </Button>
                     )}
                     <Button

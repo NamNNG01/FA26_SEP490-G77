@@ -1,6 +1,7 @@
 package com.examprep.services.student;
 
 import com.examprep.dto.IdCount;
+import com.examprep.dto.discussion.DiscussionManagerDtos;
 import com.examprep.dto.student.StudentDeckDtos;
 import com.examprep.dto.PageResponse;
 import com.examprep.dto.ResponseCode;
@@ -40,6 +41,7 @@ public class StudentDeckService {
     public static final Set<String> CODE_LANGUAGES = Set.of("JAVA", "PYTHON", "C", "CPP");
     private static final String REVIEW_PENDING = "PENDING_REVIEW";
     private static final String REVIEW_APPROVED = "APPROVED";
+    private static final String REVIEW_REJECTED = "REJECTED";
 
     private final DeckRepository decks;
     private final FlashcardRepository cards;
@@ -266,6 +268,10 @@ public class StudentDeckService {
 
     public PublishRequestView requestPublish(Long userId, Long deckId) {
         Deck deck = ownedDeck(userId, deckId);
+        if (REVIEW_REJECTED.equals(deck.getReviewStatus())) {
+            throw coded(ResponseCode.FORBIDDEN, "MODERATION_BLOCKED",
+                    "This deck was hidden by an administrator and cannot be re-published.");
+        }
         if (Deck.VISIBILITY_PUBLIC.equals(deck.getVisibility())) {
             throw coded(ResponseCode.CONFLICT, "ALREADY_PUBLIC", "The deck is already public.");
         }
@@ -279,6 +285,84 @@ public class StudentDeckService {
         deck.setSubmittedAt(Instant.now());
         decks.flush();
         return new PublishRequestView(deck.getDeckId(), deck.getVisibility(), deck.getReviewStatus(), deck.getSubmittedAt());
+    }
+
+    // ------------------------------------------------------------------ Admin Community Deck Moderation
+
+    @Transactional(readOnly = true)
+    public PageResponse<DiscussionManagerDtos.CommunityDeckItemDto> listAdminCommunityDecks(
+            Long adminId, String status, String search, int page, int size) {
+        requireAdmin(adminId);
+        if (page < 0 || size < 1 || size > 100 || (long) page * size > Integer.MAX_VALUE) {
+            throw new BadRequestException("Page must be nonnegative and size must be 1-100.");
+        }
+        String normalizedStatus = (status == null || status.isBlank()) ? "PUBLIC" : status.strip().toUpperCase(Locale.ROOT);
+        if (!Set.of("PUBLIC", "HIDDEN", "ALL").contains(normalizedStatus)) {
+            throw new BadRequestException("status must be PUBLIC, HIDDEN, or ALL.");
+        }
+        String text = search == null ? "" : search.strip().toLowerCase(Locale.ROOT);
+        String pattern = "%" + text.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
+        Page<Deck> result = decks.findAdminCommunityDecks(normalizedStatus, pattern, PageRequest.of(page, size));
+        List<Long> ids = result.getContent().stream().map(Deck::getDeckId).toList();
+        if (ids.isEmpty()) return PageResponse.of(result, List.of());
+        Map<Long, Long> cardCounts = byDeck(cards.countByDecks(ids));
+        return PageResponse.of(result, result.getContent().stream()
+                .map(d -> toCommunityDeckItem(d, cardCounts.getOrDefault(d.getDeckId(), 0L)))
+                .toList());
+    }
+
+    /** Admin hides a violating community deck, revoking peer access and blocking owner re-publishing. */
+    public DiscussionManagerDtos.CommunityDeckItemDto moderateHideDeck(Long deckId, String reason, Long adminId) {
+        requireAdmin(adminId);
+        if (reason == null || reason.isBlank()) {
+            throw new BadRequestException("Moderation reason is required.");
+        }
+        Deck deck = decks.findForUpdate(deckId)
+                .orElseThrow(() -> new ResourceNotFoundException("Deck not found."));
+        if (!User.ROLE_STUDENT.equals(deck.getUser().getRoleName())) {
+            throw new BadRequestException("Only student community decks can be moderated here.");
+        }
+        if (REVIEW_REJECTED.equals(deck.getReviewStatus()) && Deck.VISIBILITY_PRIVATE.equals(deck.getVisibility())) {
+            throw new ResourceConflictException("This deck is already hidden by moderation.");
+        }
+        deck.setIsPublic(false);
+        deck.setVisibility(Deck.VISIBILITY_PRIVATE);
+        deck.setReviewStatus(REVIEW_REJECTED);
+        deck.setReviewNote(reason.trim());
+        deck.setSubmittedAt(null);
+        decks.flush();
+        long count = cards.countByDeckDeckId(deckId);
+        return toCommunityDeckItem(deck, count);
+    }
+
+    private void requireAdmin(Long adminId) {
+        if (adminId == null) {
+            throw new ForbiddenException("Authentication required");
+        }
+        User user = users.findById(adminId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        if (!User.ROLE_ADMIN.equals(user.getRoleName())) {
+            throw new ForbiddenException("Admin access required");
+        }
+    }
+
+    private static DiscussionManagerDtos.CommunityDeckItemDto toCommunityDeckItem(Deck d, long cardCount) {
+        return DiscussionManagerDtos.CommunityDeckItemDto.builder()
+                .deckId(d.getDeckId())
+                .title(d.getTitle())
+                .description(d.getDescription())
+                .mode(d.getMode())
+                .visibility(d.getVisibility())
+                .reviewStatus(d.getReviewStatus())
+                .reviewNote(d.getReviewNote())
+                .cardCount(cardCount)
+                .ownerId(d.getUser().getUserId())
+                .ownerName(d.getUser().getFullName())
+                .courseId(d.getCourse() == null ? null : d.getCourse().getCourseId())
+                .courseTitle(d.getCourse() == null ? null : d.getCourse().getTitle())
+                .submittedAt(d.getSubmittedAt())
+                .updatedAt(d.getUpdatedAt())
+                .build();
     }
 
     // ------------------------------------------------------------------ FC-15
@@ -456,7 +540,10 @@ public class StudentDeckService {
         Deck deck = decks.findDetail(deckId).orElseThrow(() -> new ResourceNotFoundException("Deck not found."));
         boolean studentDeck = User.ROLE_STUDENT.equals(deck.getUser().getRoleName());
         // Only a student's approved deck (FC-10) is public to all; V42 also marked old manager course decks PUBLIC.
-        if (deck.getUser().getUserId().equals(userId) || (studentDeck && Deck.VISIBILITY_PUBLIC.equals(deck.getVisibility()))) return deck;
+        if (deck.getUser().getUserId().equals(userId)
+                || (studentDeck && Deck.VISIBILITY_PUBLIC.equals(deck.getVisibility()) && REVIEW_APPROVED.equals(deck.getReviewStatus()))) {
+            return deck;
+        }
         boolean courseDeck = deck.getCourse() != null && !studentDeck;
         if (courseDeck && enrollments.existsByCourse_CourseIdAndUser_UserIdAndStatus(
                 deck.getCourse().getCourseId(), userId, Enrollment.STATUS_ACTIVE)) return deck;

@@ -118,6 +118,9 @@ export const RUBRIC_TYPES: EditableQuestionType[] = ["ESSAY", "DIAGRAM", "DIAGRA
 /** Types whose model answer is a draw.io diagram (questionMetadata.drawioXml, required by QuestionValidator). */
 export const hasModelDiagram = (type: string) => type === "DIAGRAM" || type === "DIAGRAM_ESSAY";
 
+/** Types that support optional essay word limits in questionMetadata (minWords / maxWords). */
+export const hasWordLimits = (type: string) => type === "ESSAY" || type === "DIAGRAM_ESSAY";
+
 /** QuestionValidator limits. */
 export const MAX_CONTENT_LENGTH = 10000;
 export const MAX_SKILL_TAG_LENGTH = 100;
@@ -224,6 +227,9 @@ export interface QuestionDraft {
   /** ESSAY / DIAGRAM grading rubric; empty = no rubric. */
   rubric: RubricCriterionDraft[];
   rubricNotes: string;
+  /** ESSAY / DIAGRAM_ESSAY optional word limits (questionMetadata.minWords / maxWords). */
+  minWords: string;
+  maxWords: string;
   /** CODE — graded only by its test cases: all pass = full points. */
   code: CodeDraft;
   /** Drafted by AI-03 and accepted into the form. */
@@ -335,6 +341,8 @@ export function emptyDraft(): QuestionDraft {
     diagramSvg: "",
     rubric: [],
     rubricNotes: "",
+    minWords: "",
+    maxWords: "",
     code: emptyCode(),
   };
 }
@@ -507,12 +515,16 @@ export function validateDraft(q: QuestionDraft): QuestionErrors {
       // Like an essay, the written part can't be graded without criteria.
       else if (q.type === "DIAGRAM_ESSAY" && q.rubric.length === 0)
         errors.answers = ESSAY_RUBRIC_REQUIRED;
+      else if (q.type === "DIAGRAM_ESSAY" && wordLimitError(q.minWords, q.maxWords))
+        errors.answers = wordLimitError(q.minWords, q.maxWords);
       else if (error) errors.answers = error;
       break;
     }
     case "ESSAY": {
       const { error } = rubricTotal(q.rubric);
+      const wlError = wordLimitError(q.minWords, q.maxWords);
       if (q.rubric.length === 0) errors.answers = ESSAY_RUBRIC_REQUIRED;
+      else if (wlError) errors.answers = wlError;
       else if (error) errors.answers = error;
       break;
     }
@@ -560,6 +572,27 @@ export function codeError(c: CodeDraft | undefined): string | undefined {
     return "Keep at least one test case public — students see the first one as the sample.";
   if (!c.testCases.some((t) => t.hidden))
     return "Add at least one hidden test case — submissions are judged on it too.";
+  return undefined;
+}
+
+/** Optional positive integer word limits for ESSAY / DIAGRAM_ESSAY. */
+export function wordLimitError(minWords: string, maxWords: string): string | undefined {
+  const minTrim = minWords.trim();
+  const maxTrim = maxWords.trim();
+  let minVal: number | null = null;
+  let maxVal: number | null = null;
+  if (minTrim !== "") {
+    minVal = Number(minTrim);
+    if (!Number.isInteger(minVal) || minVal < 1)
+      return "Minimum words must be a positive whole number.";
+  }
+  if (maxTrim !== "") {
+    maxVal = Number(maxTrim);
+    if (!Number.isInteger(maxVal) || maxVal < 1)
+      return "Maximum words must be a positive whole number.";
+  }
+  if (minVal != null && maxVal != null && minVal > maxVal)
+    return "Minimum words must be less than or equal to maximum words.";
   return undefined;
 }
 
@@ -765,8 +798,18 @@ function toMetadata(q: QuestionDraft): Record<string, unknown> {
       ([k, v]) => k !== "skillTag" && v != null && allowed.includes(k),
     ),
   );
+  const wordLimits: Record<string, number> = {};
+  if (hasWordLimits(q.type)) {
+    const minTrim = q.minWords.trim();
+    const maxTrim = q.maxWords.trim();
+    if (minTrim !== "" && Number.isInteger(Number(minTrim)) && Number(minTrim) >= 1)
+      wordLimits.minWords = Number(minTrim);
+    if (maxTrim !== "" && Number.isInteger(Number(maxTrim)) && Number(maxTrim) >= 1)
+      wordLimits.maxWords = Number(maxTrim);
+  }
   return {
     ...kept,
+    ...wordLimits,
     ...(q.skillTag.trim() ? { skillTag: q.skillTag.trim() } : {}),
     ...(hasModelDiagram(q.type) ? { drawioXml: q.diagramXml } : {}),
   };
@@ -885,6 +928,8 @@ export function fromDetail(d: QuestionDetail): QuestionDraft {
     ordering: ordering.length ? ordering : base.ordering,
     diagramXml: typeof metadata.drawioXml === "string" ? metadata.drawioXml : "",
     diagramSvg: typeof metadata.drawioSvg === "string" ? metadata.drawioSvg : "",
+    minWords: metadata.minWords != null && metadata.minWords !== "" ? String(metadata.minWords) : "",
+    maxWords: metadata.maxWords != null && metadata.maxWords !== "" ? String(metadata.maxWords) : "",
     ...fromRubric(d.essayGradingRubric),
     code: fromCodeConfig(d.codeConfig, d.testCases),
   };

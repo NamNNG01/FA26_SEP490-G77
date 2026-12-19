@@ -77,14 +77,30 @@ public interface DeckRepository extends JpaRepository<Deck, Long> {
     @EntityGraph(attributePaths = {"course", "user"})
     @Query(value = "SELECT d FROM Deck d LEFT JOIN d.course c WHERE d.user.roleName = 'STUDENT' " +
             "AND d.visibility = 'PUBLIC' " +
+            "AND d.reviewStatus = 'APPROVED' " +
             "AND (:mode = '' OR d.mode = :mode) " +
             "AND LOWER(d.title) LIKE :search ESCAPE '!' " +
             "ORDER BY d.submittedAt DESC, d.deckId DESC",
             countQuery = "SELECT COUNT(d) FROM Deck d WHERE d.user.roleName = 'STUDENT' " +
             "AND d.visibility = 'PUBLIC' " +
+            "AND d.reviewStatus = 'APPROVED' " +
             "AND (:mode = '' OR d.mode = :mode) " +
             "AND LOWER(d.title) LIKE :search ESCAPE '!'")
     Page<Deck> findCommunityDecks(@Param("mode") String mode, @Param("search") String search, Pageable pageable);
+
+    @EntityGraph(attributePaths = {"course", "user"})
+    @Query(value = "SELECT d FROM Deck d LEFT JOIN d.course c WHERE d.user.roleName = 'STUDENT' " +
+            "AND ((:status = 'PUBLIC' AND d.visibility = 'PUBLIC' AND d.reviewStatus = 'APPROVED') " +
+            "OR (:status = 'HIDDEN' AND d.reviewStatus = 'REJECTED') " +
+            "OR (:status = 'ALL' AND (d.visibility = 'PUBLIC' OR d.reviewStatus = 'REJECTED'))) " +
+            "AND LOWER(d.title) LIKE :search ESCAPE '!' " +
+            "ORDER BY d.updatedAt DESC, d.deckId DESC",
+            countQuery = "SELECT COUNT(d) FROM Deck d WHERE d.user.roleName = 'STUDENT' " +
+            "AND ((:status = 'PUBLIC' AND d.visibility = 'PUBLIC' AND d.reviewStatus = 'APPROVED') " +
+            "OR (:status = 'HIDDEN' AND d.reviewStatus = 'REJECTED') " +
+            "OR (:status = 'ALL' AND (d.visibility = 'PUBLIC' OR d.reviewStatus = 'REJECTED'))) " +
+            "AND LOWER(d.title) LIKE :search ESCAPE '!'")
+    Page<Deck> findAdminCommunityDecks(@Param("status") String status, @Param("search") String search, Pageable pageable);
 
     @EntityGraph(attributePaths = {"course", "user", "module"})
     @Query("SELECT d FROM Deck d WHERE d.deckId = :id")

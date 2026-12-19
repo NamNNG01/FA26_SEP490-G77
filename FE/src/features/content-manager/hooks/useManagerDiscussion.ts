@@ -3,7 +3,9 @@ import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 import { useToast } from "@/components/ui/ToastHost";
 import {
   managerDiscussionService,
+  type AdminCommunityDeckStatus,
   type AdminReportStatus,
+  type CommunityDeckModerationItem,
   type DiscussionReportItem,
   type ManagerDiscussionStatus,
   type ManagerPostStatus,
@@ -22,7 +24,7 @@ export type DeleteTarget = { kind: "comment"; id: number };
 
 export function useManagerDiscussion() {
   const toast = useToast();
-  const [activeTab, setActiveTab] = useState<"Posts" | "Reports">("Posts");
+  const [activeTab, setActiveTab] = useState<"Posts" | "Reports" | "Community Decks">("Posts");
   const [summary, setSummary] = useState<ModerationSummary | null>(null);
 
   const [approvalStatus, setApprovalStatus] = useState<ManagerDiscussionStatus>("PENDING");
@@ -53,17 +55,35 @@ export function useManagerDiscussion() {
   const [createOpen, setCreateOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
 
-  const [muteTarget, setMuteTarget] = useState<{ userId: number; displayName: string } | null>(
-    null,
-  );
+  const [muteTarget, setMuteTarget] = useState<{
+    userId: number;
+    displayName: string;
+    context?: string;
+  } | null>(null);
   const [muteDays, setMuteDays] = useState("3");
   const [muteReason, setMuteReason] = useState("");
+
+  const openMuteTarget = (target: { userId: number; displayName: string; context?: string } | null) => {
+    setMuteTarget(target);
+    setMuteDays("3");
+    setMuteReason("");
+  };
 
   const [reportStatus, setReportStatus] = useState<AdminReportStatus>("PENDING");
   const [reportPage, setReportPage] = useState(0);
   const [reports, setReports] = useState<DiscussionReportItem[]>([]);
   const [reportTotal, setReportTotal] = useState(0);
   const [reportLoading, setReportLoading] = useState(false);
+
+  const [deckStatus, setDeckStatus] = useState<AdminCommunityDeckStatus>("PUBLIC");
+  const [deckSearch, setDeckSearch] = useState("");
+  const [appliedDeckSearch, setAppliedDeckSearch] = useState("");
+  const [deckPage, setDeckPage] = useState(0);
+  const [decks, setDecks] = useState<CommunityDeckModerationItem[]>([]);
+  const [deckTotal, setDeckTotal] = useState(0);
+  const [deckLoading, setDeckLoading] = useState(false);
+  const [hideDeckTarget, setHideDeckTarget] = useState<CommunityDeckModerationItem | null>(null);
+  const [hideDeckReason, setHideDeckReason] = useState("");
 
   const loadSummary = useCallback(async () => {
     try {
@@ -126,6 +146,28 @@ export function useManagerDiscussion() {
     [reportStatus, reportPage, toast],
   );
 
+  const loadDecks = useCallback(
+    async (mode?: "quiet") => {
+      const quiet = mode === "quiet";
+      if (!quiet) setDeckLoading(true);
+      try {
+        const result = await managerDiscussionService.listCommunityDecks({
+          status: deckStatus,
+          search: appliedDeckSearch || undefined,
+          page: deckPage,
+          size: PAGE_SIZE,
+        });
+        setDecks(result.content);
+        setDeckTotal(result.totalElements);
+      } catch (err) {
+        if (!quiet) toast.error(getApiErrorMessage(err, "Could not load community decks."));
+      } finally {
+        if (!quiet) setDeckLoading(false);
+      }
+    },
+    [deckStatus, appliedDeckSearch, deckPage, toast],
+  );
+
   useEffect(() => {
     const timer = window.setTimeout(() => {
       const trimmed = search.trim();
@@ -138,18 +180,31 @@ export function useManagerDiscussion() {
   }, [search]);
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const trimmed = deckSearch.trim();
+      setAppliedDeckSearch((prev) => {
+        if (prev !== trimmed) setDeckPage(0);
+        return trimmed;
+      });
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [deckSearch]);
+
+  useEffect(() => {
     void loadSummary();
   }, [loadSummary, reload]);
 
   useEffect(() => {
     if (activeTab === "Posts") void load();
-    else void loadReports();
-  }, [activeTab, load, loadReports, reload]);
+    else if (activeTab === "Reports") void loadReports();
+    else void loadDecks();
+  }, [activeTab, load, loadReports, loadDecks, reload]);
 
   useAutoRefresh(() => {
     void loadSummary();
     if (activeTab === "Posts") void load("quiet");
-    else void loadReports("quiet");
+    else if (activeTab === "Reports") void loadReports("quiet");
+    else void loadDecks("quiet");
   });
 
   const refreshDetail = async (discussionId: number) => {
@@ -261,6 +316,26 @@ export function useManagerDiscussion() {
       setMuteReason("");
     } catch (err) {
       toast.error(getApiErrorMessage(err, "Could not mute user."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleHideCommunityDeck = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!hideDeckTarget || hideDeckReason.trim().length < 5) return;
+    setBusy(true);
+    try {
+      await managerDiscussionService.hideCommunityDeck(
+        hideDeckTarget.deckId,
+        hideDeckReason.trim(),
+      );
+      toast.success(`Hidden community deck "${hideDeckTarget.title}".`);
+      setHideDeckTarget(null);
+      setHideDeckReason("");
+      await loadDecks();
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, "Could not hide community deck."));
     } finally {
       setBusy(false);
     }
@@ -405,7 +480,7 @@ export function useManagerDiscussion() {
     deleteTarget,
     setDeleteTarget,
     muteTarget,
-    setMuteTarget,
+    setMuteTarget: openMuteTarget,
     muteDays,
     setMuteDays,
     muteReason,
@@ -417,6 +492,23 @@ export function useManagerDiscussion() {
     reports,
     reportTotal,
     reportLoading,
+    deckStatus,
+    setDeckStatus,
+    deckSearch,
+    setDeckSearch,
+    deckPage,
+    setDeckPage,
+    decks,
+    deckTotal,
+    deckLoading,
+    hideDeckTarget,
+    setHideDeckTarget: (deck: CommunityDeckModerationItem | null) => {
+      setHideDeckTarget(deck);
+      setHideDeckReason("");
+    },
+    hideDeckReason,
+    setHideDeckReason,
+    handleHideCommunityDeck,
     templates: summary?.rejectionTemplates ?? [],
     approve,
     reject,

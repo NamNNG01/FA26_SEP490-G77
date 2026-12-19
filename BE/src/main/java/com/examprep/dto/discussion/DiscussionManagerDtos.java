@@ -146,4 +146,35 @@ public class DiscussionManagerDtos {
         private long pendingReportsCount;
         private List<String> rejectionTemplates;
     }
+
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class HideCommunityDeckRequest {
+        @NotBlank(message = "Moderation reason is required")
+        @Size(min = 5, max = 500, message = "Reason must be between 5 and 500 characters")
+        private String reason;
+    }
+
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class CommunityDeckItemDto {
+        private Long deckId;
+        private String title;
+        private String description;
+        private String mode;
+        private String visibility;
+        private String reviewStatus;
+        private String reviewNote;
+        private long cardCount;
+        private Long ownerId;
+        private String ownerName;
+        private Long courseId;
+        private String courseTitle;
+        private Instant submittedAt;
+        private Instant updatedAt;
+    }
 }
