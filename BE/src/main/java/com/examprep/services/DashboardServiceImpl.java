@@ -3,16 +3,11 @@ package com.examprep.services;
 import com.examprep.dto.*;
 import com.examprep.entities.User;
 import com.examprep.repositories.*;
-import com.examprep.util.ShortTtlCache;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -29,29 +24,11 @@ public class DashboardServiceImpl implements DashboardService {
     private final ExamAttemptRepository examAttemptRepository;
     private final ExamRepository examRepository;
     private final UserRepository userRepository;
-    private final PlatformTransactionManager transactionManager;
-
-    @Value("${app.read-cache.ttl-ms:5000}")
-    private long cacheTtlMs = 5000L;
-    private volatile ShortTtlCache<Long, StudentDashboardResponse> studentCache;
-
-    private ShortTtlCache<Long, StudentDashboardResponse> cache() {
-        if (studentCache == null) {
-            studentCache = new ShortTtlCache<>(cacheTtlMs, 512);
-        }
-        return studentCache;
-    }
-
-    private TransactionTemplate readTx() {
-        TransactionTemplate t = new TransactionTemplate(transactionManager);
-        t.setReadOnly(true);
-        return t;
-    }
+    private final StudentReadCache studentReads;
 
     @Override
-    @Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
     public StudentDashboardResponse getStudentDashboard(Long userId) {
-        return cache().getOrCompute(userId, () -> readTx().execute(status -> loadStudentDashboard(userId)));
+        return studentReads.dashboard(userId, () -> loadStudentDashboard(userId));
     }
 
     private StudentDashboardResponse loadStudentDashboard(Long userId) {
@@ -84,20 +61,6 @@ public class DashboardServiceImpl implements DashboardService {
                 .recentCourses(recentCourses)
                 .recentAttempts(recentAttempts)
                 .build();
-    }
-
-    private static Object[] unwrapRow(Object[] row) {
-        if (row != null && row.length == 1 && row[0] instanceof Object[] nested) {
-            return nested;
-        }
-        return row;
-    }
-
-    private static long toLong(Object[] row, int idx) {
-        if (row == null || idx >= row.length || row[idx] == null) {
-            return 0L;
-        }
-        return ((Number) row[idx]).longValue();
     }
 
     @Override

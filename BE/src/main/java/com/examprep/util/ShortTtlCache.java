@@ -1,6 +1,11 @@
 package com.examprep.util;
 
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
 /**
@@ -9,72 +14,83 @@ import java.util.function.Supplier;
  */
 public class ShortTtlCache<K, V> {
 
-    private record Entry<V>(V value, long expiresAtMillis) { }
+    private record Entry<V>(V value, long writtenAt) { }
 
-    private static final int LOCK_STRIPES = 256;
-
-    private final ConcurrentHashMap<K, Entry<V>> store = new ConcurrentHashMap<>();
-    private final Object[] lockStripes = new Object[LOCK_STRIPES];
-    private final long ttlMillis;
+    // The monitor only guards metadata. Loaders and waiters for different keys run independently.
+    private final Map<K, Entry<V>> store = new LinkedHashMap<>(16, 0.75f, true);
+    private final Map<K, CompletableFuture<V>> loading = new HashMap<>();
+    private final long ttlNanos;
     private final int maxEntries;
 
     public ShortTtlCache(long ttlMillis, int maxEntries) {
-        this.ttlMillis = ttlMillis;
-        this.maxEntries = Math.max(16, maxEntries);
-        for (int i = 0; i < LOCK_STRIPES; i++) {
-            lockStripes[i] = new Object();
-        }
+        this.ttlNanos = TimeUnit.MILLISECONDS.toNanos(ttlMillis);
+        this.maxEntries = Math.max(1, maxEntries);
     }
 
     public V getOrCompute(K key, Supplier<V> loader) {
-        if (ttlMillis <= 0 || key == null) {
+        if (ttlNanos <= 0 || key == null) {
             return loader.get();
         }
-        long now = System.currentTimeMillis();
-        Entry<V> cached = store.get(key);
-        if (cached != null && cached.expiresAtMillis() > now) {
-            return cached.value();
+        CompletableFuture<V> pending;
+        boolean leader;
+        synchronized (this) {
+            V cached = getIfPresent(key);
+            if (cached != null) return cached;
+            pending = loading.get(key);
+            leader = pending == null;
+            if (leader) {
+                pending = new CompletableFuture<>();
+                loading.put(key, pending);
+            }
         }
-        Object lock = lockStripes[(key.hashCode() & 0x7fffffff) % LOCK_STRIPES];
-        synchronized (lock) {
-            long innerNow = System.currentTimeMillis();
-            Entry<V> rechecked = store.get(key);
-            if (rechecked != null && rechecked.expiresAtMillis() > innerNow) {
-                return rechecked.value();
+        if (!leader) {
+            try {
+                return pending.join();
+            } catch (CompletionException ex) {
+                if (ex.getCause() instanceof RuntimeException cause) throw cause;
+                if (ex.getCause() instanceof Error cause) throw cause;
+                throw ex;
             }
+        }
+        try {
             V fresh = loader.get();
-            if (fresh == null) {
-                return null;
-            }
-            if (store.size() >= maxEntries) {
-                store.entrySet().removeIf(e -> e.getValue().expiresAtMillis() <= innerNow);
-                if (store.size() >= maxEntries) {
-                    store.clear();
+            synchronized (this) {
+                // An eviction during the load invalidates this result, even if a new load has started.
+                if (loading.remove(key, pending) && fresh != null) {
+                    if (store.size() >= maxEntries) {
+                        store.remove(store.keySet().iterator().next());
+                    }
+                    store.put(key, new Entry<>(fresh, System.nanoTime()));
                 }
             }
-            store.put(key, new Entry<>(fresh, innerNow + ttlMillis));
+            pending.complete(fresh);
             return fresh;
+        } catch (RuntimeException | Error ex) {
+            synchronized (this) {
+                loading.remove(key, pending);
+            }
+            pending.completeExceptionally(ex);
+            throw ex;
         }
     }
 
-    public V getIfPresent(K key) {
-        if (ttlMillis <= 0 || key == null) {
+    public synchronized V getIfPresent(K key) {
+        Entry<V> cached = store.get(key);
+        if (cached == null) return null;
+        if (System.nanoTime() - cached.writtenAt() >= ttlNanos) {
+            store.remove(key);
             return null;
         }
-        Entry<V> cached = store.get(key);
-        if (cached != null && cached.expiresAtMillis() > System.currentTimeMillis()) {
-            return cached.value();
-        }
-        return null;
+        return cached.value();
     }
 
-    public void evict(K key) {
-        if (key != null) {
-            store.remove(key);
-        }
+    public synchronized void evict(K key) {
+        store.remove(key);
+        loading.remove(key);
     }
 
-    public void clear() {
+    public synchronized void clear() {
         store.clear();
+        loading.clear();
     }
 }

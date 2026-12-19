@@ -132,7 +132,7 @@ public interface ExamAttemptRepository extends JpaRepository<ExamAttempt, Long> 
             "     (:mode = a.mode))")
     Page<ExamAttempt> findActivityAttemptsByUserAndMode(@Param("userId") Long userId, @Param("mode") String mode, Pageable pageable);
 
-    @Query("""
+    @Query(value = """
     SELECT new com.examprep.dto.student.MyExamDto(
         ex.examId,
         ex.title,
@@ -155,7 +155,10 @@ public interface ExamAttemptRepository extends JpaRepository<ExamAttempt, Long> 
     LEFT JOIN ex.course c
     WHERE att.user.userId = :userId AND (att.mode IS NULL OR att.mode <> 'REVIEW')
     GROUP BY ex.examId, ex.title, c.courseId, c.title, ex.maxScore, ex.mode
-    ORDER BY MAX(att.startTime) DESC
+    ORDER BY MAX(att.startTime) DESC, ex.examId DESC
+    """, countQuery = """
+    SELECT COUNT(DISTINCT att.exam.examId) FROM ExamAttempt att
+    WHERE att.user.userId = :userId AND (att.mode IS NULL OR att.mode <> 'REVIEW')
     """)
     Page<MyExamDto> findMyExams(
             @Param("userId") Long userId,

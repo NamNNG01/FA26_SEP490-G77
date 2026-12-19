@@ -15,14 +15,12 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 public class AuthUserCache {
 
     private final UserRepository userRepository;
-    private final long ttlMillis;
     private final ShortTtlCache<Long, CachedAuthUser> cache;
 
     public AuthUserCache(
             UserRepository userRepository,
             @Value("${app.auth-cache.ttl-ms:30000}") long ttlMillis) {
         this.userRepository = userRepository;
-        this.ttlMillis = ttlMillis;
         this.cache = new ShortTtlCache<>(ttlMillis, 4096);
     }
 
@@ -30,15 +28,7 @@ public class AuthUserCache {
         if (userId == null) {
             return null;
         }
-        if (ttlMillis <= 0) {
-            return userRepository.findAuthUserById(userId).orElse(null);
-        }
-        CachedAuthUser user = cache.getOrCompute(userId, () -> userRepository.findAuthUserById(userId).orElse(null));
-        if (user == null) {
-            // Never retain negative misses so newly registered users authenticate immediately.
-            cache.evict(userId);
-        }
-        return user;
+        return cache.getOrCompute(userId, () -> userRepository.findAuthUserById(userId).orElse(null));
     }
 
     public void evict(Long userId) {

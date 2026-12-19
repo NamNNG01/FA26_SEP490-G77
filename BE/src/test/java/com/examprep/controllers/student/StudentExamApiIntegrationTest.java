@@ -128,6 +128,30 @@ class StudentExamApiIntegrationTest {
     }
 
     @Test
+    void listMyExamsCountsDistinctExamsAndBreaksTiesAcrossPages() throws Exception {
+        Exam another = Exam.builder().course(publishedCourse).createdBy(manager).title("Second exam")
+                .durationMinutes(60).generationType("STATIC").maxScore(BigDecimal.TEN)
+                .status("PUBLISHED").publishedAt(Instant.now()).build();
+        em.persist(another);
+        for (Exam exam : java.util.List.of(publishedExam, another)) {
+            em.persist(ExamAttempt.builder().exam(exam).user(student)
+                    .startTime(attempt.getStartTime()).deadlineAt(attempt.getDeadlineAt())
+                    .status("COMPLETED").totalScore(BigDecimal.ONE).submitTime(Instant.now()).build());
+        }
+        em.flush();
+        mvc.perform(get("/api/v1/student/my-exams?size=1&page=0").with(user(UserPrincipal.create(student))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalElements").value(2))
+                .andExpect(jsonPath("$.data.content[0].examId").value(another.getExamId()));
+        mvc.perform(get("/api/v1/student/my-exams?size=1&page=1").with(user(UserPrincipal.create(student))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalElements").value(2))
+                .andExpect(jsonPath("$.data.content[0].examId").value(publishedExam.getExamId()))
+                .andExpect(jsonPath("$.data.content[0].attemptCount").value(2))
+                .andExpect(jsonPath("$.data.content[0].bestScore").value(9));
+    }
+
+    @Test
     void listMyExams_Success() throws Exception {
         mvc.perform(get("/api/v1/student/my-exams").with(user(UserPrincipal.create(student))))
                 .andExpect(status().isOk())

@@ -1,5 +1,7 @@
 package com.examprep.controllers;
 
+import com.examprep.dto.attempt.AttemptRequests;
+import com.examprep.dto.attempt.AttemptResponses;
 import com.examprep.dto.student.CodeExamRequests;
 import com.examprep.entities.AnswerOption;
 import com.examprep.entities.Category;
@@ -13,6 +15,7 @@ import com.examprep.entities.Question;
 import com.examprep.entities.User;
 import com.examprep.security.UserPrincipal;
 import com.examprep.services.AttemptAutoSubmitter;
+import com.examprep.services.AttemptPaperCache;
 import com.examprep.services.PistonClient;
 import com.examprep.services.StudentAttemptService;
 import com.examprep.services.StudentCodeExamService;
@@ -42,9 +45,12 @@ import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.*;
@@ -72,6 +78,7 @@ class StudentAttemptConcurrencyPostgresTest {
     @Autowired EntityManager em;
     @Autowired PlatformTransactionManager transactionManager;
     @Autowired StudentAttemptService studentAttempts;
+    @Autowired AttemptPaperCache paperCache;
     @Autowired StudentCodeExamService codeExams;
     @Autowired AttemptAutoSubmitter autoSubmitter;
     @MockBean PistonClient piston;
@@ -140,6 +147,7 @@ class StudentAttemptConcurrencyPostgresTest {
             return;
         }
         tx.executeWithoutResult(status -> {
+            db.update("DELETE FROM question_review WHERE student_id = ?", studentId);
             db.update("DELETE FROM attempt_start_keys WHERE attempt_id IN "
                     + "(SELECT attempt_id FROM exam_attempts WHERE exam_id = ?)", examId);
             db.update("DELETE FROM attempt_answers WHERE attempt_id IN "
@@ -178,6 +186,73 @@ class StudentAttemptConcurrencyPostgresTest {
         assertThrows(DataIntegrityViolationException.class, () -> insertActive(now),
                 "uq_attempt_one_active must reject a second IN_PROGRESS attempt");
         assertEquals(1, activeAttempts());
+    }
+
+    @Test
+    void staleAutosaveWaitingForAnotherWriterAcknowledgesTheNewerSequence() throws Exception {
+        var session = studentAttempts.start(studentId, examId, null);
+        var question = session.questions().get(0);
+        var older = new AttemptRequests.DraftSave(List.of(
+                new AttemptRequests.DraftSave.Draft(question.questionId(), 3, null)));
+        var result = whileNewerDraftIsCommitting(session,
+                () -> studentAttempts.saveDrafts(studentId, session.attemptId(), older));
+
+        assertEquals(List.of(new AttemptResponses.Saved(question.questionId(), 8)), result.saved());
+        assertTrue(result.rejected().isEmpty());
+        assertEquals(8, db.queryForObject("SELECT draft_seq FROM attempt_answers WHERE attempt_id = ?",
+                Integer.class, session.attemptId()));
+        assertEquals(question.options().get(0).optionId(), db.queryForObject(
+                "SELECT (response -> 'selectedOptionIds' ->> 0)::bigint FROM attempt_answers WHERE attempt_id = ?",
+                Long.class, session.attemptId()));
+    }
+
+    @Test
+    void submitWaitingForAutosaveGradesTheCommittedDraftAndEvictsThePaper() throws Exception {
+        var session = studentAttempts.start(studentId, examId, null);
+        assertNotNull(paperCache.get(session.attemptId()));
+        var result = whileNewerDraftIsCommitting(session,
+                () -> studentAttempts.submit(studentId, session.attemptId(), null));
+
+        assertEquals("COMPLETED", result.status());
+        assertEquals(0, BigDecimal.TEN.compareTo(result.totalScore()));
+        assertEquals(0, db.queryForObject("SELECT count(*) FROM question_review WHERE student_id = ?",
+                Integer.class, studentId));
+        assertNull(paperCache.get(session.attemptId()));
+    }
+
+    @Test
+    void concurrentSubmitsRecordOneMistakeAndRetriesKeepTheSameResult() throws Exception {
+        var session = studentAttempts.start(studentId, examId, null);
+        Callable<AttemptResponses.Submitted> submit = () -> studentAttempts.submit(studentId, session.attemptId(), null);
+        var results = concurrently(submit, submit);
+        assertEquals("COMPLETED", results.get(0).status());
+        assertEquals(results.get(0), results.get(1));
+        assertEquals(1, db.queryForObject("SELECT wrong_count FROM question_review WHERE student_id = ?",
+                Integer.class, studentId));
+    }
+
+    private <T> T whileNewerDraftIsCommitting(AttemptResponses.Session session, Callable<T> request) throws Exception {
+        var executor = Executors.newSingleThreadExecutor();
+        try {
+            Future<T> pending = tx.execute(status -> {
+                db.queryForObject("SELECT attempt_id FROM exam_attempts WHERE attempt_id = ? FOR UPDATE",
+                        Long.class, session.attemptId());
+                db.update("""
+                        UPDATE attempt_answers SET draft_seq = 8,
+                            response = jsonb_build_object('selectedOptionIds', jsonb_build_array(?::bigint))
+                        WHERE attempt_id = ?
+                        """, session.questions().get(0).options().get(0).optionId(), session.attemptId());
+                Future<T> waiting = executor.submit(request);
+                // Release the lock only after PostgreSQL has taken the other statement's snapshot.
+                org.awaitility.Awaitility.await().pollInSameThread().atMost(10, TimeUnit.SECONDS).until(() -> db.queryForObject(
+                        "SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE pg_backend_pid() = ANY(pg_blocking_pids(pid)))",
+                        Boolean.class));
+                return waiting;
+            });
+            return pending.get(10, TimeUnit.SECONDS);
+        } finally {
+            executor.shutdownNow();
+        }
     }
 
     @Test
@@ -255,12 +330,12 @@ class StudentAttemptConcurrencyPostgresTest {
                 .with(user(UserPrincipal.create(studentId, "student@example.com", User.ROLE_STUDENT)))).andReturn();
     }
 
-    private List<MvcResult> concurrently(Callable<MvcResult> first, Callable<MvcResult> second) throws Exception {
+    private <T> List<T> concurrently(Callable<T> first, Callable<T> second) throws Exception {
         var executor = Executors.newFixedThreadPool(2);
         CountDownLatch ready = new CountDownLatch(2);
         CountDownLatch start = new CountDownLatch(1);
         try {
-            List<Callable<MvcResult>> actions = new ArrayList<>(List.of(first, second));
+            List<Callable<T>> actions = new ArrayList<>(List.of(first, second));
             var futures = actions.stream().map(action -> executor.submit(() -> {
                 ready.countDown();
                 if (!start.await(10, TimeUnit.SECONDS)) {

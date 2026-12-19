@@ -70,11 +70,10 @@ public class QuestionController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             @AuthenticationPrincipal UserPrincipal currentUser) {
-        User user = resolveUser(currentUser);
-        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "updatedAt"));
+        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "updatedAt", "questionId"));
         Page<QuestionListItemDto> result = questionService.getQuestions(
                 courseId, moduleId, groupId, groupType, questionType, questionTypes, difficulty, status, approvalStatus,
-                creatorRole, source, createdBy, search, ids, pageable, user);
+                creatorRole, source, createdBy, search, ids, pageable, currentUser);
         return ResponseEntity.ok(ApiResponse.success(result, "Questions retrieved successfully"));
     }
 

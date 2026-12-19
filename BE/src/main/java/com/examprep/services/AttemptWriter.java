@@ -57,7 +57,7 @@ public class AttemptWriter {
                 FROM UNNEST(?::bigint[], ?::bigint[]) WITH ORDINALITY AS a_req(attempt_id, expected_user_id, ord)
             ),
             locked_attempts AS MATERIALIZED (
-                SELECT a.attempt_id, a.user_id, a.status, a.deadline_at, a.mode, a.take_as,
+                SELECT a.attempt_id, a.user_id, a.status, a.deadline_at, a.mode, a.take_as, a.exam_id,
                        a.code_judging_until, e.duration_minutes
                 FROM exam_attempts a
                 JOIN req_attempts ra ON ra.attempt_id = a.attempt_id
@@ -70,8 +70,8 @@ public class AttemptWriter {
                        (la.deadline_at IS NOT NULL
                         AND la.deadline_at < (?::timestamptz AT TIME ZONE 'UTC')
                         AND (la.mode IS NULL OR la.mode NOT IN ('PRACTICE','SMART_PRACTICE','MATERIAL_QUIZ','REVIEW')
-                             OR (la.mode = 'MATERIAL_QUIZ' AND la.take_as = 'EXAM'))
-                        AND la.duration_minutes IS NOT NULL) AS is_expired,
+                             OR (la.mode = 'MATERIAL_QUIZ' AND COALESCE(la.take_as, '') = 'EXAM'))
+                        AND (la.exam_id IS NULL OR la.duration_minutes IS NOT NULL)) AS is_expired,
                        (la.code_judging_until IS NOT NULL AND ?::timestamptz < la.code_judging_until) AS is_judging
                 FROM locked_attempts la
             ),
@@ -80,7 +80,7 @@ public class AttemptWriter {
                 FROM UNNEST(?::bigint[], ?::bigint[], ?::int[], ?::text[], ?::boolean[])
                      AS u(attempt_id, qid, seq, resp, is_code)
             ),
-            pre AS (
+            pre AS MATERIALIZED (
                 SELECT aa.attempt_answer_id, aa.attempt_id, aa.question_id,
                        COALESCE(aa.draft_seq, -1) AS draft_seq,
                        aa.is_locked, (aa.graded_at IS NOT NULL) AS is_graded,
@@ -93,6 +93,9 @@ public class AttemptWriter {
                   AND g.status = 'IN_PROGRESS'
                   AND NOT g.is_expired
                   AND NOT g.is_judging
+                -- After waiting on an attempt, lock and read the latest committed answer version.
+                ORDER BY aa.attempt_id, aa.attempt_answer_id
+                FOR UPDATE OF aa
             ),
             upd AS (
                 UPDATE attempt_answers aa
@@ -102,7 +105,7 @@ public class AttemptWriter {
                 WHERE aa.attempt_answer_id = p.attempt_answer_id
                   AND NOT p.is_locked
                   AND NOT (p.is_graded AND p.is_code)
-                  AND p.req_seq > p.draft_seq
+                  AND p.req_seq > COALESCE(aa.draft_seq, -1)
                 RETURNING aa.attempt_id, aa.question_id, aa.draft_seq
             )
             SELECT ra.ord,

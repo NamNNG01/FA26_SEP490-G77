@@ -5,6 +5,7 @@ import com.examprep.repositories.UserRepository;
 import com.examprep.security.AuthUserCache;
 import com.examprep.security.CachedAuthUser;
 import com.examprep.util.MicroBatchExecutor;
+import com.examprep.util.ShortTtlCache;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
@@ -169,7 +170,45 @@ class MicroBatchAndCacheTest {
         // Bounded capacity evicts oldest entries when maxEntries (2) is exceeded
         cache.getOrCompute("k2", () -> "v2");
         cache.getOrCompute("k3", () -> "v3");
-        assertNotNull(cache.getIfPresent("k3"));
+        assertNull(cache.getIfPresent("same"));
+        assertEquals("v2", cache.getIfPresent("k2"));
         assertEquals("v3", cache.getIfPresent("k3"));
+    }
+
+    @Test
+    void evictDuringLoadPreventsStaleRefillAndUnrelatedKeysDoNotWait() throws Exception {
+        ShortTtlCache<Long, String> cache = new ShortTtlCache<>(30_000, 4);
+        CountDownLatch started = new CountDownLatch(1);
+        CompletableFuture<String> blocked = new CompletableFuture<>();
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            Future<String> old = pool.submit(() -> cache.getOrCompute(1L, () -> {
+                started.countDown();
+                return blocked.join();
+            }));
+            assertTrue(started.await(5, TimeUnit.SECONDS));
+            // The previous striped locks forced these two keys to share a loader lock.
+            assertEquals("other", pool.submit(() -> cache.getOrCompute(257L, () -> "other"))
+                    .get(5, TimeUnit.SECONDS));
+            cache.evict(1L);
+            assertEquals("current", cache.getOrCompute(1L, () -> "current"));
+            blocked.complete("stale");
+            assertEquals("stale", old.get(5, TimeUnit.SECONDS));
+            assertEquals("current", cache.getIfPresent(1L));
+        } finally {
+            blocked.complete("stale");
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
+    void failuresAndExpiredValuesCanBeReloaded() throws Exception {
+        ShortTtlCache<Long, String> cache = new ShortTtlCache<>(10, 4);
+        assertThrows(IllegalArgumentException.class, () -> cache.getOrCompute(1L, () -> {
+            throw new IllegalArgumentException("failed read");
+        }));
+        assertEquals("first", cache.getOrCompute(1L, () -> "first"));
+        Thread.sleep(30);
+        assertEquals("second", cache.getOrCompute(1L, () -> "second"));
     }
 }

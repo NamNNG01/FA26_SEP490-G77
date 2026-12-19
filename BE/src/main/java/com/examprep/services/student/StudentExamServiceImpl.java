@@ -6,18 +6,13 @@ import com.examprep.exceptions.BadRequestException;
 import com.examprep.exceptions.ForbiddenException;
 import com.examprep.exceptions.ResourceNotFoundException;
 import com.examprep.repositories.*;
-import com.examprep.util.ShortTtlCache;
+import com.examprep.services.StudentReadCache;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.util.Comparator;
@@ -27,25 +22,15 @@ import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class StudentExamServiceImpl implements StudentExamService {
 
     private final ExamRepository examRepository;
     private final EnrollmentRepository enrollmentRepository;
     private final ExamAttemptRepository examAttemptRepository;
-    private final PlatformTransactionManager transactionManager;
-
-    @Value("${app.read-cache.ttl-ms:5000}")
-    private long cacheTtlMs = 5000L;
-    private volatile ShortTtlCache<String, Page<MyExamDto>> myExamsCache;
-
-    private TransactionTemplate readTx() {
-        TransactionTemplate t = new TransactionTemplate(transactionManager);
-        t.setReadOnly(true);
-        return t;
-    }
+    private final StudentReadCache studentReads;
 
     @Override
+    @Transactional(readOnly = true)
     public ExamDetailDto getExamDetail(Long examId, Long userId) {
         Exam exam = examRepository.findById(examId)
                 .orElseThrow(() -> new ResourceNotFoundException("Exam not found"));
@@ -131,6 +116,7 @@ public class StudentExamServiceImpl implements StudentExamService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public ActiveAttemptDto getActiveAttempt(Long examId, Long userId) {
         Exam exam = examRepository.findById(examId)
                 .orElseThrow(() -> new ResourceNotFoundException("Exam not found"));
@@ -160,7 +146,6 @@ public class StudentExamServiceImpl implements StudentExamService {
     }
 
     @Override
-    @Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
     public Page<MyExamDto> listMyExams(int page, int size, Long userId) {
         if (page < 0) {
             throw new BadRequestException("Page index must not be less than zero");
@@ -169,11 +154,7 @@ public class StudentExamServiceImpl implements StudentExamService {
             throw new BadRequestException("Page size must be between 1 and 100");
         }
         Pageable pageable = PageRequest.of(page, size);
-        if (myExamsCache == null) {
-            myExamsCache = new ShortTtlCache<>(cacheTtlMs, 512);
-        }
-        String key = userId + "|" + page + "|" + size;
-        return myExamsCache.getOrCompute(key, () -> readTx().execute(status -> examAttemptRepository.findMyExams(userId, pageable)));
+        return studentReads.exams(userId, pageable, () -> examAttemptRepository.findMyExams(userId, pageable));
     }
 
     private void validateStudentExamAccess(Exam exam, Long userId) {

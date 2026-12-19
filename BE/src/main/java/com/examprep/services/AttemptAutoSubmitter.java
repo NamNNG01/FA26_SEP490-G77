@@ -76,6 +76,15 @@ public class AttemptAutoSubmitter {
     private static final String GRADING_PENDING_AI = "PENDING_AI";
 
     private static final String PG_BATCH_READ_LOCK_SQL = """
+            WITH locked_attempts AS MATERIALIZED (
+                SELECT a.attempt_id, a.exam_id, a.user_id, a.status, a.deadline_at, a.submitted_at,
+                       a.auto_submitted, a.exam_snapshot, a.total_score, a.mode, a.take_as,
+                       a.code_judging_until, a.code_judging_token
+                FROM exam_attempts a
+                WHERE a.attempt_id = ANY(?::bigint[])
+                ORDER BY a.attempt_id
+                FOR UPDATE OF a
+            )
             SELECT a.attempt_id, a.exam_id, a.user_id, a.status, a.deadline_at, a.submitted_at,
                    a.auto_submitted, a.exam_snapshot, a.total_score, a.mode, a.take_as,
                    a.code_judging_until, a.code_judging_token,
@@ -84,13 +93,21 @@ public class AttemptAutoSubmitter {
                    aa.key_snapshot, aa.draft_seq, aa.weight_snapshot, aa.grading_status,
                    aa.graded_at, aa.score_earned, aa.is_correct, aa.is_locked,
                    q.question_type
-            FROM exam_attempts a
+            FROM locked_attempts a
             LEFT JOIN exams e ON e.exam_id = a.exam_id
-            LEFT JOIN attempt_answers aa ON aa.attempt_id = a.attempt_id
+            -- A pending autosave can commit while this statement waits on the attempt.
+            -- Lock the answer rows too so grading sees the newly committed drafts.
+            LEFT JOIN LATERAL (
+                SELECT ans.attempt_answer_id, ans.question_id, ans.response, ans.display_snapshot,
+                       ans.key_snapshot, ans.draft_seq, ans.weight_snapshot, ans.grading_status,
+                       ans.graded_at, ans.score_earned, ans.is_correct, ans.is_locked
+                FROM attempt_answers ans
+                WHERE ans.attempt_id = a.attempt_id
+                ORDER BY ans.attempt_answer_id
+                FOR UPDATE OF ans
+            ) aa ON true
             LEFT JOIN questions q ON q.question_id = aa.question_id
-            WHERE a.attempt_id = ANY(?::bigint[])
             ORDER BY a.attempt_id, aa.attempt_answer_id
-            FOR UPDATE OF a
             """;
 
     private static final String PG_BATCH_WRITE_CTE_SQL = """

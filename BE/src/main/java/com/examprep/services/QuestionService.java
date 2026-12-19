@@ -4,6 +4,7 @@ import com.examprep.dto.QuestionGroupResponse;
 import com.examprep.dto.question.*;
 import com.examprep.entities.Question;
 import com.examprep.entities.User;
+import com.examprep.security.UserPrincipal;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.web.multipart.MultipartFile;
@@ -14,7 +15,7 @@ public interface QuestionService {
     default Page<QuestionListItemDto> getQuestions(Long courseId, Long moduleId, Long groupId, String groupType, String questionType, List<String> questionTypes,
                                                    String difficulty, String status, String approvalStatus, String creatorRole,
                                                    String source, Long createdBy, String search,
-                                                   Pageable pageable, User currentUser) {
+                                                   Pageable pageable, UserPrincipal currentUser) {
         return getQuestions(courseId, moduleId, groupId, groupType, questionType, questionTypes, difficulty, status,
                 approvalStatus, creatorRole, source, createdBy, search, null, pageable, currentUser);
     }
@@ -22,7 +23,7 @@ public interface QuestionService {
     Page<QuestionListItemDto> getQuestions(Long courseId, Long moduleId, Long groupId, String groupType, String questionType, List<String> questionTypes,
                                           String difficulty, String status, String approvalStatus, String creatorRole,
                                           String source, Long createdBy, String search, List<Long> ids,
-                                          Pageable pageable, User currentUser);
+                                          Pageable pageable, UserPrincipal currentUser);
 
 
     List<QuestionDetailDto> createQuestionsBatch(Long courseId, Long moduleId, List<QuestionCreateRequest> requests, User currentUser);

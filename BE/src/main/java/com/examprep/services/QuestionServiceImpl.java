@@ -13,6 +13,7 @@ import com.examprep.exceptions.ResourceConflictException;
 import com.examprep.exceptions.ResourceNotFoundException;
 import com.examprep.repositories.*;
 import com.examprep.security.QuestionAccessPolicy;
+import com.examprep.security.UserPrincipal;
 import com.examprep.util.validation.QuestionPayload;
 import com.examprep.util.validation.QuestionValidator;
 import com.examprep.util.validation.ValidationError;
@@ -22,6 +23,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
+import org.hibernate.query.criteria.HibernateCriteriaBuilder;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -63,11 +65,11 @@ public class QuestionServiceImpl implements QuestionService {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<QuestionListItemDto> getQuestions(Long courseId, Long moduleId, Long groupId, String groupType, String questionType, List<String> questionTypes, String difficulty, String status, String approvalStatus, String creatorRole, String source, Long createdBy, String search, List<Long> ids, Pageable pageable, User currentUser) {
-        if (!User.ROLE_COURSE_MANAGER.equals(currentUser.getRoleName())) {
+    public Page<QuestionListItemDto> getQuestions(Long courseId, Long moduleId, Long groupId, String groupType, String questionType, List<String> questionTypes, String difficulty, String status, String approvalStatus, String creatorRole, String source, Long createdBy, String search, List<Long> ids, Pageable pageable, UserPrincipal currentUser) {
+        if (!User.ROLE_COURSE_MANAGER.equals(currentUser.getRole())) {
             throw new ForbiddenException("Only course managers can access the question bank");
         }
-        List<Long> managedCourseIds = courseRepository.findCourseIdsManagedByUser(currentUser.getUserId());
+        List<Long> managedCourseIds = courseRepository.findCourseIdsManagedByUser(currentUser.getId());
         if (managedCourseIds.isEmpty()) {
             return Page.empty(pageable);
         }
@@ -106,7 +108,7 @@ public class QuestionServiceImpl implements QuestionService {
                     cb.equal(cb.coalesce(root.<String>get("creatorRole"), ""), "STUDENT")
             )));
 
-                predicate = cb.and(predicate, root.get("course").get("courseId").in(managedCourseIds));
+            predicate = cb.and(predicate, root.get("course").get("courseId").in(managedCourseIds));
 
             if (cleanIds != null && !cleanIds.isEmpty()) predicate = cb.and(predicate, root.get("questionId").in(cleanIds));
             if (courseId != null) predicate = cb.and(predicate, cb.equal(root.get("course").get("courseId"), courseId));
@@ -138,8 +140,12 @@ public class QuestionServiceImpl implements QuestionService {
             if (createdBy != null) predicate = cb.and(predicate, cb.equal(root.get("createdBy").get("userId"), createdBy));
 
             if (search != null && !search.trim().isEmpty()) {
-                String keyword = "%" + search.trim().toLowerCase(Locale.ROOT) + "%";
-                predicate = cb.and(predicate, cb.like(cb.lower(root.get("content")), keyword));
+                // PostgreSQL can use idx_q_content_trgm for ILIKE on the original column.
+                String keyword = "%" + search.trim() + "%";
+                var content = root.<String>get("content");
+                predicate = cb.and(predicate, cb instanceof HibernateCriteriaBuilder hibernate
+                        ? hibernate.ilike(content, keyword)
+                        : cb.like(cb.lower(content), keyword.toLowerCase(Locale.ROOT)));
             }
 
             return predicate;

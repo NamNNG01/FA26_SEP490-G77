@@ -9,19 +9,15 @@ import com.examprep.exceptions.ForbiddenException;
 import com.examprep.exceptions.ResourceNotFoundException;
 import com.examprep.repositories.*;
 import com.examprep.services.CategoryService;
+import com.examprep.services.StudentReadCache;
 import com.examprep.util.QuestionTypeUtil;
-import com.examprep.util.ShortTtlCache;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -32,7 +28,6 @@ import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class StudentCourseServiceImpl implements StudentCourseService {
 
     private final CourseRepository courseRepository;
@@ -44,37 +39,25 @@ public class StudentCourseServiceImpl implements StudentCourseService {
     private final UserCardProgressRepository userCardProgressRepository;
     private final CategoryService categoryService;
     private final CourseProgressSummaryRepository progressSummaryRepository;
-    private final PlatformTransactionManager transactionManager;
-
-    @Value("${app.read-cache.ttl-ms:5000}")
-    private long cacheTtlMs = 5000L;
-    private volatile ShortTtlCache<String, Page<CourseCardDto>> courseListCache;
-
-    private TransactionTemplate readTx() {
-        TransactionTemplate t = new TransactionTemplate(transactionManager);
-        t.setReadOnly(true);
-        return t;
-    }
+    private final StudentReadCache studentReads;
 
     @Override
-    @Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
     public Page<CourseCardDto> listCourses(Long categoryId, String keyword, String sort, int page, int size, Long userId) {
-        Pageable pageable = createPageable(page, size, sort, "createdAt");
+        PageRequest request = createPageable(page, size, sort, "createdAt");
+        Pageable pageable = request.withSort(request.getSort().and(Sort.by("courseId")));
         String search = sanitizeSearch(keyword);
-        if (courseListCache == null) {
-            courseListCache = new ShortTtlCache<>(cacheTtlMs, 512);
-        }
-        String key = categoryId + "|" + search + "|" + sort + "|" + page + "|" + size + "|" + userId;
-        return courseListCache.getOrCompute(key,
-                () -> readTx().execute(status -> courseRepository.findPublishedCourses(categoryId, search, userId, pageable)));
+        return studentReads.courses(userId, categoryId, search, pageable,
+                () -> courseRepository.findPublishedCourses(categoryId, search, userId, pageable));
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<CategoryResponse> listCategories() {
         return categoryService.list();
     }
 
     @Override
+    @Transactional(readOnly = true)
     public CourseDetailDto getCourseDetail(Long courseId, Long userId) {
         Course course = courseRepository.findDetail(courseId)
                 .orElseThrow(() -> new ResourceNotFoundException("Course not found"));
@@ -137,6 +120,7 @@ public class StudentCourseServiceImpl implements StudentCourseService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Page<MyCourseDto> listMyCourses(String status, int page, int size, Long userId) {
         if (status != null && !status.equals("ACTIVE") && !status.equals("COMPLETED")) {
             throw new BadRequestException("Invalid enrollment status");
@@ -146,6 +130,7 @@ public class StudentCourseServiceImpl implements StudentCourseService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Page<CourseExamDto> listCourseExams(Long courseId, String sort, int page, int size, Long userId) {
         validateActiveEnrollment(courseId, userId);
         Pageable pageable = createPageable(page, size, sort, "publishedAt");
@@ -158,12 +143,14 @@ public class StudentCourseServiceImpl implements StudentCourseService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<DeckDto> listCourseDecks(Long courseId, Long userId) {
         validateActiveEnrollment(courseId, userId);
         return deckRepository.findCourseDecksWithStats(courseId, userId);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public ModuleContentDto getModuleContent(Long courseId, String moduleIdStr, Long userId) {
         validateActiveEnrollment(courseId, userId);
 
@@ -218,6 +205,7 @@ public class StudentCourseServiceImpl implements StudentCourseService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Page<CardDto> listDeckCards(Long deckId, int page, int size, Long userId) {
         Deck deck = deckRepository.findById(deckId)
                 .orElseThrow(() -> new ResourceNotFoundException("Deck not found"));
@@ -261,7 +249,7 @@ public class StudentCourseServiceImpl implements StudentCourseService {
         return "%" + trimmed.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
     }
 
-    private Pageable createPageable(int page, int size, String sort, String defaultSortField) {
+    private PageRequest createPageable(int page, int size, String sort, String defaultSortField) {
         if (page < 0) {
             throw new BadRequestException("Page index must not be less than zero");
         }

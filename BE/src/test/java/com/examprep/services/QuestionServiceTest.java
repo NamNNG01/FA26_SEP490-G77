@@ -22,6 +22,7 @@ import com.examprep.entities.ExamQuestion;
 import com.examprep.entities.Question;
 import com.examprep.entities.QuestionGroup;
 import com.examprep.entities.User;
+import com.examprep.security.UserPrincipal;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.springframework.data.domain.PageImpl;
@@ -120,7 +121,7 @@ class QuestionServiceTest {
         // Act & Assert
         assertThrows(ForbiddenException.class, () -> service.getQuestions(
                 null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                PageRequest.of(0, 10), student));
+                PageRequest.of(0, 10), UserPrincipal.create(student)));
     }
 
     @Test
@@ -132,7 +133,7 @@ class QuestionServiceTest {
         // Act
         Page<QuestionListItemDto> page = service.getQuestions(
                 null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                PageRequest.of(0, 10), manager);
+                PageRequest.of(0, 10), UserPrincipal.create(manager));
 
         // Assert
         assertTrue(page.isEmpty());
@@ -560,7 +561,7 @@ class QuestionServiceTest {
         Page<QuestionListItemDto> page = service.getQuestions(
                 1L, null, null, null, "SINGLE_CHOICE", null, "EASY", "ACTIVE",
                 null, null, null, null, "OOP", null,
-                PageRequest.of(0, 10), manager);
+                PageRequest.of(0, 10), UserPrincipal.create(manager));
 
         // Assert
         assertEquals(1, page.getTotalElements());
@@ -761,7 +762,7 @@ class QuestionServiceTest {
         var page = service.getQuestions(1L, 10L, 30L, "QUIZ", "SINGLE_CHOICE",
                 List.of("SINGLE_CHOICE"), "EASY", "ACTIVE", "APPROVED", "COURSE_MANAGER",
                 "MANUAL", manager.getUserId(), "java", List.of(11L),
-                org.springframework.data.domain.PageRequest.of(0, 10), manager);
+                org.springframework.data.domain.PageRequest.of(0, 10), UserPrincipal.create(manager));
         assertEquals(1, page.getTotalElements());
         assertEquals(11L, page.getContent().get(0).getQuestionId());
 

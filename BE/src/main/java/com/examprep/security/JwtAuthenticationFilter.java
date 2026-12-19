@@ -68,15 +68,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     }
 
     private CachedAuthUser resolveValidUser(Long userId, Claims claims) {
-        CachedAuthUser user;
-        if (authUserCache != null) {
-            user = authUserCache.get(userId);
-        } else {
-            User entity = userRepository.findById(userId).orElse(null);
-            user = entity == null ? null : new CachedAuthUser(
-                    entity.getUserId(), entity.getEmail(), entity.getRoleName(),
-                    entity.getStatus(), entity.getPasswordChangedAt());
-        }
+        CachedAuthUser user = authUserCache != null
+                ? authUserCache.get(userId)
+                : userRepository.findAuthUserById(userId).orElse(null);
         if (user == null || !User.STATUS_ACTIVE.equalsIgnoreCase(user.status())) {
             return null;
         }
