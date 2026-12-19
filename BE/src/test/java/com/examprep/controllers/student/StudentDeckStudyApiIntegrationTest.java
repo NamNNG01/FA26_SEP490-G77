@@ -97,14 +97,18 @@ class StudentDeckStudyApiIntegrationTest {
         mvc.perform(get("/api/v1/student/decks/" + deck.getDeckId() + "/viewer").with(as(student))).andExpect(status().isOk());
     }
 
-    @Test void learnAllKeepsExisting() throws Exception {
+    @Test void learnAllMarksEveryCardKnown() throws Exception {
         progress(cards.get(0), "{\"status\":\"WRONG\"}");
         mvc.perform(put("/api/v1/student/decks/" + deck.getDeckId() + "/learn-all").with(as(student)))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.data.learnedCount").value(5))
-                .andExpect(jsonPath("$.data.totalCards").value(6)).andExpect(jsonPath("$.data.deckLearned").value(false));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.learnedCount").value(6))
+                .andExpect(jsonPath("$.data.totalCards").value(6)).andExpect(jsonPath("$.data.deckLearned").value(true));
         em.clear();
-        assertEquals("LEARNING", em.createQuery("select p.status from UserCardProgress p where p.card.cardId = :c", String.class)
-                .setParameter("c", cards.get(0).getCardId()).getSingleResult());
+        UserCardProgress row = em.createQuery("select p from UserCardProgress p where p.card.cardId = :c", UserCardProgress.class)
+                .setParameter("c", cards.get(0).getCardId()).getSingleResult();
+        assertEquals("KNOWN", row.getStatus());
+        assertEquals(1, row.getWrongCount());
+        mvc.perform(get("/api/v1/student/decks/" + deck.getDeckId() + "/review-cards").with(as(student)))
+                .andExpect(jsonPath("$.data.length()").value(0));
     }
 
     @Test void starOnlyKeepsCardNewAndLearnAllMarksIt() throws Exception {
@@ -120,14 +124,24 @@ class StudentDeckStudyApiIntegrationTest {
         state(cards.get(2), "LEARNING", 0, null);
         em.flush();
         mvc.perform(put("/api/v1/student/decks/" + deck.getDeckId() + "/learn-all").with(as(student)))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.data.learnedCount").value(5));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.learnedCount").value(6))
+                .andExpect(jsonPath("$.data.deckLearned").value(true));
         em.clear();
         UserCardProgress starred = em.createQuery("select p from UserCardProgress p where p.card.cardId = :c", UserCardProgress.class)
                 .setParameter("c", cards.get(0).getCardId()).getSingleResult();
         assertEquals("KNOWN", starred.getStatus());
         assertEquals(true, starred.getIsStarred());
-        assertEquals("LEARNING", em.createQuery("select p.status from UserCardProgress p where p.card.cardId = :c", String.class)
+        assertEquals("KNOWN", em.createQuery("select p.status from UserCardProgress p where p.card.cardId = :c", String.class)
                 .setParameter("c", cards.get(1).getCardId()).getSingleResult());
+    }
+
+    @Test void emptyDeckStudySessionRejected422() throws Exception {
+        Deck empty = Deck.builder().user(student).title("Empty deck").mode("FLASHCARD").isPublic(false).build();
+        em.persist(empty);
+        em.flush();
+        send(post("/api/v1/student/decks/" + empty.getDeckId() + "/study-sessions"), student, "{\"mode\":\"PRACTICE\"}")
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.data.code").value("EMPTY_DECK"));
     }
 
     @Test void resetProgressResetsAllCards() throws Exception {

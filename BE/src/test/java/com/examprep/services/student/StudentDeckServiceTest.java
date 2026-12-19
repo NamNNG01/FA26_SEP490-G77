@@ -304,6 +304,20 @@ class StudentDeckServiceTest {
     }
 
     @Test
+    @DisplayName("[Abnormal] exportDeckPdf - rejects an empty deck with 422")
+    void exportDeckPdf_whenEmpty_shouldThrowUnprocessable() {
+        User owner = User.builder().userId(100L).fullName("Student").build();
+        Deck deck = Deck.builder().deckId(1L).user(owner).title("Empty").mode("FLASHCARD")
+                .visibility(Deck.VISIBILITY_PRIVATE).build();
+        when(deckRepository.findDetail(1L)).thenReturn(Optional.of(deck));
+        when(cardRepository.findByDeckDeckIdOrderByPositionAscCardIdAsc(1L)).thenReturn(List.of());
+        com.examprep.exceptions.BaseException ex = assertThrows(com.examprep.exceptions.BaseException.class,
+                () -> service.exportDeckPdf(100L, 1L));
+        assertTrue(ex.getMessage().contains("Add at least one card"));
+        verifyNoInteractions(pdfWriter);
+    }
+
+    @Test
     @DisplayName("[Abnormal] copyDeck & addCard - rejects duplicate personal deck title (DEF-044) and missing card face")
     void copyDeckAndAddCard_whenDuplicateTitleOrMissingFace_shouldThrow() {
         User owner = User.builder().userId(100L).fullName("Student").build();

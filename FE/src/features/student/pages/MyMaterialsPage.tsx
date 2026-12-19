@@ -246,7 +246,9 @@ export function MyMaterialsPage() {
         subtitle={`Lecture notes and slides you uploaded, and the quizzes the AI generated from them.${
           loading || error
             ? ""
-            : ` ${Math.min(rows.length, MATERIAL_MAX_FILES)}/${MATERIAL_MAX_FILES} files used${
+            : ` ${storageQuota ? storageQuota.usedFiles : Math.min(rows.length, MATERIAL_MAX_FILES)}/${
+                storageQuota ? storageQuota.maxFiles : MATERIAL_MAX_FILES
+              } files used${
                 storageQuota
                   ? ` · ${(storageQuota.usedKb / 1024).toFixed(1)}/${Math.round(storageQuota.limitKb / 1024)} MB storage used`
                   : ""

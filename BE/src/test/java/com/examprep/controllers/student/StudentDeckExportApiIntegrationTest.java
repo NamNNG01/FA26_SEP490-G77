@@ -139,6 +139,15 @@ class StudentDeckExportApiIntegrationTest {
     }
 
     @Test
+    void exportEmptyDeckRejected422() throws Exception {
+        long id = deck(student, "FLASHCARD");
+        em.flush();
+        mvc.perform(get("/api/v1/student/decks/" + id + "/export").with(as(student)))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.data.code").value("EMPTY_DECK"));
+    }
+
+    @Test
     void exportRejectsUnsupportedFormat() throws Exception {
         long id = deck(student, "FLASHCARD");
         em.flush();

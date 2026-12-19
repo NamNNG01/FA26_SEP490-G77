@@ -1,5 +1,6 @@
 package com.examprep.services.student;
 
+import com.examprep.dto.ResponseCode;
 import com.examprep.dto.student.StudentDeckDtos.*;
 import com.examprep.entities.Deck;
 import com.examprep.entities.Flashcard;
@@ -72,8 +73,8 @@ public class StudentStudyService {
         Set<Long> tracked = rows.stream().map(p -> p.getCard().getCardId()).collect(Collectors.toSet());
         List<Flashcard> content = cards.findByDeckDeckIdOrderByPositionAscCardIdAsc(deckId);
         Instant now = Instant.now();
-        // A row never reviewed is only a star: the card was not studied yet, so it is learned too (star kept).
-        rows.stream().filter(p -> p.getLastReviewedAt() == null).forEach(p -> {
+        // Learn all: every card becomes KNOWN, including missed (LEARNING) cards; stars and wrong counts are kept.
+        rows.forEach(p -> {
             p.setStatus("KNOWN");
             p.setLastReviewedAt(now);
         });
@@ -98,6 +99,10 @@ public class StudentStudyService {
 
     public StudySessionView startSession(Long userId, Long deckId, SessionStart request) {
         Deck deck = decks.readableDeck(userId, deckId);
+        if (cards.countByDeckDeckId(deckId) == 0) {
+            throw StudentDeckService.coded(ResponseCode.UNPROCESSABLE_VALIDATION_ERROR, "EMPTY_DECK",
+                    "Add at least one card before starting a study session.");
+        }
         List<StudyCard> ordered = studyOrder(userId, deckId);
         int limit = request.cardLimit() == null ? 0 : request.cardLimit();
         if (limit > 0 && ordered.size() > limit) ordered = ordered.subList(0, limit);

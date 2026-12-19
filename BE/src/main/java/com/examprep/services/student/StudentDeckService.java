@@ -160,6 +160,10 @@ public class StudentDeckService {
     public FlashcardPdfWriter.RenderedPdf exportDeckPdf(Long userId, Long deckId) {
         Deck deck = readableDeck(userId, deckId);
         List<Flashcard> content = cards.findByDeckDeckIdOrderByPositionAscCardIdAsc(deckId);
+        if (content.isEmpty()) {
+            throw coded(ResponseCode.UNPROCESSABLE_VALIDATION_ERROR, "EMPTY_DECK",
+                    "Add at least one card before exporting this deck.");
+        }
         return pdfWriter.write(new FlashcardPdfWriter.DeckData(deck.getTitle(),
                 deck.getCourse() == null ? null : deck.getCourse().getTitle(), deck.getUser().getFullName(),
                 deck.getMode(), deck.getVisibility(), deck.getDescription(),
